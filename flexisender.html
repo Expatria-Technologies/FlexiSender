@@ -53,6 +53,13 @@
   .ws-section { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
   .ws-input { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--mono); font-size: 12px; padding: 7px 12px; width: 220px; outline: none; border-radius: var(--radius-sm); transition: border-color 0.2s; flex-shrink: 0; }
   .ws-input:focus { border-color: var(--accent); }
+  .serial-port-label { font-family: var(--mono); font-size: 12px; color: var(--text2); background: var(--surface3); border: 1px solid var(--border2); padding: 7px 12px; border-radius: var(--radius-sm); flex-shrink: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: none; }
+  body.conn-serial   .serial-port-label { display: block; }
+  body.conn-serial   #wsUrl             { display: none; }
+  body.conn-websocket .serial-port-label { display: none; }
+  body.conn-websocket #wsUrl            { display: block; }
+  .serial-unsupported-bar { display: none; background: rgba(239,68,68,0.15); border-bottom: 1px solid rgba(239,68,68,0.4); color: var(--red); font-family: var(--cond); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; padding: 6px 16px; flex-shrink: 0; }
+  body.serial-unsupported .serial-unsupported-bar { display: block; }
   .status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); flex-shrink: 0; box-shadow: 0 0 0 2px rgba(239,68,68,0.25); }
   .status-dot.connected { background: var(--green); box-shadow: 0 0 0 2px rgba(34,197,94,0.25); }
   .status-dot.connecting { background: var(--yellow); box-shadow: 0 0 0 2px rgba(245,158,11,0.25); animation: pulse 1s infinite; }
@@ -67,11 +74,63 @@
   .tb-btn.danger:hover { background: rgba(239,68,68,0.25); }
   .tb-btn.success { background: rgba(34,197,94,0.15); border-color: rgba(34,197,94,0.4); color: var(--green); }
   .tb-btn.success:hover { background: rgba(34,197,94,0.25); }
-  .tb-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .tb-btn.upload-open-btn { background: rgba(59,130,246,0.15); border-color: rgba(59,130,246,0.5); color: var(--blue); }
+  .tb-btn.upload-open-btn:hover { background: rgba(59,130,246,0.3); border-color: var(--blue); }
+  .tb-btn.upload-open-btn.uploading { background: rgba(59,130,246,0.3); border-color: var(--blue2); color: #fff; animation: pulse 0.8s infinite; cursor: not-allowed; }
+
+  /* SD card button */
+  .sd-btn-wrap { position: relative; flex-shrink: 0; }
+  .tb-btn.sd-card-btn { background: rgba(20,184,166,0.15); border-color: rgba(20,184,166,0.45); color: var(--teal); }
+  .tb-btn.sd-card-btn:hover { background: rgba(20,184,166,0.28); border-color: var(--teal); }
+  .tb-btn.sd-card-btn.open { background: rgba(20,184,166,0.28); border-color: var(--teal); color: #fff; }
+
+  /* SD dropdown panel */
+  .sd-panel {
+    display: none; position: fixed; z-index: 500;
+    background: var(--surface); border: 1px solid var(--teal);
+    border-radius: var(--radius); box-shadow: 0 8px 32px rgba(0,0,0,0.7);
+    min-width: 360px; max-width: 480px;
+    flex-direction: column; overflow: hidden;
+  }
+  .sd-panel.visible { display: flex; }
+  .sd-panel-header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; background: var(--surface2);
+    border-bottom: 1px solid var(--border2); flex-shrink: 0;
+  }
+  .sd-panel-title { font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--teal); flex: 1; }
+  .sd-refresh-btn {
+    background: var(--surface3); border: 1px solid var(--border2); color: var(--text2);
+    font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: 1px;
+    text-transform: uppercase; padding: 5px 10px; cursor: pointer; border-radius: var(--radius-sm);
+    transition: all 0.12s; white-space: nowrap;
+  }
+  .sd-refresh-btn:hover { background: var(--border); color: var(--text); }
+  .sd-refresh-btn.loading { color: var(--yellow); border-color: var(--yellow2); animation: pulse 0.7s infinite; cursor: not-allowed; }
+  .sd-close-btn {
+    background: none; border: none; color: var(--text3); font-size: 14px; cursor: pointer;
+    padding: 4px 6px; border-radius: 4px; transition: color 0.12s; flex-shrink: 0; line-height: 1;
+  }
+  .sd-close-btn:hover { color: var(--red); }
+  .sd-panel-body { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; }
+  .sd-select-wrap { position: relative; }
+  .sd-select {
+    width: 100%; background: var(--surface3); border: 1px solid var(--border2); color: var(--text);
+    font-family: var(--mono); font-size: 12px; border-radius: var(--radius-sm);
+    outline: none; padding: 0; cursor: pointer; min-height: 120px; max-height: 200px;
+  }
+  .sd-select option {
+    padding: 7px 10px; background: var(--surface3); color: var(--text); border: none;
+  }
+  .sd-select option:checked { background: var(--accent2); color: #fff; }
+  .sd-select option:hover { background: var(--surface2); }
+  .sd-panel-actions { display: flex; align-items: center; gap: 8px; }
+  .sd-file-info { font-family: var(--mono); font-size: 10px; color: var(--text3); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sd-run-btn { padding: 9px 18px; font-size: 13px; }
   .tb-sep { width: 1px; height: 28px; background: var(--border); margin: 0 8px; flex-shrink: 0; }
 
   /* MAIN */
-  .main { display: grid; grid-template-columns: 270px 1fr 260px; flex: 1; overflow: hidden; gap: 0; position: relative; }
+  .main { flex: 1; overflow: hidden; position: relative; display: flex; }
 
   /* PANELS */
   .panel { background: var(--bg); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; padding: 8px; gap: 6px; }
@@ -104,7 +163,13 @@
   .dro-mini-label { font-family: var(--cond); font-size: 10px; letter-spacing: 1.5px; color: var(--text3); text-transform: uppercase; }
   .dro-mini-value { font-family: var(--mono); font-size: 13px; color: var(--text2); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
 
-  .state-badge { display: inline-flex; align-items: center; font-family: var(--cond); font-weight: 700; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; padding: 6px 16px; border-radius: 20px; margin: 2px 4px 4px; border: none; }
+  .state-badge { display: inline-flex; align-items: center; font-family: var(--cond); font-weight: 700; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; padding: 6px 16px; border-radius: 20px; border: none; }
+
+  .status-wcs-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px 0; }
+  .wcs-select-wrap { display: flex; align-items: center; gap: 5px; background: var(--card); border: 1px solid var(--border2); border-radius: 20px; padding: 4px 10px 4px 8px; }
+  .wcs-label { font-family: var(--cond); font-weight: 700; font-size: 10px; letter-spacing: 1.5px; color: var(--text3); text-transform: uppercase; }
+  .wcs-select { background: transparent; border: none; color: var(--accent); font-family: var(--cond); font-weight: 700; font-size: 13px; letter-spacing: 0.5px; outline: none; cursor: pointer; padding: 0; appearance: none; -webkit-appearance: none; }
+  .wcs-select option { background: var(--surface2); color: var(--text); }
   .state-badge.idle  { background: var(--surface3); color: var(--text2); }
   .state-badge.run   { background: var(--green2); color: #fff; }
   .state-badge.hold  { background: var(--yellow2); color: #fff; }
@@ -112,13 +177,35 @@
   .state-badge.jog   { background: var(--accent2); color: #fff; }
   .state-badge.home  { background: var(--orange); color: #fff; }
 
+  /* JOG MODE TOGGLE */
+  .jog-mode-toggle { display: flex; align-items: center; gap: 5px; margin-left: auto; margin-right: 4px; flex-shrink: 0; }
+  .jog-mode-label { font-family: var(--cond); font-weight: 700; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--text3); line-height: 1; transition: color 0.15s; white-space: nowrap; }
+  .jog-mode-label.active { color: var(--accent); }
+  .jog-mode-switch-wrap { position: relative; width: 30px; height: 16px; flex-shrink: 0; }
+  .jog-mode-switch-wrap input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .jog-mode-slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: var(--surface3); border: 1px solid var(--border2);
+    border-radius: 16px; transition: background 0.2s, border-color 0.2s;
+  }
+  .jog-mode-slider::before {
+    content: ''; position: absolute;
+    width: 10px; height: 10px; border-radius: 50%;
+    left: 2px; top: 2px;
+    background: var(--text3);
+    transition: transform 0.2s, background 0.2s;
+  }
+  .jog-mode-switch-wrap input:checked + .jog-mode-slider { background: rgba(229,92,0,0.25); border-color: var(--accent2); }
+  .jog-mode-switch-wrap input:checked + .jog-mode-slider::before { transform: translateX(14px); background: var(--accent); }
+
   /* JOG */
   .jog-section { background: var(--card); border-radius: var(--radius); padding: 10px; border: 1px solid var(--border); flex-shrink: 0; }
   .jog-grid { display: grid; grid-template-columns: repeat(3,46px); grid-template-rows: repeat(3,46px); gap: 5px; justify-content: center; margin-bottom: 8px; }
   .jog-btn { background: var(--surface3); border: none; color: var(--text2); font-family: var(--mono); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.1s; border-radius: var(--radius-sm); font-weight: 700; }
   .jog-btn:hover { background: var(--accent2); color: #fff; transform: scale(1.05); }
   .jog-btn:active { background: var(--accent); color: #fff; transform: scale(0.95); }
-  .jog-btn.center { font-size: 10px; color: var(--text3); letter-spacing: 0; font-family: var(--cond); background: var(--surface2); }
+  .jog-btn.diag { font-size: 15px; color: var(--text3); background: var(--surface2); }
+  .jog-btn.diag:hover { background: var(--accent2); color: #fff; }
   .jog-btn.z-up   { background: rgba(34,197,94,0.15);  color: var(--green); border-radius: var(--radius-sm); }
   .jog-btn.z-down { background: rgba(239,68,68,0.15);  color: var(--red);   border-radius: var(--radius-sm); }
   .jog-btn.z-up:hover   { background: var(--green2); color: #fff; }
@@ -130,10 +217,294 @@
   .step-btn.active { background: var(--accent2); border-color: var(--accent2); color: #fff; }
   .step-btn:hover:not(.active) { background: var(--surface2); color: var(--text); }
   .feed-row { display: flex; align-items: center; gap: 8px; padding: 6px 2px 0; }
+  .jog-step-axis-row { display: flex; align-items: center; gap: 6px; padding: 4px 2px 0; }
+  .jog-step-axis-label { font-family: var(--cond); font-weight: 700; font-size: 10px; letter-spacing: 1.5px; color: var(--text3); text-transform: uppercase; width: 20px; flex-shrink: 0; }
+  .jog-step-axis-btns { display: flex; gap: 3px; flex: 1; }
   .feed-label { font-family: var(--cond); font-size: 10px; letter-spacing: 1px; color: var(--text3); text-transform: uppercase; width: 32px; }
   .feed-slider { flex: 1; -webkit-appearance: none; height: 4px; background: var(--border2); outline: none; cursor: pointer; border-radius: 2px; }
   .feed-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; background: var(--accent); cursor: pointer; border-radius: 50%; }
   .feed-val { font-family: var(--mono); font-size: 12px; color: var(--accent); width: 40px; text-align: right; font-weight: 700; }
+
+  /* ── Jogging module — fills card width at every size preset ────────────── */
+  #mod-jogging .jog-section { background: transparent; border: none; padding: 4px 0; }
+  #mod-jogging .jog-row     { width: 100%; gap: 8px; justify-content: stretch; align-items: center; }
+  #mod-jogging .jog-grid    {
+    flex: 1; min-width: 0;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: unset;
+    gap: 5px; margin-bottom: 0;
+    justify-content: stretch;
+  }
+  /* Buttons fill their cell and stay square */
+  #mod-jogging .jog-btn                { width: 100%; aspect-ratio: 1; height: auto; }
+  #mod-jogging .jog-btn.z-up,
+  #mod-jogging .jog-btn.z-down         { width: 100% !important; height: auto !important; aspect-ratio: 1; }
+  /* Z column tracks the computed cell size */
+  #mod-jogging .jog-z-col              { display: flex; flex-direction: column; gap: 5px; margin-left: 0; }
+  /* Step buttons fill their row */
+  #mod-jogging .jog-step-axis-btns     { flex: 1; }
+  #mod-jogging .step-btn               { flex: 1; text-align: center; }
+  #mod-jogging .jog-step-axis-row,
+  #mod-jogging .feed-row               { width: 100%; }
+
+  /* Normal (282px) — same feel as before */
+  #mod-jogging[data-mod-size="normal"] .jog-z-col      { width: 48px; }
+  #mod-jogging[data-mod-size="normal"] .jog-btn        { font-size: 18px; }
+  #mod-jogging[data-mod-size="normal"] .jog-btn.diag   { font-size: 15px; }
+  #mod-jogging[data-mod-size="normal"] .step-btn       { font-size: 11px; padding: 5px 6px; }
+  #mod-jogging[data-mod-size="normal"] .jog-step-axis-label { font-size: 10px; }
+  #mod-jogging[data-mod-size="normal"] .feed-label     { font-size: 10px; }
+  #mod-jogging[data-mod-size="normal"] .feed-val       { font-size: 12px; }
+
+  /* Large (360px) */
+  #mod-jogging[data-mod-size="large"] .jog-z-col       { width: 62px; }
+  #mod-jogging[data-mod-size="large"] .jog-btn         { font-size: 24px; }
+  #mod-jogging[data-mod-size="large"] .jog-btn.diag    { font-size: 20px; }
+  #mod-jogging[data-mod-size="large"] .step-btn        { font-size: 13px; padding: 7px 6px; }
+  #mod-jogging[data-mod-size="large"] .jog-step-axis-label { font-size: 12px; }
+  #mod-jogging[data-mod-size="large"] .feed-label      { font-size: 12px; }
+  #mod-jogging[data-mod-size="large"] .feed-val        { font-size: 14px; width: 50px; }
+
+  /* XL (460px) */
+  #mod-jogging[data-mod-size="xl"] .jog-z-col          { width: 80px; }
+  #mod-jogging[data-mod-size="xl"] .jog-btn            { font-size: 32px; }
+  #mod-jogging[data-mod-size="xl"] .jog-btn.diag       { font-size: 26px; }
+  #mod-jogging[data-mod-size="xl"] .step-btn           { font-size: 15px; padding: 9px 6px; }
+  #mod-jogging[data-mod-size="xl"] .jog-step-axis-label { font-size: 13px; }
+  #mod-jogging[data-mod-size="xl"] .feed-label         { font-size: 13px; }
+  #mod-jogging[data-mod-size="xl"] .feed-val           { font-size: 16px; width: 56px; }
+
+  /* XXL (580px) */
+  #mod-jogging[data-mod-size="xxl"] .jog-z-col         { width: 102px; }
+  #mod-jogging[data-mod-size="xxl"] .jog-btn           { font-size: 42px; }
+  #mod-jogging[data-mod-size="xxl"] .jog-btn.diag      { font-size: 34px; }
+  #mod-jogging[data-mod-size="xxl"] .step-btn          { font-size: 17px; padding: 11px 6px; }
+  #mod-jogging[data-mod-size="xxl"] .jog-step-axis-label { font-size: 15px; }
+  #mod-jogging[data-mod-size="xxl"] .feed-label        { font-size: 15px; width: 40px; }
+  #mod-jogging[data-mod-size="xxl"] .feed-val          { font-size: 18px; width: 60px; }
+
+  /* ── Machine Position module ─────────────────────────────────────────────── */
+  #mod-position .dro-axis-card { width: 100%; box-sizing: border-box; }
+  #mod-position .dro-grid,
+  #mod-position .dro-sub { width: 100%; }
+  #mod-position .status-wcs-row { width: 100%; }
+
+  /* normal */
+  #mod-position[data-mod-size="normal"] .dro-axis-label   { font-size: 26px; width: 28px; }
+  #mod-position[data-mod-size="normal"] .dro-axis-wpos    { font-size: 22px; }
+  #mod-position[data-mod-size="normal"] .dro-axis-mpos    { font-size: 11px; }
+  #mod-position[data-mod-size="normal"] .dro-zero-btn     { font-size: 13px; padding: 10px 14px; }
+  #mod-position[data-mod-size="normal"] .dro-mini-label   { font-size: 10px; }
+  #mod-position[data-mod-size="normal"] .dro-mini-value   { font-size: 13px; }
+  #mod-position[data-mod-size="normal"] .state-badge      { font-size: 13px; }
+  #mod-position[data-mod-size="normal"] .wcs-select       { font-size: 13px; }
+  /* large */
+  #mod-position[data-mod-size="large"] .dro-axis-label    { font-size: 32px; width: 34px; }
+  #mod-position[data-mod-size="large"] .dro-axis-wpos     { font-size: 28px; }
+  #mod-position[data-mod-size="large"] .dro-axis-mpos     { font-size: 13px; }
+  #mod-position[data-mod-size="large"] .dro-zero-btn      { font-size: 15px; padding: 12px 16px; }
+  #mod-position[data-mod-size="large"] .dro-mini-label    { font-size: 12px; }
+  #mod-position[data-mod-size="large"] .dro-mini-value    { font-size: 16px; }
+  #mod-position[data-mod-size="large"] .state-badge       { font-size: 16px; padding: 8px 20px; }
+  #mod-position[data-mod-size="large"] .wcs-select        { font-size: 16px; }
+  #mod-position[data-mod-size="large"] .wcs-label         { font-size: 12px; }
+  /* xl */
+  #mod-position[data-mod-size="xl"] .dro-axis-label       { font-size: 42px; width: 44px; }
+  #mod-position[data-mod-size="xl"] .dro-axis-wpos        { font-size: 36px; }
+  #mod-position[data-mod-size="xl"] .dro-axis-mpos        { font-size: 15px; margin-top: 4px; }
+  #mod-position[data-mod-size="xl"] .dro-zero-btn         { font-size: 18px; padding: 14px 18px; }
+  #mod-position[data-mod-size="xl"] .dro-mini-label       { font-size: 13px; }
+  #mod-position[data-mod-size="xl"] .dro-mini-value       { font-size: 20px; }
+  #mod-position[data-mod-size="xl"] .state-badge          { font-size: 20px; padding: 10px 24px; }
+  #mod-position[data-mod-size="xl"] .wcs-select           { font-size: 20px; }
+  #mod-position[data-mod-size="xl"] .wcs-label            { font-size: 14px; }
+  /* xxl */
+  #mod-position[data-mod-size="xxl"] .dro-axis-label      { font-size: 54px; width: 56px; }
+  #mod-position[data-mod-size="xxl"] .dro-axis-wpos       { font-size: 46px; }
+  #mod-position[data-mod-size="xxl"] .dro-axis-mpos       { font-size: 17px; margin-top: 6px; }
+  #mod-position[data-mod-size="xxl"] .dro-zero-btn        { font-size: 22px; padding: 16px 22px; }
+  #mod-position[data-mod-size="xxl"] .dro-mini-label      { font-size: 15px; }
+  #mod-position[data-mod-size="xxl"] .dro-mini-value      { font-size: 26px; }
+  #mod-position[data-mod-size="xxl"] .state-badge         { font-size: 24px; padding: 12px 28px; }
+  #mod-position[data-mod-size="xxl"] .wcs-select          { font-size: 24px; }
+  #mod-position[data-mod-size="xxl"] .wcs-label           { font-size: 16px; }
+
+  /* ── Overrides module ────────────────────────────────────────────────────── */
+  #mod-overrides .override-section { width: 100%; }
+  #mod-overrides .ovr-row          { width: 100%; }
+
+  /* normal */
+  #mod-overrides[data-mod-size="normal"] .ovr-reset-btn   { font-size: 11px; width: 44px; }
+  #mod-overrides[data-mod-size="normal"] .ovr-val         { font-size: 12px; width: 40px; }
+  #mod-overrides[data-mod-size="normal"] .ovr-slider      { height: 4px; }
+  #mod-overrides[data-mod-size="normal"] .ovr-slider::-webkit-slider-thumb { width: 16px; height: 16px; }
+  /* large */
+  #mod-overrides[data-mod-size="large"] .ovr-reset-btn    { font-size: 14px; width: 54px; }
+  #mod-overrides[data-mod-size="large"] .ovr-val          { font-size: 16px; width: 50px; }
+  #mod-overrides[data-mod-size="large"] .ovr-slider       { height: 6px; }
+  #mod-overrides[data-mod-size="large"] .ovr-slider::-webkit-slider-thumb { width: 22px; height: 22px; }
+  #mod-overrides[data-mod-size="large"] .ovr-row          { margin-bottom: 14px; }
+  /* xl */
+  #mod-overrides[data-mod-size="xl"] .ovr-reset-btn       { font-size: 18px; width: 68px; }
+  #mod-overrides[data-mod-size="xl"] .ovr-val             { font-size: 20px; width: 64px; }
+  #mod-overrides[data-mod-size="xl"] .ovr-slider          { height: 8px; }
+  #mod-overrides[data-mod-size="xl"] .ovr-slider::-webkit-slider-thumb { width: 28px; height: 28px; }
+  #mod-overrides[data-mod-size="xl"] .ovr-row             { margin-bottom: 18px; }
+  /* xxl */
+  #mod-overrides[data-mod-size="xxl"] .ovr-reset-btn      { font-size: 22px; width: 84px; }
+  #mod-overrides[data-mod-size="xxl"] .ovr-val            { font-size: 26px; width: 80px; }
+  #mod-overrides[data-mod-size="xxl"] .ovr-slider         { height: 10px; }
+  #mod-overrides[data-mod-size="xxl"] .ovr-slider::-webkit-slider-thumb { width: 34px; height: 34px; }
+  #mod-overrides[data-mod-size="xxl"] .ovr-row            { margin-bottom: 22px; }
+  #mod-overrides[data-mod-size="xxl"] .override-section   { padding: 16px; }
+
+  /* ── Spindle / Coolant module ────────────────────────────────────────────── */
+  #mod-spindle .module-body > div { width: 100%; box-sizing: border-box; }
+
+  /* normal */
+  #mod-spindle[data-mod-size="normal"] .spin-dir-btn      { font-size: 12px; padding: 10px 6px; }
+  #mod-spindle[data-mod-size="normal"] .coolant-btn       { font-size: 12px; padding: 11px 6px; }
+  #mod-spindle[data-mod-size="normal"] #spindleRPM        { font-size: 13px; padding: 6px 10px; }
+  /* large */
+  #mod-spindle[data-mod-size="large"] .spin-dir-btn       { font-size: 16px; padding: 14px 6px; }
+  #mod-spindle[data-mod-size="large"] .coolant-btn        { font-size: 16px; padding: 16px 6px; }
+  #mod-spindle[data-mod-size="large"] #spindleRPM         { font-size: 18px; padding: 10px 12px; }
+  /* xl */
+  #mod-spindle[data-mod-size="xl"] .spin-dir-btn          { font-size: 22px; padding: 18px 6px; }
+  #mod-spindle[data-mod-size="xl"] .coolant-btn           { font-size: 22px; padding: 20px 6px; }
+  #mod-spindle[data-mod-size="xl"] #spindleRPM            { font-size: 24px; padding: 14px 14px; }
+  /* xxl */
+  #mod-spindle[data-mod-size="xxl"] .spin-dir-btn         { font-size: 28px; padding: 24px 6px; }
+  #mod-spindle[data-mod-size="xxl"] .coolant-btn          { font-size: 28px; padding: 28px 6px; }
+  #mod-spindle[data-mod-size="xxl"] #spindleRPM           { font-size: 30px; padding: 18px 16px; }
+
+  /* ── Macros module ───────────────────────────────────────────────────────── */
+  #mod-macros .macro-grid { width: 100%; }
+
+  /* normal */
+  #mod-macros[data-mod-size="normal"] .macro-grid         { grid-template-columns: 1fr 1fr; }
+  #mod-macros[data-mod-size="normal"] .macro-btn          { font-size: 11px; padding: 10px; }
+  /* large */
+  #mod-macros[data-mod-size="large"] .macro-grid          { grid-template-columns: 1fr 1fr; }
+  #mod-macros[data-mod-size="large"] .macro-btn           { font-size: 15px; padding: 14px; }
+  /* xl — 3 columns fit nicely at 460px */
+  #mod-macros[data-mod-size="xl"] .macro-grid             { grid-template-columns: 1fr 1fr 1fr; }
+  #mod-macros[data-mod-size="xl"] .macro-btn              { font-size: 14px; padding: 16px 8px; }
+  /* xxl — 4 columns at 580px */
+  #mod-macros[data-mod-size="xxl"] .macro-grid            { grid-template-columns: 1fr 1fr 1fr 1fr; }
+  #mod-macros[data-mod-size="xxl"] .macro-btn             { font-size: 13px; padding: 18px 6px; }
+
+  /* ── Console module ──────────────────────────────────────────────────────── */
+  /* Default: tall enough to show ~3x more output than the old 320px cap */
+  #mod-console .right-console-wrap { border: none; border-radius: 0; max-height: none; }
+  #mod-console .module-body        { padding: 0; }
+
+  #mod-console[data-mod-size="normal"] .console-out       { min-height: 460px; font-size: 11px; line-height: 1.6; }
+  #mod-console[data-mod-size="normal"] .con-input         { font-size: 12px; }
+  #mod-console[data-mod-size="normal"] .con-prompt        { font-size: 13px; }
+  #mod-console[data-mod-size="normal"] .con-send          { font-size: 11px; }
+
+  #mod-console[data-mod-size="large"] .console-out        { min-height: 520px; font-size: 13px; line-height: 1.7; }
+  #mod-console[data-mod-size="large"] .con-input          { font-size: 14px; padding: 9px 0; }
+  #mod-console[data-mod-size="large"] .con-prompt         { font-size: 16px; padding: 9px 12px; }
+  #mod-console[data-mod-size="large"] .con-send           { font-size: 13px; padding: 0 20px; }
+
+  #mod-console[data-mod-size="xl"] .console-out           { min-height: 600px; font-size: 15px; line-height: 1.8; }
+  #mod-console[data-mod-size="xl"] .con-input             { font-size: 16px; padding: 11px 0; }
+  #mod-console[data-mod-size="xl"] .con-prompt            { font-size: 18px; padding: 11px 14px; }
+  #mod-console[data-mod-size="xl"] .con-send              { font-size: 15px; padding: 0 24px; }
+
+  #mod-console[data-mod-size="xxl"] .console-out          { min-height: 700px; font-size: 17px; line-height: 1.9; }
+  #mod-console[data-mod-size="xxl"] .con-input            { font-size: 18px; padding: 13px 0; }
+  #mod-console[data-mod-size="xxl"] .con-prompt           { font-size: 20px; padding: 13px 16px; }
+  #mod-console[data-mod-size="xxl"] .con-send             { font-size: 17px; padding: 0 28px; }
+
+  /* ── Tool Table module ───────────────────────────────────────────────────── */
+  #mod-tooltable .module-body    { padding: 0; }
+  /* Normal (282px): hide name, X/Y offsets, status to keep it compact */
+  #mod-tooltable[data-mod-size="normal"] .mod-tt-name-col   { display: none; }
+  #mod-tooltable[data-mod-size="normal"] .mod-tt-off-col    { display: none; }
+  #mod-tooltable[data-mod-size="normal"] .mod-tt-status-col { display: none; }
+  #mod-tooltable[data-mod-size="normal"] .tt-th,
+  #mod-tooltable[data-mod-size="normal"] .tt-td             { font-size: 10px; padding: 6px 8px; }
+  /* Large (360px): show name, hide X/Y offsets */
+  #mod-tooltable[data-mod-size="large"] .mod-tt-off-col     { display: none; }
+  #mod-tooltable[data-mod-size="large"] .tt-th,
+  #mod-tooltable[data-mod-size="large"] .tt-td              { font-size: 11px; padding: 7px 9px; }
+  /* XL (460px): show all columns */
+  #mod-tooltable[data-mod-size="xl"] .tt-th,
+  #mod-tooltable[data-mod-size="xl"] .tt-td                 { font-size: 11px; padding: 8px 10px; }
+  /* XXL (580px): show all, larger text */
+  #mod-tooltable[data-mod-size="xxl"] .tt-th,
+  #mod-tooltable[data-mod-size="xxl"] .tt-td                { font-size: 13px; padding: 10px 12px; }
+  #mod-tooltable[data-mod-size="xxl"] .tt-status-pill       { font-size: 11px; padding: 4px 12px; }
+
+  /* ── Module lock bar ─────────────────────────────────────────────────────── */
+  .mod-lock-bar {
+    display: flex; align-items: center; justify-content: flex-end;
+    padding: 3px 10px; background: var(--surface); border-bottom: 1px solid var(--border);
+    flex-shrink: 0; height: 28px;
+  }
+  .mod-lock-btn {
+    display: flex; align-items: center; gap: 5px;
+    background: none; border: 1px solid transparent; border-radius: var(--radius-sm);
+    color: var(--text3); font-family: var(--cond); font-weight: 700; font-size: 10px;
+    letter-spacing: 1.5px; text-transform: uppercase; padding: 2px 8px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .mod-lock-btn:hover { border-color: var(--border2); color: var(--text2); background: var(--surface2); }
+  .mod-lock-btn #modLockIcon { font-size: 13px; line-height: 1; }
+
+  /* Locked state — btn turns orange, handles become inert */
+  body.mod-locked .mod-lock-btn { border-color: var(--accent2); color: var(--accent); background: rgba(229,92,0,0.12); }
+  body.mod-locked .module-drag-handle { cursor: default; }
+  body.mod-locked .module-drag-dots   { opacity: 0.2; }
+  .qp-field-group { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+  .qp-row { display: flex; align-items: center; gap: 8px; }
+  .qp-label {
+    font-family: var(--cond); font-weight: 700; font-size: 10px; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--text3); width: 82px; flex-shrink: 0;
+  }
+  .qp-input {
+    flex: 1; background: var(--surface3); border: 1px solid var(--border2); color: var(--text);
+    font-family: var(--mono); font-size: 13px; padding: 6px 10px; outline: none;
+    border-radius: var(--radius-sm); transition: border-color 0.15s; min-width: 0;
+  }
+  .qp-input:focus { border-color: var(--accent); }
+  .qp-unit {
+    font-family: var(--cond); font-size: 10px; color: var(--text3); letter-spacing: 1px;
+    text-transform: uppercase; flex-shrink: 0; width: 26px; text-align: right;
+  }
+  .qp-divider { height: 1px; background: var(--border); margin: 4px 0; }
+  /* Binary toggle pairs */
+  .qp-toggle-pair { display: flex; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border2); flex: 1; }
+  .qp-toggle-btn {
+    flex: 1; background: var(--surface3); border: none; color: var(--text2);
+    font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: 0.5px;
+    text-transform: uppercase; padding: 7px 4px; cursor: pointer; transition: all 0.12s;
+    text-align: center;
+  }
+  .qp-toggle-btn + .qp-toggle-btn { border-left: 1px solid var(--border2); }
+  .qp-toggle-btn:hover:not(.active) { background: var(--surface2); color: var(--text); }
+  .qp-toggle-btn.active { background: var(--accent2); color: #fff; }
+  /* Action buttons */
+  .qp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+  .qp-btn {
+    font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: 1px;
+    text-transform: uppercase; padding: 11px 8px; cursor: pointer; border-radius: var(--radius-sm);
+    transition: all 0.15s; text-align: center; border: 1px solid;
+  }
+  .qp-btn.save {
+    background: rgba(59,130,246,0.15); border-color: rgba(59,130,246,0.5); color: var(--blue);
+  }
+  .qp-btn.save:hover { background: rgba(59,130,246,0.3); border-color: var(--blue); }
+  .qp-btn.run  {
+    background: rgba(34,197,94,0.15); border-color: rgba(34,197,94,0.4); color: var(--green);
+  }
+  .qp-btn.run:hover  { background: rgba(34,197,94,0.3); border-color: var(--green); }
+  .qp-btn:disabled   { opacity: 0.35; cursor: not-allowed; }
+
+  /* Size scaling for quick planing */
 
   /* CENTER - 3D VIEWPORT */
   .center-panel { display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
@@ -173,9 +544,9 @@
   .right-console-wrap { display: flex; flex-direction: column; flex: 1; min-height: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
   .right-console-wrap .console-out { min-height: calc(10 * 1.6 * 11px); }
 
-  /* TOUCH KEYBOARD OVERLAY — positioned in .main, spans left sidebar + center viewport */
+  /* TOUCH KEYBOARD OVERLAY — positioned in .main, spans full width */
   .touch-kbd-overlay {
-    position: absolute; bottom: 0; left: 0; right: 260px;
+    position: absolute; bottom: 0; left: 0; right: 0;
     background: var(--surface); border-top: 2px solid var(--accent2);
     z-index: 200; padding: 8px 12px 10px 12px;
     display: none; flex-direction: row; gap: 8px;
@@ -294,6 +665,71 @@
   .viewport-stats { position: absolute; top: 8px; right: 8px; background: rgba(15,15,23,0.9); border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 8px 12px; font-family: var(--mono); font-size: 10px; color: var(--text3); pointer-events: none; line-height: 1.8; }
   .viewport-wrap { position: relative; flex: 1; display: flex; flex-direction: column; overflow: hidden; }
 
+  /* OPTIONS PAGE */
+  .options-page { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 0; }
+  .options-page::-webkit-scrollbar { width: 5px; }
+  .options-page::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  .options-page-header { margin-bottom: 20px; }
+  .options-page-title { font-family: var(--cond); font-weight: 700; font-size: 22px; letter-spacing: 2px; text-transform: uppercase; color: var(--text); margin-bottom: 6px; }
+  .options-page-hint { font-family: var(--sans); font-size: 12px; color: var(--text2); line-height: 1.6; max-width: 680px; }
+  .options-grid { display: flex; flex-direction: column; gap: 14px; max-width: 760px; }
+
+  .options-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; display: flex; gap: 14px; align-items: flex-start; }
+  .options-card-icon { font-size: 22px; line-height: 1; flex-shrink: 0; margin-top: 2px; }
+  .options-card-body { flex: 1; min-width: 0; }
+  .options-card-title { font-family: var(--cond); font-weight: 700; font-size: 14px; letter-spacing: 1px; text-transform: uppercase; color: var(--text); margin-bottom: 5px; }
+  .options-card-desc { font-family: var(--sans); font-size: 11px; color: var(--text2); line-height: 1.55; }
+
+  .opt-field-label { font-family: var(--cond); font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--text3); margin-bottom: 3px; }
+  .opt-input { width: 100%; background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--mono); font-size: 12px; padding: 7px 10px; outline: none; border-radius: var(--radius-sm); transition: border-color 0.15s; }
+  .opt-input:focus { border-color: var(--accent); }
+
+  .opt-color-row { display: flex; align-items: center; gap: 10px; }
+  .opt-color-label { font-family: var(--cond); font-weight: 600; font-size: 11px; letter-spacing: 0.5px; color: var(--text2); width: 110px; flex-shrink: 0; }
+  .opt-color-swatch-wrap { position: relative; flex-shrink: 0; }
+  .opt-color-picker { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+  .opt-color-swatch { width: 32px; height: 32px; border-radius: var(--radius-sm); border: 2px solid var(--border2); cursor: pointer; transition: border-color 0.15s, transform 0.1s; }
+  .opt-color-swatch:hover { border-color: var(--accent); transform: scale(1.08); }
+  .opt-hex-input { flex: 1; background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--mono); font-size: 12px; padding: 6px 10px; outline: none; border-radius: var(--radius-sm); transition: border-color 0.15s; }
+  .opt-hex-input:focus { border-color: var(--accent); }
+  .opt-reset-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text3); font-family: var(--cond); font-weight: 700; font-size: 10px; letter-spacing: 0.5px; text-transform: uppercase; padding: 6px 12px; cursor: pointer; border-radius: var(--radius-sm); transition: all 0.12s; white-space: nowrap; flex-shrink: 0; }
+  .opt-reset-btn:hover { background: var(--border); color: var(--text2); }
+  .opt-action-btn { background: rgba(229,92,0,0.18); border: 1px solid var(--accent2); color: var(--accent); font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; padding: 8px 16px; cursor: pointer; border-radius: var(--radius-sm); transition: all 0.15s; }
+  .opt-action-btn:hover { background: rgba(229,92,0,0.32); }
+  .opt-conn-btn { flex: 1; background: var(--surface3); border: 1px solid var(--border2); color: var(--text2); font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: 0.5px; text-transform: uppercase; padding: 10px 8px; cursor: pointer; border-radius: var(--radius-sm); transition: all 0.15s; text-align: center; }
+  .opt-conn-btn:hover { background: var(--border); color: var(--text); }
+  .opt-conn-btn.active { background: rgba(229,92,0,0.22); border-color: var(--accent2); color: var(--accent); }
+
+  /* Tab lock list items */
+  .opt-tab-lock-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+  .opt-tab-lock-name { font-family: var(--cond); font-weight: 600; font-size: 12px; letter-spacing: 0.5px; color: var(--text); flex: 1; }
+  .opt-tab-lock-status { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-right: 4px; }
+  .opt-tab-lock-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text2); font-family: var(--cond); font-weight: 700; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; padding: 5px 14px; cursor: pointer; border-radius: 20px; transition: all 0.12s; white-space: nowrap; flex-shrink: 0; }
+  .opt-tab-lock-btn:hover { background: var(--border); color: var(--text); }
+  .opt-tab-lock-btn.locked { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.45); color: var(--red); }
+  .opt-tab-lock-btn.locked:hover { background: rgba(239,68,68,0.3); }
+  .tab-btn.tab-locked { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
+  .tab-btn.tab-locked::after { content: ' 🔒'; font-size: 9px; }
+
+  /* PROGRAM LIMITS MODULE */
+  .limits-table { width: 100%; border-collapse: collapse; }
+  .limits-axis-label { font-family: var(--cond); font-weight: 900; font-size: 15px; color: var(--text3); width: 22px; padding: 5px 6px 5px 2px; }
+  .limits-col-hdr { font-family: var(--cond); font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text3); text-align: right; padding: 0 6px 4px; }
+  .limits-val { font-family: var(--mono); font-size: 13px; font-weight: 700; text-align: right; padding: 5px 6px; border-radius: 4px; }
+  .limits-val.min { color: #6bcb77; }
+  .limits-val.max { color: #ff6b6b; }
+  .limits-val.span { color: var(--text2); }
+  .limits-row-active .limits-axis-label { color: var(--accent); }
+  .limits-divider { height: 1px; background: var(--border); margin: 6px 0; }
+  .limits-empty { font-family: var(--cond); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--text3); text-align: center; padding: 14px 0; }
+  .limits-safe-row { display: flex; align-items: center; gap: 8px; padding: 2px 0 6px; }
+  .limits-safe-label { font-family: var(--cond); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--text3); flex-shrink: 0; }
+  .limits-safe-input { flex: 1; background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--mono); font-size: 12px; padding: 5px 8px; outline: none; border-radius: var(--radius-sm); transition: border-color 0.15s; }
+  .limits-safe-input:focus { border-color: var(--accent); }
+  .limits-frame-btn { width: 100%; background: rgba(59,130,246,0.18); border: 1px solid rgba(59,130,246,0.5); color: var(--blue); font-family: var(--cond); font-weight: 800; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; padding: 10px; cursor: pointer; border-radius: var(--radius-sm); transition: all 0.15s; margin-top: 2px; }
+  .limits-frame-btn:hover { background: rgba(59,130,246,0.32); border-color: var(--blue); }
+  .limits-frame-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
   /* TAB SYSTEM */
   .tab-bar { display: flex; align-items: stretch; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; padding: 0 8px; gap: 4px; }
   .tab-btn { font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; padding: 0 18px; height: 38px; background: transparent; border: none; border-bottom: 3px solid transparent; color: var(--text3); cursor: pointer; transition: all 0.15s; border-radius: 0; }
@@ -397,20 +833,114 @@
   .tt-status-pill.carousel { background: rgba(255,140,66,0.18); color: var(--accent); border: 1px solid var(--accent2); }
   .tt-status-pill.hand { background: var(--surface3); color: var(--text3); border: 1px solid var(--border2); }
   .tt-status-pill.active { background: rgba(34,197,94,0.18); color: var(--green); border: 1px solid var(--green2); }
+
+  /* ── MODULE SYSTEM ──────────────────────────────────────────────────────── */
+  .module-card {
+    position: absolute;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    box-shadow: 0 6px 28px rgba(0,0,0,0.7);
+    display: flex;
+    flex-direction: column;
+    width: 282px;
+    z-index: 110;
+    overflow: hidden;
+    transition: box-shadow 0.15s;
+  }
+  .module-card:hover { box-shadow: 0 8px 36px rgba(0,0,0,0.8); }
+  .module-card.mod-hidden { display: none !important; }
+  .module-drag-handle {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 10px; background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    cursor: grab; user-select: none; flex-shrink: 0;
+  }
+  .module-drag-handle:active { cursor: grabbing; }
+  .module-drag-dots { color: var(--border2); font-size: 14px; letter-spacing: -1px; line-height: 1; }
+  .module-drag-title { font-family: var(--cond); font-weight: 700; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--text3); flex: 1; }
+  .module-drag-close { background: none; border: none; color: var(--text3); font-size: 13px; cursor: pointer; padding: 0 2px; line-height: 1; transition: color 0.12s; flex-shrink: 0; }
+  .module-drag-close:hover { color: var(--red); }
+  .module-body { padding: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - 130px); }
+  .module-body::-webkit-scrollbar { width: 4px; }
+  .module-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+
+  /* Modules config tab */
+  .modules-page { display: flex; flex-direction: column; flex: 1; overflow-y: auto; background: var(--bg); }
+  .modules-page-header { padding: 16px 20px 12px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .modules-page-title { font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--text3); }
+  .modules-page-hint { font-family: var(--sans); font-size: 12px; color: var(--text3); margin-top: 6px; }
+  .modules-config-grid { display: flex; flex-direction: column; gap: 8px; padding: 16px 20px; max-width: 560px; }
+  .mod-toggle-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px 16px; display: flex; align-items: center; gap: 14px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .mod-toggle-card:hover { border-color: var(--border2); background: var(--surface2); }
+  .mod-toggle-card.enabled { border-color: var(--accent2); background: rgba(229,92,0,0.06); }
+  .mod-toggle-card .mod-switch { cursor: pointer; }
+  .mod-toggle-card .mod-switch:hover { opacity: 0.85; }
+  .mod-toggle-icon { font-size: 22px; flex-shrink: 0; width: 30px; text-align: center; }
+  .mod-toggle-info { flex: 1; min-width: 0; }
+  .mod-toggle-name { font-family: var(--cond); font-weight: 700; font-size: 13px; letter-spacing: 0.5px; color: var(--text); text-transform: uppercase; }
+  .mod-toggle-desc { font-family: var(--sans); font-size: 11px; color: var(--text3); margin-top: 3px; line-height: 1.4; }
+  .mod-switch {
+    width: 42px; height: 24px; border-radius: 12px; background: var(--surface3);
+    border: 1px solid var(--border2); position: relative; transition: all 0.2s; flex-shrink: 0;
+  }
+  .mod-switch::after {
+    content: ''; position: absolute; left: 3px; top: 3px;
+    width: 16px; height: 16px; background: var(--text3); border-radius: 50%; transition: all 0.2s;
+  }
+  .mod-toggle-card.enabled .mod-switch { background: rgba(229,92,0,0.35); border-color: var(--accent2); }
+  .mod-toggle-card.enabled .mod-switch::after { left: 21px; background: var(--accent); }
+
+  /* Size presets */
+  .mod-size-row { display: flex; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .mod-size-btn {
+    flex: 1; background: var(--surface3); border: 1px solid var(--border2); color: var(--text3);
+    font-family: var(--cond); font-weight: 700; font-size: 10px; letter-spacing: 0.5px;
+    text-transform: uppercase; padding: 5px 0; cursor: pointer; border-radius: var(--radius-sm);
+    transition: all 0.12s; text-align: center;
+  }
+  .mod-size-btn:hover { background: var(--surface2); color: var(--text); border-color: var(--border2); }
+  .mod-size-btn.active { background: rgba(229,92,0,0.2); border-color: var(--accent2); color: var(--accent); }
+
+  /* Console lines option */
+  .mod-extra-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .mod-extra-label { font-family: var(--cond); font-size: 10px; letter-spacing: 1px; color: var(--text3); text-transform: uppercase; white-space: nowrap; }
+  .mod-lines-btn {
+    background: var(--surface3); border: 1px solid var(--border2); color: var(--text3);
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    padding: 4px 10px; cursor: pointer; border-radius: var(--radius-sm);
+    transition: all 0.12s;
+  }
+  .mod-lines-btn:hover { background: var(--surface2); color: var(--text); }
+  .mod-lines-btn.active { background: rgba(229,92,0,0.2); border-color: var(--accent2); color: var(--accent); }
+
 </style>
 </head>
-<body>
+<body class="conn-websocket">
 
 <!-- TOOLBAR -->
 <div class="toolbar">
   <div class="logo">Flexi<span>Sender</span></div>
-  <div class="ws-section">
+  <div class="ws-section" id="connSection">
     <div class="status-dot" id="statusDot"></div>
+    <!-- WebSocket mode -->
     <input class="ws-input" id="wsUrl" type="text" value="ws://192.168.5.1:80" placeholder="ws://host:port" />
+    <!-- Serial mode -->
+    <span class="serial-port-label" id="serialPortLabel">No port selected</span>
     <button class="tb-btn primary" id="connectBtn" onclick="toggleConnect()">CONNECT</button>
     <span class="status-text" id="statusText">DISCONNECTED</span>
   </div>
   <div class="tb-sep"></div>
+  <div class="sd-btn-wrap" id="sdBtnWrap">
+    <button class="tb-btn sd-card-btn" id="sdCardBtn" onclick="toggleSdPanel()">💾 SD CARD</button>
+  </div>
+  <button class="tb-btn upload-open-btn" onclick="document.getElementById('uploadFileInput').click()" title="Load file into sender AND upload to SD card">📤 UPLOAD &amp; OPEN</button>
+  <input type="file" id="uploadFileInput" accept=".nc,.gcode,.g,.ngc,.tap" onchange="uploadAndOpenFile(this)" />
   <button class="tb-btn" onclick="document.getElementById('fileInput').click()">📂 OPEN</button>
   <input type="file" id="fileInput" accept=".nc,.gcode,.g,.ngc,.tap" onchange="loadFile(this)" />
   <div class="tb-sep"></div>
@@ -423,94 +953,346 @@
   <button class="tb-btn" onclick="sendHome()">⌂ HOME</button>
 </div>
 
+<!-- SERIAL NOT SUPPORTED WARNING -->
+<div class="serial-unsupported-bar">⚠ Web Serial API not supported in this browser — use Chrome or Edge for USB/Serial connections</div>
+
+<!-- SD CARD DROPDOWN PANEL -->
+<div class="sd-panel" id="sdPanel">
+  <div class="sd-panel-header">
+    <span class="sd-panel-title">💾 SD CARD FILES</span>
+    <button class="sd-refresh-btn" id="sdRefreshBtn" onclick="sdRefreshFiles()" title="Fetch file list from controller">⟳ REFRESH</button>
+    <button class="sd-close-btn" onclick="closeSdPanel()">✕</button>
+  </div>
+  <div class="sd-panel-body">
+    <div class="sd-select-wrap">
+      <select class="sd-select" id="sdFileSelect" size="6">
+        <option value="" disabled selected style="color:var(--text3)">— click Refresh to load files —</option>
+      </select>
+    </div>
+    <div class="sd-panel-actions">
+      <span class="sd-file-info" id="sdFileInfo"></span>
+      <button class="tb-btn success sd-run-btn" id="sdRunBtn" onclick="sdRunSelected()" disabled>▶ RUN FROM SD</button>
+    </div>
+  </div>
+</div>
+
 <!-- TAB BAR -->
 <div class="tab-bar">
   <button class="tab-btn active" id="tab-run" onclick="switchTab('run')">RUN</button>
   <button class="tab-btn" id="tab-settings" onclick="switchTab('settings')">SETTINGS: GRBL</button>
   <button class="tab-btn" id="tab-camera" onclick="switchTab('camera')">CAMERA</button>
   <button class="tab-btn" id="tab-tooltable" onclick="switchTab('tooltable')">TOOL TABLE</button>
+  <button class="tab-btn" id="tab-modules" onclick="switchTab('modules')">MODULES</button>
+  <button class="tab-btn" id="tab-options" onclick="switchTab('options')">⚙ OPTIONS</button>
 </div>
 
 <!-- TAB: RUN -->
 <div class="tab-panel active" id="tabpanel-run" style="flex-direction:column;overflow:hidden;">
+
+<!-- MODULE LOCK BAR -->
+<div class="mod-lock-bar">
+  <button class="mod-lock-btn" id="modLockBtn" onclick="toggleModLock()" title="Lock / unlock module positions">
+    <span id="modLockIcon">🔓</span>
+    <span id="modLockLabel">UNLOCKED</span>
+  </button>
+</div>
+
 <!-- MAIN -->
 <div class="main">
 
-  <!-- LEFT: DRO + JOG -->
-  <div class="panel">
-    <div class="panel-title">
-      <span>MACHINE POSITION</span>
-      <span style="color:var(--accent);font-size:10px">WCS G54</span>
+  <!-- ═══ MODULE: MACHINE POSITION ═══ -->
+  <div class="module-card mod-hidden" id="mod-position" data-mod-size="normal" style="top:10px;left:10px">
+    <div class="module-drag-handle"
+         onmousedown="modDragStart(event,'mod-position')"
+         ontouchstart="modTouchStart(event,'mod-position')">
+      <span class="module-drag-dots">⠿⠿</span>
+      <span class="module-drag-title">Machine Position</span>
+      <button class="module-drag-close" onclick="toggleModule('position',false)">✕</button>
     </div>
-    <div style="padding:8px 10px 0">
-      <div class="state-badge idle" id="stateBadge"><span id="stateText">IDLE</span></div>
-    </div>
-    <div class="dro-grid">
-      <div class="dro-axis-card" id="axCard-X">
-        <div class="dro-axis-label">X</div>
-        <div class="dro-axis-values">
-          <div class="dro-axis-wpos" id="droX">0.000</div>
-          <div class="dro-axis-mpos" id="droMX">M: 0.000</div>
-        </div>
-        <div class="dro-axis-unit">MM</div>
-        <button class="dro-zero-btn" onclick="sendCmd('G10 L20 P1 X0')">ZERO</button>
-      </div>
-      <div class="dro-axis-card" id="axCard-Y">
-        <div class="dro-axis-label">Y</div>
-        <div class="dro-axis-values">
-          <div class="dro-axis-wpos" id="droY">0.000</div>
-          <div class="dro-axis-mpos" id="droMY">M: 0.000</div>
-        </div>
-        <div class="dro-axis-unit">MM</div>
-        <button class="dro-zero-btn" onclick="sendCmd('G10 L20 P1 Y0')">ZERO</button>
-      </div>
-      <div class="dro-axis-card" id="axCard-Z">
-        <div class="dro-axis-label">Z</div>
-        <div class="dro-axis-values">
-          <div class="dro-axis-wpos" id="droZ">0.000</div>
-          <div class="dro-axis-mpos" id="droMZ">M: 0.000</div>
-        </div>
-        <div class="dro-axis-unit">MM</div>
-        <button class="dro-zero-btn" onclick="sendCmd('G10 L20 P1 Z0')">ZERO</button>
-      </div>
-    </div>
-    <div class="dro-sub">
-      <div class="dro-mini"><div class="dro-mini-label">FEED</div><div class="dro-mini-value" id="feedVal">0 mm/m</div></div>
-      <div class="dro-mini"><div class="dro-mini-label">SPINDLE</div><div class="dro-mini-value" id="spindleVal">0 RPM</div></div>
-      <div class="dro-mini"><div class="dro-mini-label">BUF</div><div class="dro-mini-value" id="bufVal">15/15</div></div>
-      <div class="dro-mini"><div class="dro-mini-label">LINE</div><div class="dro-mini-value" id="lineVal">—</div></div>
-    </div>
-
-    <div class="panel-title">JOG</div>
-    <div class="jog-section">
-      <div class="jog-row">
-        <div class="jog-grid">
-          <div></div>
-          <button class="jog-btn" onmousedown="startJog('Y+')" onmouseup="stopJog()" ontouchstart="startJog('Y+')" ontouchend="stopJog()">↑</button>
-          <div></div>
-          <button class="jog-btn" onmousedown="startJog('X-')" onmouseup="stopJog()" ontouchstart="startJog('X-')" ontouchend="stopJog()">←</button>
-          <button class="jog-btn center" onclick="goToXY0()">XY0</button>
-          <button class="jog-btn" onmousedown="startJog('X+')" onmouseup="stopJog()" ontouchstart="startJog('X+')" ontouchend="stopJog()">→</button>
-          <div></div>
-          <button class="jog-btn" onmousedown="startJog('Y-')" onmouseup="stopJog()" ontouchstart="startJog('Y-')" ontouchend="stopJog()">↓</button>
-          <div></div>
-        </div>
-        <div class="jog-z-col">
-          <button class="jog-btn z-up" style="width:48px;height:48px" onmousedown="startJog('Z+')" onmouseup="stopJog()" ontouchstart="startJog('Z+')" ontouchend="stopJog()">Z↑</button>
-          <button class="jog-btn z-down" style="width:48px;height:48px" onmousedown="startJog('Z-')" onmouseup="stopJog()" ontouchstart="startJog('Z-')" ontouchend="stopJog()">Z↓</button>
+    <div class="module-body">
+      <div class="status-wcs-row" style="padding:2px 0 0">
+        <div class="state-badge idle" id="stateBadge"><span id="stateText">IDLE</span></div>
+        <div class="wcs-select-wrap">
+          <span class="wcs-label">WCS</span>
+          <select class="wcs-select" id="wcsSelect" onchange="setWCS(this.value)">
+            <option value="G54">G54</option>
+            <option value="G55">G55</option>
+            <option value="G56">G56</option>
+            <option value="G57">G57</option>
+            <option value="G58">G58</option>
+            <option value="G59">G59</option>
+          </select>
         </div>
       </div>
-    </div>
-    <div class="feed-row" style="margin-top:4px">
-      <span class="feed-label">JOG F</span>
-      <input type="range" class="feed-slider" min="100" max="3000" value="1000" id="jogFeed"
-        oninput="document.getElementById('jogFeedVal').textContent=this.value" />
-      <span class="feed-val" id="jogFeedVal">1000</span>
+      <div class="dro-grid">
+        <div class="dro-axis-card" id="axCard-X">
+          <div class="dro-axis-label">X</div>
+          <div class="dro-axis-values">
+            <div class="dro-axis-wpos" id="droX">0.000</div>
+            <div class="dro-axis-mpos" id="droMX">M: 0.000</div>
+          </div>
+          <div class="dro-axis-unit">MM</div>
+          <button class="dro-zero-btn" onclick="sendCmd('G10 L20 P1 X0')">ZERO</button>
+        </div>
+        <div class="dro-axis-card" id="axCard-Y">
+          <div class="dro-axis-label">Y</div>
+          <div class="dro-axis-values">
+            <div class="dro-axis-wpos" id="droY">0.000</div>
+            <div class="dro-axis-mpos" id="droMY">M: 0.000</div>
+          </div>
+          <div class="dro-axis-unit">MM</div>
+          <button class="dro-zero-btn" onclick="sendCmd('G10 L20 P1 Y0')">ZERO</button>
+        </div>
+        <div class="dro-axis-card" id="axCard-Z">
+          <div class="dro-axis-label">Z</div>
+          <div class="dro-axis-values">
+            <div class="dro-axis-wpos" id="droZ">0.000</div>
+            <div class="dro-axis-mpos" id="droMZ">M: 0.000</div>
+          </div>
+          <div class="dro-axis-unit">MM</div>
+          <button class="dro-zero-btn" onclick="sendCmd('G10 L20 P1 Z0')">ZERO</button>
+        </div>
+      </div>
+      <div class="dro-sub">
+        <div class="dro-mini"><div class="dro-mini-label">FEED</div><div class="dro-mini-value" id="feedVal">0 mm/m</div></div>
+        <div class="dro-mini"><div class="dro-mini-label">SPINDLE</div><div class="dro-mini-value" id="spindleVal">0 RPM</div></div>
+        <div class="dro-mini"><div class="dro-mini-label">BUF</div><div class="dro-mini-value" id="bufVal">15/15</div></div>
+        <div class="dro-mini"><div class="dro-mini-label">LINE</div><div class="dro-mini-value" id="lineVal">—</div></div>
+      </div>
     </div>
   </div>
 
-  <!-- CENTER: 3D VIEWPORT + CONSOLE -->
-  <div class="center-panel">
+  <!-- ═══ MODULE: JOGGING ═══ -->
+  <div class="module-card mod-hidden" id="mod-jogging" data-mod-size="normal" style="top:10px;left:302px">
+    <div class="module-drag-handle"
+         onmousedown="modDragStart(event,'mod-jogging')"
+         ontouchstart="modTouchStart(event,'mod-jogging')">
+      <span class="module-drag-dots">⠿⠿</span>
+      <span class="module-drag-title">Jogging</span>
+      <div class="jog-mode-toggle" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()">
+        <span class="jog-mode-label" id="jogModeClickLabel" style="color:var(--accent)">CLICK</span>
+        <label class="jog-mode-switch-wrap" title="Toggle: Click (step) vs Hold (stop on release)">
+          <input type="checkbox" id="jogHoldToggle" onchange="setJogHoldMode(this.checked)">
+          <span class="jog-mode-slider"></span>
+        </label>
+        <span class="jog-mode-label" id="jogModeHoldLabel">HOLD</span>
+      </div>
+      <button class="module-drag-close" onclick="toggleModule('jogging',false)">✕</button>
+    </div>
+    <div class="module-body">
+      <div class="jog-section" style="border:none;padding:4px 0;background:transparent">
+        <div class="jog-row">
+          <div class="jog-grid">
+            <button class="jog-btn diag" data-dir="X-Y+">↖</button>
+            <button class="jog-btn" data-dir="Y+">↑</button>
+            <button class="jog-btn diag" data-dir="X+Y+">↗</button>
+            <button class="jog-btn" data-dir="X-">←</button>
+            <button class="jog-btn center" onclick="goToXY0()">XY0</button>
+            <button class="jog-btn" data-dir="X+">→</button>
+            <button class="jog-btn diag" data-dir="X-Y-">↙</button>
+            <button class="jog-btn" data-dir="Y-">↓</button>
+            <button class="jog-btn diag" data-dir="X+Y-">↘</button>
+          </div>
+          <div class="jog-z-col">
+            <button class="jog-btn z-up" style="width:48px;height:48px" data-dir="Z+">Z↑</button>
+            <button class="jog-btn z-down" style="width:48px;height:48px" data-dir="Z-">Z↓</button>
+          </div>
+        </div>
+      </div>
+      <div class="feed-row" style="margin-top:2px">
+        <span class="feed-label">JOG F</span>
+        <input type="range" class="feed-slider" min="100" max="3000" value="1000" id="jogFeed"
+          oninput="document.getElementById('jogFeedVal').textContent=this.value" />
+        <span class="feed-val" id="jogFeedVal">1000</span>
+      </div>
+      <div class="jog-step-axis-row">
+        <span class="jog-step-axis-label">XY</span>
+        <div class="jog-step-axis-btns">
+          <button class="step-btn xy-step-btn" onclick="setStepXY(0.01)">0.01</button>
+          <button class="step-btn xy-step-btn" onclick="setStepXY(0.1)">0.1</button>
+          <button class="step-btn xy-step-btn" onclick="setStepXY(1)">1</button>
+          <button class="step-btn xy-step-btn active" onclick="setStepXY(10)">10</button>
+          <button class="step-btn xy-step-btn" onclick="setStepXY(50)">50</button>
+        </div>
+      </div>
+      <div class="jog-step-axis-row">
+        <span class="jog-step-axis-label">Z</span>
+        <div class="jog-step-axis-btns">
+          <button class="step-btn z-step-btn" onclick="setStepZ(0.01)">0.01</button>
+          <button class="step-btn z-step-btn" onclick="setStepZ(0.1)">0.1</button>
+          <button class="step-btn z-step-btn active" onclick="setStepZ(1)">1</button>
+          <button class="step-btn z-step-btn" onclick="setStepZ(5)">5</button>
+          <button class="step-btn z-step-btn" onclick="setStepZ(10)">10</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ MODULE: OVERRIDES ═══ -->
+  <div class="module-card mod-hidden" id="mod-overrides" data-mod-size="normal" style="top:10px;left:594px">
+    <div class="module-drag-handle"
+         onmousedown="modDragStart(event,'mod-overrides')"
+         ontouchstart="modTouchStart(event,'mod-overrides')">
+      <span class="module-drag-dots">⠿⠿</span>
+      <span class="module-drag-title">Overrides</span>
+      <button class="module-drag-close" onclick="toggleModule('overrides',false)">✕</button>
+    </div>
+    <div class="module-body">
+      <!-- Hidden run-button aliases so updateRunButtons() stays happy -->
+      <span id="rcStart" style="display:none"></span>
+      <span id="rcPause" style="display:none"></span>
+      <span id="rcStop"  style="display:none"></span>
+      <div class="override-section">
+        <div class="ovr-row">
+          <button class="ovr-label ovr-reset-btn" onclick="resetOverride('feed')" title="Reset to 100%">FEED</button>
+          <input type="range" class="ovr-slider" id="ovrFeedSlider" min="1" max="999" value="100" oninput="applyOverride('feed', parseInt(this.value))" />
+          <span class="ovr-val" id="ovrFeedVal">100%</span>
+        </div>
+        <div class="ovr-row">
+          <button class="ovr-label ovr-reset-btn" onclick="resetOverride('rapid')" title="Reset to 100%">RAPID</button>
+          <input type="range" class="ovr-slider" id="ovrRapidSlider" min="25" max="100" value="100" oninput="applyOverride('rapid', parseInt(this.value))" />
+          <span class="ovr-val" id="ovrRapidVal">100%</span>
+        </div>
+        <div class="ovr-row">
+          <button class="ovr-label ovr-reset-btn" onclick="resetOverride('spindle')" title="Reset to 100%">SPIN</button>
+          <input type="range" class="ovr-slider" id="ovrSpinSlider" min="10" max="200" value="100" oninput="applyOverride('spindle', parseInt(this.value))" />
+          <span class="ovr-val" id="ovrSpinVal">100%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ MODULE: SPINDLE / COOLANT ═══ -->
+  <div class="module-card mod-hidden" id="mod-spindle" data-mod-size="normal" style="top:160px;left:594px">
+    <div class="module-drag-handle"
+         onmousedown="modDragStart(event,'mod-spindle')"
+         ontouchstart="modTouchStart(event,'mod-spindle')">
+      <span class="module-drag-dots">⠿⠿</span>
+      <span class="module-drag-title">Spindle / Coolant</span>
+      <button class="module-drag-close" onclick="toggleModule('spindle',false)">✕</button>
+    </div>
+    <div class="module-body">
+      <div style="display:flex;align-items:center;gap:8px;padding:0 2px 2px">
+        <span style="font-family:var(--cond);font-size:10px;letter-spacing:1px;color:var(--text3);text-transform:uppercase;flex-shrink:0">RPM</span>
+        <input type="number" id="spindleRPM" min="0" max="30000" step="100" value="10000"
+          style="flex:1;background:var(--surface3);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:13px;padding:6px 10px;outline:none;border-radius:var(--radius-sm);transition:border-color 0.15s;"
+          onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border2)'" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;padding:0 2px">
+        <button class="spin-dir-btn" id="btnSpinCW"  onclick="setSpindle('CW')" >CW</button>
+        <button class="spin-dir-btn" id="btnSpinCCW" onclick="setSpindle('CCW')">CCW</button>
+        <button class="spin-dir-btn" id="btnSpinOFF" onclick="setSpindle('OFF')">OFF</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:0 2px">
+        <button class="coolant-btn" id="btnFlood" onclick="toggleCoolant('flood')">FLOOD</button>
+        <button class="coolant-btn" id="btnMist"  onclick="toggleCoolant('mist')">MIST</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ MODULE: MACROS ═══ -->
+  <div class="module-card mod-hidden" id="mod-macros" data-mod-size="normal" style="top:310px;left:594px">
+    <div class="module-drag-handle"
+         onmousedown="modDragStart(event,'mod-macros')"
+         ontouchstart="modTouchStart(event,'mod-macros')">
+      <span class="module-drag-dots">⠿⠿</span>
+      <span class="module-drag-title">Macros</span>
+      <button class="module-drag-close" onclick="toggleModule('macros',false)">✕</button>
+    </div>
+    <div class="module-body">
+      <div class="macro-grid">
+        <button class="macro-btn" onclick="sendHome()">HOME ALL</button>
+        <button class="macro-btn" onclick="sendCmd('$H Z')">HOME Z</button>
+        <button class="macro-btn" onclick="sendCmd('G0 X0 Y0')">GOTO XY0</button>
+        <button class="macro-btn" onclick="sendCmd('G0 Z5')">PARK Z</button>
+        <button class="macro-btn" onclick="sendCmd('$I')">GRBL INFO</button>
+        <button class="macro-btn" onclick="sendCmd('$$')">SETTINGS</button>
+        <button class="macro-btn" onclick="sendCmd('$#')">WCS TABLE</button>
+        <button class="macro-btn" onclick="sendCmd('?')">QUERY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ MODULE: CONSOLE ═══ -->
+  <div class="module-card mod-hidden" id="mod-console" data-mod-size="normal" style="top:10px;left:886px">
+    <div class="module-drag-handle"
+         onmousedown="modDragStart(event,'mod-console')"
+         ontouchstart="modTouchStart(event,'mod-console')">
+      <span class="module-drag-dots">⠿⠿</span>
+      <span class="module-drag-title">Console</span>
+      <div style="display:flex;gap:5px;align-items:center">
+        <button class="tb-btn" style="font-size:10px;padding:2px 8px" onclick="clearConsole()">CLEAR</button>
+        <button class="tb-btn" id="btnKeyboard" style="font-size:16px;padding:2px 10px;line-height:1" onclick="toggleTouchKeyboard()" title="Touch keyboard">⌨</button>
+      </div>
+      <button class="module-drag-close" onclick="toggleModule('console',false)">✕</button>
+    </div>
+    <div class="module-body">
+      <div class="right-console-wrap" style="border:none;border-radius:0">
+        <div class="console-out" id="consoleOut"></div>
+        <div class="console-input-row">
+          <span class="con-prompt">›</span>
+          <input class="con-input" id="conInput" placeholder="Send G-code command..." onkeydown="handleConInput(event)" />
+          <button class="con-send" onclick="sendManual()">SEND</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ MODULE: PROGRAM LIMITS ═══ -->
+  <div class="module-card mod-hidden" id="mod-limits" data-mod-size="normal" style="top:10px;left:302px">
+    <div class="module-drag-handle"
+         onmousedown="modDragStart(event,'mod-limits')"
+         ontouchstart="modTouchStart(event,'mod-limits')">
+      <span class="module-drag-dots">⠿⠿</span>
+      <span class="module-drag-title">Program Limits</span>
+      <button class="module-drag-close" onclick="toggleModule('limits',false)">✕</button>
+    </div>
+    <div class="module-body">
+      <div id="limitsEmpty" class="limits-empty">No program loaded</div>
+      <div id="limitsContent" style="display:none">
+        <table class="limits-table">
+          <thead>
+            <tr>
+              <td></td>
+              <th class="limits-col-hdr">MIN</th>
+              <th class="limits-col-hdr">MAX</th>
+              <th class="limits-col-hdr">SPAN</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="limits-row" id="limitsRowX">
+              <td class="limits-axis-label">X</td>
+              <td class="limits-val min" id="limXMin">—</td>
+              <td class="limits-val max" id="limXMax">—</td>
+              <td class="limits-val span" id="limXSpan">—</td>
+            </tr>
+            <tr class="limits-row" id="limitsRowY">
+              <td class="limits-axis-label">Y</td>
+              <td class="limits-val min" id="limYMin">—</td>
+              <td class="limits-val max" id="limYMax">—</td>
+              <td class="limits-val span" id="limYSpan">—</td>
+            </tr>
+            <tr class="limits-row" id="limitsRowZ">
+              <td class="limits-axis-label">Z</td>
+              <td class="limits-val min" id="limZMin">—</td>
+              <td class="limits-val max" id="limZMax">—</td>
+              <td class="limits-val span" id="limZSpan">—</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="limits-divider"></div>
+        <div class="limits-safe-row">
+          <span class="limits-safe-label">Safe Z</span>
+          <input type="number" class="limits-safe-input" id="limitsSafeZ" value="5" step="1" title="Z height to lift to before framing (absolute WCS)" />
+          <span style="font-family:var(--cond);font-size:9px;color:var(--text3);letter-spacing:1px">MM</span>
+        </div>
+        <button class="limits-frame-btn" id="limitsFrameBtn" onclick="frameProgram()" disabled>⬛ FRAME PROGRAM</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CENTER: 3D VIEWPORT (fills entire main) -->
+  <div class="center-panel" style="flex:1">
     <div class="viewport-header">
       <span class="file-name" id="fileName">No file loaded</span>
       <button class="view-btn active" onclick="setView('iso')">ISO</button>
@@ -545,7 +1327,6 @@
   </div><!-- /center-panel -->
 
   <!-- TOUCH KEYBOARD — direct child of .main so position:absolute uses .main as context -->
-  <!-- Spans left sidebar (270px) + center panel, stops before right panel (right:260px) -->
   <div class="touch-kbd-overlay" id="touchKbdOverlay">
 
       <!-- LEFT: input bar + QWERTY -->
@@ -638,90 +1419,213 @@
         <button class="kbd-key" ontouchstart="kbdPress(event,'.')" onclick="kbdPress(event,'.')">.</button>
       </div><!-- /kbd-numpad -->
 
-  </div><!-- /touch-kbd-overlay (in .main) -->
+  </div><!-- /touch-kbd-overlay -->
 
-  <!-- RIGHT -->
-  <div class="panel right-panel">
-    <!-- Hidden elements to keep updateRunButtons() happy -->
-    <span id="rcStart" style="display:none"></span>
-    <span id="rcPause" style="display:none"></span>
-    <span id="rcStop"  style="display:none"></span>
-
-    <div class="panel-title">OVERRIDES</div>
-    <div class="override-section">
-      <div class="ovr-row">
-        <button class="ovr-label ovr-reset-btn" onclick="resetOverride('feed')" title="Reset to 100%">FEED</button>
-        <input type="range" class="ovr-slider" id="ovrFeedSlider" min="1" max="999" value="100" oninput="applyOverride('feed', parseInt(this.value))" />
-        <span class="ovr-val" id="ovrFeedVal">100%</span>
-      </div>
-      <div class="ovr-row">
-        <button class="ovr-label ovr-reset-btn" onclick="resetOverride('rapid')" title="Reset to 100%">RAPID</button>
-        <input type="range" class="ovr-slider" id="ovrRapidSlider" min="25" max="100" value="100" oninput="applyOverride('rapid', parseInt(this.value))" />
-        <span class="ovr-val" id="ovrRapidVal">100%</span>
-      </div>
-      <div class="ovr-row">
-        <button class="ovr-label ovr-reset-btn" onclick="resetOverride('spindle')" title="Reset to 100%">SPIN</button>
-        <input type="range" class="ovr-slider" id="ovrSpinSlider" min="10" max="200" value="100" oninput="applyOverride('spindle', parseInt(this.value))" />
-        <span class="ovr-val" id="ovrSpinVal">100%</span>
-      </div>
-    </div>
-
-    <div class="section-divider"></div>
-    <div class="panel-title">SPINDLE / COOLANT</div>
-
-    <!-- RPM entry -->
-    <div style="display:flex;align-items:center;gap:8px;padding:0 2px 2px">
-      <span style="font-family:var(--cond);font-size:10px;letter-spacing:1px;color:var(--text3);text-transform:uppercase;flex-shrink:0">RPM</span>
-      <input type="number" id="spindleRPM" min="0" max="30000" step="100" value="10000"
-        style="flex:1;background:var(--surface3);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:13px;padding:6px 10px;outline:none;border-radius:var(--radius-sm);transition:border-color 0.15s;"
-        onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border2)'" />
-    </div>
-
-    <!-- Spindle direction buttons -->
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;padding:0 2px">
-      <button class="spin-dir-btn" id="btnSpinCW"  onclick="setSpindle('CW')" >CW</button>
-      <button class="spin-dir-btn" id="btnSpinCCW" onclick="setSpindle('CCW')">CCW</button>
-      <button class="spin-dir-btn" id="btnSpinOFF" onclick="setSpindle('OFF')">OFF</button>
-    </div>
-
-    <!-- Coolant buttons -->
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:0 2px">
-      <button class="coolant-btn" id="btnFlood" onclick="toggleCoolant('flood')">FLOOD</button>
-      <button class="coolant-btn" id="btnMist"  onclick="toggleCoolant('mist')">MIST</button>
-    </div>
-
-    <div class="section-divider"></div>
-    <div class="panel-title">MACROS</div>
-    <div class="macro-grid">
-      <button class="macro-btn" onclick="sendHome()">HOME ALL</button>
-      <button class="macro-btn" onclick="sendCmd('$H Z')">HOME Z</button>
-      <button class="macro-btn" onclick="sendCmd('G0 X0 Y0')">GOTO XY0</button>
-      <button class="macro-btn" onclick="sendCmd('G0 Z5')">PARK Z</button>
-      <button class="macro-btn" onclick="sendCmd('$I')">GRBL INFO</button>
-      <button class="macro-btn" onclick="sendCmd('$$')">SETTINGS</button>
-      <button class="macro-btn" onclick="sendCmd('$#')">WCS TABLE</button>
-      <button class="macro-btn" onclick="sendCmd('?')">QUERY</button>
-    </div>
-
-    <div class="section-divider"></div>
-    <div class="panel-title">
-      <span>CONSOLE</span>
+  <!-- ═══ MODULE: TOOL TABLE ═══ -->
+  <div class="module-card mod-hidden" id="mod-tooltable" data-mod-size="normal" style="top:10px;left:302px">
+    <div class="module-drag-handle"
+         onmousedown="modDragStart(event,'mod-tooltable')"
+         ontouchstart="modTouchStart(event,'mod-tooltable')">
+      <span class="module-drag-dots">⠿⠿</span>
+      <span class="module-drag-title">Tool Table</span>
       <div style="display:flex;gap:5px;align-items:center">
-        <button class="tb-btn" style="font-size:10px;padding:2px 8px" onclick="clearConsole()">CLEAR</button>
-        <button class="tb-btn" id="btnKeyboard" style="font-size:16px;padding:2px 10px;line-height:1" onclick="toggleTouchKeyboard()" title="Touch keyboard">⌨</button>
+        <span id="modTTCount" style="font-family:var(--mono);font-size:10px;color:var(--text3)"></span>
+        <button class="tb-btn" style="font-size:10px;padding:2px 8px" onclick="loadToolTable()" id="modTTRefresh">↻</button>
       </div>
+      <button class="module-drag-close" onclick="toggleModule('tooltable',false)">✕</button>
     </div>
-    <div class="right-console-wrap">
-      <div class="console-out" id="consoleOut"></div>
-      <div class="console-input-row">
-        <span class="con-prompt">›</span>
-        <input class="con-input" id="conInput" placeholder="Send G-code command..." onkeydown="handleConInput(event)" />
-        <button class="con-send" onclick="sendManual()">SEND</button>
+    <div class="module-body" style="padding:0">
+      <div id="modTTStatus" style="padding:6px 12px;font-family:var(--mono);font-size:11px;color:var(--accent);display:none;"></div>
+      <div style="overflow-x:auto;overflow-y:auto;flex:1">
+        <table id="modTTTable" class="mod-tt-table" style="width:100%;border-collapse:collapse;display:none;">
+          <thead>
+            <tr style="background:var(--surface2);">
+              <th class="tt-th mod-tt-pocket-col">PKT</th>
+              <th class="tt-th">TOOL</th>
+              <th class="tt-th mod-tt-name-col">NAME</th>
+              <th class="tt-th mod-tt-off-col">X</th>
+              <th class="tt-th mod-tt-off-col">Y</th>
+              <th class="tt-th">Z</th>
+              <th class="tt-th mod-tt-dia-col">DIA</th>
+              <th class="tt-th mod-tt-status-col">STATUS</th>
+            </tr>
+          </thead>
+          <tbody id="modTTBody"></tbody>
+        </table>
+        <div id="modTTEmpty" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:120px;color:var(--text3);gap:10px;">
+          <div style="font-size:24px;opacity:0.2">⚙</div>
+          <div style="font-family:var(--cond);font-size:11px;letter-spacing:2px;text-transform:uppercase;text-align:center">Connect and click ↻ to load</div>
+        </div>
+      </div>
+      <!-- Legend -->
+      <div style="display:flex;gap:10px;padding:6px 10px;background:var(--surface2);border-top:1px solid var(--border);flex-shrink:0;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:5px;font-family:var(--cond);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text3);">
+          <div style="width:10px;height:10px;border-radius:2px;background:rgba(255,140,66,0.18);border:1px solid var(--accent2)"></div>CAROUSEL
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;font-family:var(--cond);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text3);">
+          <div style="width:10px;height:10px;border-radius:2px;background:rgba(34,197,94,0.18);border:1px solid var(--green2)"></div>ACTIVE
+        </div>
       </div>
     </div>
   </div>
-</div>
+
+</div><!-- /main -->
 </div><!-- /tab-panel-run -->
+
+<!-- TAB: MODULES -->
+<div class="tab-panel" id="tabpanel-modules" style="flex-direction:column;overflow:hidden;background:var(--bg);">
+  <div class="modules-page">
+    <div class="modules-page-header">
+      <div class="modules-page-title">Modules</div>
+      <div class="modules-page-hint">Toggle modules on or off, then pick a size. Enabled modules appear as floating panels on the RUN page — drag their title bar to reposition them.</div>
+    </div>
+    <div class="modules-config-grid">
+
+      <div class="mod-toggle-card" id="modcfg-position">
+        <div class="mod-toggle-icon">📍</div>
+        <div class="mod-toggle-info">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="mod-toggle-name" style="flex:1">Machine Position</div>
+            <div class="mod-switch" onclick="toggleModule('position')"></div>
+          </div>
+          <div class="mod-toggle-desc">DRO axis readouts, WCS selector, machine state and feed/spindle status</div>
+          <div class="mod-size-row">
+            <button class="mod-size-btn active" onclick="setModSize('position','normal',event)">Normal</button>
+            <button class="mod-size-btn" onclick="setModSize('position','large',event)">Large</button>
+            <button class="mod-size-btn" onclick="setModSize('position','xl',event)">XL</button>
+            <button class="mod-size-btn" onclick="setModSize('position','xxl',event)">XXL</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mod-toggle-card" id="modcfg-jogging">
+        <div class="mod-toggle-icon">🕹</div>
+        <div class="mod-toggle-info">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="mod-toggle-name" style="flex:1">Jogging</div>
+            <div class="mod-switch" onclick="toggleModule('jogging')"></div>
+          </div>
+          <div class="mod-toggle-desc">XY/Z jog buttons, step size selectors, and jog feed rate control</div>
+          <div class="mod-size-row">
+            <button class="mod-size-btn active" onclick="setModSize('jogging','normal',event)">Normal</button>
+            <button class="mod-size-btn" onclick="setModSize('jogging','large',event)">Large</button>
+            <button class="mod-size-btn" onclick="setModSize('jogging','xl',event)">XL</button>
+            <button class="mod-size-btn" onclick="setModSize('jogging','xxl',event)">XXL</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mod-toggle-card" id="modcfg-overrides">
+        <div class="mod-toggle-icon">⚡</div>
+        <div class="mod-toggle-info">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="mod-toggle-name" style="flex:1">Overrides</div>
+            <div class="mod-switch" onclick="toggleModule('overrides')"></div>
+          </div>
+          <div class="mod-toggle-desc">Real-time feed rate, rapid, and spindle speed override sliders</div>
+          <div class="mod-size-row">
+            <button class="mod-size-btn active" onclick="setModSize('overrides','normal',event)">Normal</button>
+            <button class="mod-size-btn" onclick="setModSize('overrides','large',event)">Large</button>
+            <button class="mod-size-btn" onclick="setModSize('overrides','xl',event)">XL</button>
+            <button class="mod-size-btn" onclick="setModSize('overrides','xxl',event)">XXL</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mod-toggle-card" id="modcfg-spindle">
+        <div class="mod-toggle-icon">🔄</div>
+        <div class="mod-toggle-info">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="mod-toggle-name" style="flex:1">Spindle / Coolant</div>
+            <div class="mod-switch" onclick="toggleModule('spindle')"></div>
+          </div>
+          <div class="mod-toggle-desc">Spindle direction (CW/CCW/OFF), RPM input, and flood/mist coolant toggles</div>
+          <div class="mod-size-row">
+            <button class="mod-size-btn active" onclick="setModSize('spindle','normal',event)">Normal</button>
+            <button class="mod-size-btn" onclick="setModSize('spindle','large',event)">Large</button>
+            <button class="mod-size-btn" onclick="setModSize('spindle','xl',event)">XL</button>
+            <button class="mod-size-btn" onclick="setModSize('spindle','xxl',event)">XXL</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mod-toggle-card" id="modcfg-macros">
+        <div class="mod-toggle-icon">🔧</div>
+        <div class="mod-toggle-info">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="mod-toggle-name" style="flex:1">Macros</div>
+            <div class="mod-switch" onclick="toggleModule('macros')"></div>
+          </div>
+          <div class="mod-toggle-desc">Quick-access buttons for common G-code commands and machine routines</div>
+          <div class="mod-size-row">
+            <button class="mod-size-btn active" onclick="setModSize('macros','normal',event)">Normal</button>
+            <button class="mod-size-btn" onclick="setModSize('macros','large',event)">Large</button>
+            <button class="mod-size-btn" onclick="setModSize('macros','xl',event)">XL</button>
+            <button class="mod-size-btn" onclick="setModSize('macros','xxl',event)">XXL</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mod-toggle-card" id="modcfg-console">
+        <div class="mod-toggle-icon">💻</div>
+        <div class="mod-toggle-info">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="mod-toggle-name" style="flex:1">Console</div>
+            <div class="mod-switch" onclick="toggleModule('console')"></div>
+          </div>
+          <div class="mod-toggle-desc">Live command log with manual G-code entry and touch keyboard support</div>
+          <div class="mod-size-row">
+            <button class="mod-size-btn active" onclick="setModSize('console','normal',event)">Normal</button>
+            <button class="mod-size-btn" onclick="setModSize('console','large',event)">Large</button>
+            <button class="mod-size-btn" onclick="setModSize('console','xl',event)">XL</button>
+            <button class="mod-size-btn" onclick="setModSize('console','xxl',event)">XXL</button>
+          </div>
+          <div class="mod-extra-row">
+            <span class="mod-extra-label">Output lines:</span>
+            <button class="mod-lines-btn active" onclick="setConsoleLines(50, event)">50</button>
+            <button class="mod-lines-btn" onclick="setConsoleLines(100, event)">100</button>
+            <button class="mod-lines-btn" onclick="setConsoleLines(200, event)">200</button>
+            <button class="mod-lines-btn" onclick="setConsoleLines(500, event)">500</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mod-toggle-card" id="modcfg-tooltable">
+        <div class="mod-toggle-icon">🔩</div>
+        <div class="mod-toggle-info">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="mod-toggle-name" style="flex:1">Tool Table</div>
+            <div class="mod-switch" onclick="toggleModule('tooltable')"></div>
+          </div>
+          <div class="mod-toggle-desc">Live tool library with offsets, pocket assignments and active tool indicator</div>
+          <div class="mod-size-row">
+            <button class="mod-size-btn active" onclick="setModSize('tooltable','normal',event)">Normal</button>
+            <button class="mod-size-btn" onclick="setModSize('tooltable','large',event)">Large</button>
+            <button class="mod-size-btn" onclick="setModSize('tooltable','xl',event)">XL</button>
+            <button class="mod-size-btn" onclick="setModSize('tooltable','xxl',event)">XXL</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mod-toggle-card" id="modcfg-limits">
+        <div class="mod-toggle-icon">📐</div>
+        <div class="mod-toggle-info">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="mod-toggle-name" style="flex:1">Program Limits</div>
+            <div class="mod-switch" onclick="toggleModule('limits')"></div>
+          </div>
+          <div class="mod-toggle-desc">Shows the minimum, maximum and span of X, Y and Z movements in the loaded program. Includes a Frame button to trace the XY extents on the machine.</div>
+          <div class="mod-size-row">
+            <button class="mod-size-btn active" onclick="setModSize('limits','normal',event)">Normal</button>
+            <button class="mod-size-btn" onclick="setModSize('limits','large',event)">Large</button>
+          </div>
+        </div>
+      </div></div>
+      </div>
+
+    </div>
+  </div>
+</div><!-- /tab-panel-modules -->
 
 <!-- TAB: SETTINGS -->
 <div class="tab-panel" id="tabpanel-settings" style="flex-direction:column;overflow:hidden;">
@@ -865,6 +1769,187 @@
   </div>
 </div><!-- /tab-panel-camera -->
 
+<!-- TAB: OPTIONS -->
+<div class="tab-panel" id="tabpanel-options" style="flex-direction:column;overflow:hidden;background:var(--bg);">
+  <div class="options-page">
+    <div class="options-page-header">
+      <div class="options-page-title">Options</div>
+      <div class="options-page-hint">Configure appearance and behaviour settings. Changes are saved to local storage and applied immediately.</div>
+    </div>
+
+    <div class="options-grid">
+
+      <!-- ── CONNECTION TYPE ── -->
+      <div class="options-card">
+        <div class="options-card-icon">🔌</div>
+        <div class="options-card-body">
+          <div class="options-card-title">Connection Type</div>
+          <div class="options-card-desc">Choose how FlexiSender connects to your controller. WebSocket connects over your network (WiFi/Ethernet). USB/Serial connects directly via a USB cable using the Web Serial API (Chrome &amp; Edge only).</div>
+          <div style="display:flex;gap:8px;margin-top:12px;" id="connTypeBtns">
+            <button class="opt-conn-btn active" id="connBtnWs"     onclick="optSetConnMode('websocket')">🌐 WebSocket</button>
+            <button class="opt-conn-btn"        id="connBtnSerial" onclick="optSetConnMode('serial')">🔌 USB / Serial</button>
+          </div>
+          <!-- WebSocket sub-options -->
+          <div id="optWsSection" style="margin-top:12px;">
+            <div class="opt-field-label">WebSocket URL</div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text2);margin-top:2px;">Edit directly in the toolbar. Format: <span style="color:var(--accent)">ws://host:port</span></div>
+          </div>
+          <!-- Serial sub-options -->
+          <div id="optSerialSection" style="margin-top:12px;display:none;">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div style="flex:1;min-width:140px;">
+                <div class="opt-field-label">Baud Rate</div>
+                <select class="opt-input" id="optBaudRate" onchange="optSaveConnSettings()" style="cursor:pointer;">
+                  <option value="9600">9600</option>
+                  <option value="19200">19200</option>
+                  <option value="38400">38400</option>
+                  <option value="57600">57600</option>
+                  <option value="115200" selected>115200</option>
+                  <option value="230400">230400</option>
+                  <option value="250000">250000</option>
+                  <option value="500000">500000</option>
+                  <option value="1000000">1000000</option>
+                  <option value="2000000">2000000</option>
+                </select>
+              </div>
+              <div style="flex:1;min-width:140px;">
+                <div class="opt-field-label">Data Bits</div>
+                <select class="opt-input" id="optDataBits" onchange="optSaveConnSettings()" style="cursor:pointer;">
+                  <option value="7">7</option>
+                  <option value="8" selected>8</option>
+                </select>
+              </div>
+              <div style="flex:1;min-width:140px;">
+                <div class="opt-field-label">Stop Bits</div>
+                <select class="opt-input" id="optStopBits" onchange="optSaveConnSettings()" style="cursor:pointer;">
+                  <option value="1" selected>1</option>
+                  <option value="2">2</option>
+                </select>
+              </div>
+              <div style="flex:1;min-width:140px;">
+                <div class="opt-field-label">Parity</div>
+                <select class="opt-input" id="optParity" onchange="optSaveConnSettings()" style="cursor:pointer;">
+                  <option value="none" selected>None</option>
+                  <option value="even">Even</option>
+                  <option value="odd">Odd</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top:10px;font-family:var(--sans);font-size:11px;color:var(--text2);line-height:1.6;">
+              Click <strong style="color:var(--text)">CONNECT</strong> in the toolbar to open the browser's port picker and connect. The browser will remember your last port.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── 3D VIEWPORT EXTENTS ── -->
+      <div class="options-card">
+        <div class="options-card-icon">🗺️</div>
+        <div class="options-card-body">
+          <div class="options-card-title">3D Viewport Extents</div>
+          <div class="options-card-desc">Machine-coordinate workspace bounds. 0,0 is home (top-right); enter negative values for your working area. Updates the grid and camera position instantly.</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+            <div>
+              <div class="opt-field-label" style="color:#ff6b6b">X Minimum (mm)</div>
+              <input class="opt-input" type="number" id="vpXMin" step="10" value="-300" oninput="vpApply()" />
+            </div>
+            <div>
+              <div class="opt-field-label" style="color:#ff6b6b">X Maximum (mm)</div>
+              <input class="opt-input" type="number" id="vpXMax" step="10" value="0" oninput="vpApply()" />
+            </div>
+            <div>
+              <div class="opt-field-label" style="color:#6bcb77">Y Minimum (mm)</div>
+              <input class="opt-input" type="number" id="vpYMin" step="10" value="-300" oninput="vpApply()" />
+            </div>
+            <div>
+              <div class="opt-field-label" style="color:#6bcb77">Y Maximum (mm)</div>
+              <input class="opt-input" type="number" id="vpYMax" step="10" value="0" oninput="vpApply()" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── COLOUR THEME ── -->
+      <div class="options-card">
+        <div class="options-card-icon">🎨</div>
+        <div class="options-card-body">
+          <div class="options-card-title">Colour Theme</div>
+          <div class="options-card-desc">Customise the primary text colour and background colour. Click the swatch to open the colour picker, or type a hex value. Reset restores the defaults.</div>
+          <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px;">
+
+            <div class="opt-color-row">
+              <span class="opt-color-label">Primary Text</span>
+              <div class="opt-color-swatch-wrap">
+                <input type="color" id="optColorText" class="opt-color-picker" value="#f1f5f9" oninput="optApplyColor('text', this.value)" />
+                <div class="opt-color-swatch" onclick="document.getElementById('optColorText').click()" id="optSwatchText" style="background:#f1f5f9"></div>
+              </div>
+              <input type="text" class="opt-hex-input" id="optHexText" value="#f1f5f9" oninput="optHexChange('text', this.value)" spellcheck="false" maxlength="7" />
+              <button class="opt-reset-btn" onclick="optResetColor('text')">Reset</button>
+            </div>
+
+            <div class="opt-color-row">
+              <span class="opt-color-label">Secondary Text</span>
+              <div class="opt-color-swatch-wrap">
+                <input type="color" id="optColorText2" class="opt-color-picker" value="#94a3b8" oninput="optApplyColor('text2', this.value)" />
+                <div class="opt-color-swatch" onclick="document.getElementById('optColorText2').click()" id="optSwatchText2" style="background:#94a3b8"></div>
+              </div>
+              <input type="text" class="opt-hex-input" id="optHexText2" value="#94a3b8" oninput="optHexChange('text2', this.value)" spellcheck="false" maxlength="7" />
+              <button class="opt-reset-btn" onclick="optResetColor('text2')">Reset</button>
+            </div>
+
+            <div class="opt-color-row">
+              <span class="opt-color-label">Background</span>
+              <div class="opt-color-swatch-wrap">
+                <input type="color" id="optColorBg" class="opt-color-picker" value="#0f0e0c" oninput="optApplyColor('bg', this.value)" />
+                <div class="opt-color-swatch" onclick="document.getElementById('optColorBg').click()" id="optSwatchBg" style="background:#0f0e0c"></div>
+              </div>
+              <input type="text" class="opt-hex-input" id="optHexBg" value="#0f0e0c" oninput="optHexChange('bg', this.value)" spellcheck="false" maxlength="7" />
+              <button class="opt-reset-btn" onclick="optResetColor('bg')">Reset</button>
+            </div>
+
+            <div class="opt-color-row">
+              <span class="opt-color-label">Surface</span>
+              <div class="opt-color-swatch-wrap">
+                <input type="color" id="optColorSurface" class="opt-color-picker" value="#1a1814" oninput="optApplyColor('surface', this.value)" />
+                <div class="opt-color-swatch" onclick="document.getElementById('optColorSurface').click()" id="optSwatchSurface" style="background:#1a1814"></div>
+              </div>
+              <input type="text" class="opt-hex-input" id="optHexSurface" value="#1a1814" oninput="optHexChange('surface', this.value)" spellcheck="false" maxlength="7" />
+              <button class="opt-reset-btn" onclick="optResetColor('surface')">Reset</button>
+            </div>
+
+            <div class="opt-color-row">
+              <span class="opt-color-label">Accent</span>
+              <div class="opt-color-swatch-wrap">
+                <input type="color" id="optColorAccent" class="opt-color-picker" value="#ff8c42" oninput="optApplyColor('accent', this.value)" />
+                <div class="opt-color-swatch" onclick="document.getElementById('optColorAccent').click()" id="optSwatchAccent" style="background:#ff8c42"></div>
+              </div>
+              <input type="text" class="opt-hex-input" id="optHexAccent" value="#ff8c42" oninput="optHexChange('accent', this.value)" spellcheck="false" maxlength="7" />
+              <button class="opt-reset-btn" onclick="optResetColor('accent')">Reset</button>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-top:4px;">
+              <button class="opt-action-btn" onclick="optResetAllColors()">↺ Reset All Colours</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAB ACCESS CONTROL ── -->
+      <div class="options-card">
+        <div class="options-card-icon">🔒</div>
+        <div class="options-card-body">
+          <div class="options-card-title">Tab Access Control</div>
+          <div class="options-card-desc">Lock tabs to prevent accidental access. Locked tabs are greyed out and cannot be clicked. Useful for protecting GRBL settings on a shared machine.</div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;" id="optTabLockList">
+            <!-- populated by JS -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div><!-- /tab-panel-options -->
+
 <!-- TAB: TOOL TABLE -->
 <div class="tab-panel" id="tabpanel-tooltable" style="flex-direction:column;overflow:hidden;background:var(--bg);">
   <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;">
@@ -939,20 +2024,88 @@ const dlight = new THREE.DirectionalLight(0xffffff, 0.5);
 dlight.position.set(1, 2, 1);
 scene.add(dlight);
 
-// Grid
-const gridHelper = new THREE.GridHelper(200, 20, 0x2a2a40, 0x1a1a2a);
-gridHelper.position.y = 0;
-scene.add(gridHelper);
+// Grid — rebuilt dynamically when extents change
+let gridHelper = null;
+let _vpBoundary = null;
+let _vpOriginAxes = [];
 
-// Axes
-const axesMat = (color) => new THREE.LineBasicMaterial({ color });
-function makeAxis(dir, color, len=15) {
-  const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), dir.clone().multiplyScalar(len)]);
-  return new THREE.Line(g, axesMat(color));
+// Default extents (mm, machine coords — 0,0 is home, workspace is negative)
+let vpXMin = -300, vpXMax = 0;
+let vpYMin = -300, vpYMax = 0;
+
+const VP_STORAGE_KEY = 'fs-viewport-extents';
+
+function vpLoadExtents() {
+  try {
+    const raw = localStorage.getItem(VP_STORAGE_KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      vpXMin = d.xMin ?? -300; vpXMax = d.xMax ?? 0;
+      vpYMin = d.yMin ?? -300; vpYMax = d.yMax ?? 0;
+    }
+  } catch(_) {}
 }
-scene.add(makeAxis(new THREE.Vector3(1,0,0), 0xff3333));
-scene.add(makeAxis(new THREE.Vector3(0,1,0), 0x33ff66));
-scene.add(makeAxis(new THREE.Vector3(0,0,1), 0x3399ff));
+
+function vpSaveExtents() {
+  try { localStorage.setItem(VP_STORAGE_KEY, JSON.stringify({ xMin: vpXMin, xMax: vpXMax, yMin: vpYMin, yMax: vpYMax })); } catch(_) {}
+}
+
+function rebuildViewportGrid() {
+  // Remove old objects
+  if (gridHelper)       { scene.remove(gridHelper);   gridHelper.geometry.dispose(); gridHelper.material.dispose(); gridHelper = null; }
+  if (_vpBoundary)      { scene.remove(_vpBoundary);  _vpBoundary.geometry.dispose(); _vpBoundary.material.dispose(); _vpBoundary = null; }
+  _vpOriginAxes.forEach(l => { scene.remove(l); l.geometry.dispose(); l.material.dispose(); });
+  _vpOriginAxes = [];
+
+  // Three.js coordinate mapping: machine X → Three X, machine Y → Three -Z
+  // Grid sits at y=0
+  const threeXMin = vpXMin, threeXMax = vpXMax;
+  const threeZMin = -vpYMax, threeZMax = -vpYMin;
+  const sizeX = Math.abs(threeXMax - threeXMin) || 200;
+  const sizeZ = Math.abs(threeZMax - threeZMin) || 200;
+  const cx = (threeXMin + threeXMax) / 2;
+  const cz = (threeZMin + threeZMax) / 2;
+
+  // Grid using standard GridHelper — positioned and sized to workspace
+  const gridSize = Math.max(sizeX, sizeZ);
+  const divisions = Math.min(40, Math.max(10, Math.round(gridSize / 20)));
+  gridHelper = new THREE.GridHelper(gridSize, divisions, 0x2a2720, 0x1a1814);
+  gridHelper.position.set(cx, 0, cz);
+  scene.add(gridHelper);
+
+  // Workspace boundary outline
+  const pts = [
+    new THREE.Vector3(threeXMin, 0.1, threeZMin),
+    new THREE.Vector3(threeXMax, 0.1, threeZMin),
+    new THREE.Vector3(threeXMax, 0.1, threeZMax),
+    new THREE.Vector3(threeXMin, 0.1, threeZMax),
+    new THREE.Vector3(threeXMin, 0.1, threeZMin),
+  ];
+  const bdGeo = new THREE.BufferGeometry().setFromPoints(pts);
+  _vpBoundary = new THREE.Line(bdGeo, new THREE.LineBasicMaterial({ color: 0x443e2e }));
+  scene.add(_vpBoundary);
+
+  // Axis indicators at origin (0,0,0 = machine home)
+  const axLen = Math.min(sizeX, sizeZ) * 0.05;
+  const makeVpAxis = (v, color) => {
+    const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.2, 0), v.clone().multiplyScalar(axLen).add(new THREE.Vector3(0, 0.2, 0))]);
+    const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color }));
+    scene.add(l);
+    _vpOriginAxes.push(l);
+  };
+  makeVpAxis(new THREE.Vector3(1, 0, 0),  0xff3333);
+  makeVpAxis(new THREE.Vector3(-1, 0, 0), 0x992222);
+  makeVpAxis(new THREE.Vector3(0, 0, -1), 0x33ff66);
+  makeVpAxis(new THREE.Vector3(0, 0, 1),  0x226633);
+  makeVpAxis(new THREE.Vector3(0, 1, 0),  0x3399ff);
+
+  // Re-centre camera on workspace
+  target.set(cx, 0, cz);
+  spherical.radius = Math.max(sizeX, sizeZ) * 1.4;
+  updateCamera();
+}
+
+vpLoadExtents();
 
 // Toolhead marker
 // CylinderGeometry(0, 1.5, 4, 8) has its centre at y=0, tip at y=+2, base at y=-2.
@@ -1006,6 +2159,7 @@ function updateCamera() {
   camera.lookAt(target);
 }
 updateCamera();
+rebuildViewportGrid();
 
 canvas.addEventListener('mousedown', e => {
   if (e.button === 0) isOrbiting = true;
@@ -1290,13 +2444,20 @@ function updateExecutedPath(segIdx) {
 }
 
 // ═══════════════════════════════════════════════
-// WEBSOCKET & COMMS
+// CONNECTION LAYER — WebSocket & USB/Serial
 // ═══════════════════════════════════════════════
-let ws = null, connected = false;
-let jogStep = 1, statusInterval = null;
-let _isJogging = false;   // true while any jog is active (button held or keyboard)
-const POLL_JOG  = 50;     // ms — 20 Hz while jogging for crisp DRO response
-const POLL_NORM = 100;    // ms — 10 Hz at idle / running
+let ws            = null;          // WebSocket instance
+let serialPort    = null;          // Web Serial port
+let serialWriter  = null;          // WritableStreamDefaultWriter
+let serialReader  = null;          // ReadableStreamDefaultReader
+let serialAbort   = null;          // AbortController for read loop
+let connMode      = 'websocket';   // 'websocket' | 'serial'
+let connected     = false;
+
+let jogStepXY = 10, jogStepZ = 1, statusInterval = null;
+let _isJogging = false;
+const POLL_JOG  = 50;
+const POLL_NORM = 100;
 
 function setPollRate(ms) {
   if (statusInterval) clearInterval(statusInterval);
@@ -1308,69 +2469,153 @@ function setJogging(active) {
   _isJogging = active;
   if (connected) setPollRate(active ? POLL_JOG : POLL_NORM);
 }
+
 let cmdHistory = [], histIdx = -1;
+// machineX/Y/Z hold the WORK position (active WCS), which is what the DRO,
+// the viewport tool marker and G0 moves expect. mposX/Y/Z hold machine coords.
 let machineX = 0, machineY = 0, machineZ = 0;
+let mposX = 0, mposY = 0, mposZ = 0;
+// Last work coordinate offset. Grbl only sends WCO: every few reports (or when
+// it changes), so it has to be remembered between status reports.
+let wcoX = 0, wcoY = 0, wcoZ = 0;
 
 // ── IOSender-style character-counting aggressive buffer ──────────────────────
-//
-// GrblHAL has a serial RX buffer (default 128 bytes, reported in [OPT:,blocks,rxBytes]).
-// Rather than counting line slots (naive block-counting), we track *byte occupancy*
-// of the RX buffer exactly, just as IOSender does:
-//
-//   - On each send: rxInFlight += byteLength(line + '\n')
-//   - On each 'ok' or 'error:': rxInFlight -= byteLength(corresponding sent line + '\n')
-//   - Invariant: rxInFlight must never exceed RX_BUFFER_SIZE - 1 (leave 1 byte headroom)
-//
-// This means we can send MANY short lines back-to-back without waiting for 'ok',
-// keeping the controller's planner buffer fully saturated — that's "aggressive buffering".
-//
-// Real-time commands (?, !, ~, \x18, overrides) are intercepted by the controller
-// BEFORE the RX buffer and NEVER count toward byte tracking.
-
-let RX_BUFFER_SIZE = 128;   // default; updated from [OPT:] on connect
-let rxInFlight = 0;         // bytes currently occupying the controller RX buffer
-const sentQueue = [];       // [{line, bytes}] — parallel to 'ok' responses
+let RX_BUFFER_SIZE = 128;
+let rxInFlight = 0;
+const sentQueue = [];
 let gcodeLines = [];
-let lineHead = 0;           // next line index to send
+let lineHead = 0;
 let running = false, paused = false;
 let segmentIndex = 0;
 
-// Encoder to count UTF-8 bytes exactly (same as controller sees)
 const _enc = new TextEncoder();
 function byteLen(s) { return _enc.encode(s).length; }
 
 function toggleConnect() { connected ? disconnect() : connect(); }
 
+// ── Top-level connect ─────────────────────────────────────────────────────────
 function connect() {
+  if (connMode === 'serial') connectSerial();
+  else connectWs();
+}
+
+function disconnect() {
+  if (connMode === 'serial') disconnectSerial();
+  else disconnectWs();
+}
+
+// ── WebSocket ─────────────────────────────────────────────────────────────────
+function connectWs() {
   const url = document.getElementById('wsUrl').value.trim();
   if (!url) return;
   setStatus('connecting');
-  log('info', 'Connecting to ' + url + '...');
+  log('info', 'Connecting to ' + url + '…');
   try {
     ws = new WebSocket(url);
-    ws.onopen = onOpen;
+    ws.onopen    = onOpen;
     ws.onmessage = onMessage;
-    ws.onclose = onClose;
-    ws.onerror = onError;
+    ws.onclose   = onClose;
+    ws.onerror   = () => { log('err', 'WebSocket error — check URL and that the controller is reachable'); };
   } catch(e) { log('err', 'Connection failed: ' + e.message); setStatus('disconnected'); }
 }
 
-function disconnect() { if (ws) ws.close(); }
+function disconnectWs() { if (ws) ws.close(); }
 
+function onMessage(evt) {
+  _rxBuf += evt.data;
+  let nl;
+  while ((nl = _rxBuf.indexOf('\n')) !== -1) {
+    const line = _rxBuf.slice(0, nl).replace(/\r$/, '').trim();
+    _rxBuf = _rxBuf.slice(nl + 1);
+    if (line) parseResponse(line);
+  }
+}
+
+// ── USB / Serial ──────────────────────────────────────────────────────────────
+async function connectSerial() {
+  if (!navigator.serial) {
+    log('err', 'Web Serial API not supported — use Chrome or Edge');
+    return;
+  }
+  try {
+    setStatus('connecting');
+    log('info', 'Opening port picker…');
+    serialPort = await navigator.serial.requestPort();
+    const baud     = parseInt(document.getElementById('optBaudRate').value)  || 115200;
+    const dataBits = parseInt(document.getElementById('optDataBits').value)  || 8;
+    const stopBits = parseInt(document.getElementById('optStopBits').value)  || 1;
+    const parity   = document.getElementById('optParity').value || 'none';
+    await serialPort.open({ baudRate: baud, dataBits, stopBits, parity });
+
+    // Update port label with port info
+    const info = serialPort.getInfo();
+    const label = info.usbVendorId
+      ? `USB ${info.usbVendorId.toString(16).toUpperCase()}:${(info.usbProductId||0).toString(16).toUpperCase()} @ ${baud}`
+      : `Serial @ ${baud}`;
+    document.getElementById('serialPortLabel').textContent = label;
+
+    serialAbort  = new AbortController();
+    serialWriter = serialPort.writable.getWriter();
+    serialReader = serialPort.readable.getReader();
+
+    // Kick off async read loop
+    serialReadLoop();
+
+    onOpen();
+    log('info', `Serial connected — ${baud} baud`);
+  } catch(e) {
+    if (e.name !== 'NotFoundError') log('err', 'Serial error: ' + e.message);
+    setStatus('disconnected');
+    serialPort = null; serialWriter = null; serialReader = null;
+  }
+}
+
+async function serialReadLoop() {
+  try {
+    while (true) {
+      const { value, done } = await serialReader.read();
+      if (done) break;
+      // value is Uint8Array — decode and feed into the same rx buffer
+      _rxBuf += new TextDecoder().decode(value);
+      let nl;
+      while ((nl = _rxBuf.indexOf('\n')) !== -1) {
+        const line = _rxBuf.slice(0, nl).replace(/\r$/, '').trim();
+        _rxBuf = _rxBuf.slice(nl + 1);
+        if (line) parseResponse(line);
+      }
+    }
+  } catch(e) {
+    if (e.name !== 'AbortError') log('err', 'Serial read error: ' + e.message);
+  } finally {
+    // Port closed or error — trigger disconnect cleanup
+    if (connected) onClose();
+  }
+}
+
+async function disconnectSerial() {
+  try {
+    if (serialReader) { await serialReader.cancel(); serialReader.releaseLock(); serialReader = null; }
+    if (serialWriter) { serialWriter.releaseLock(); serialWriter = null; }
+    if (serialPort)   { await serialPort.close(); serialPort = null; }
+  } catch(e) { /* ignore close errors */ }
+  document.getElementById('serialPortLabel').textContent = 'No port selected';
+  onClose();
+}
+
+// ── Shared open / close handlers ─────────────────────────────────────────────
 function onOpen() {
   connected = true;
   rxInFlight = 0;
   sentQueue.length = 0;
   _rxBuf = '';
   setStatus('connected');
-  log('info', 'WebSocket connected');
+  log('info', connMode === 'serial' ? 'Serial connected' : 'WebSocket connected');
   document.getElementById('connectBtn').textContent = 'DISCONNECT';
-  // Poll status at 10 Hz normally; ramps to 20 Hz during jog
   setPollRate(POLL_NORM);
-  // Soft-reset, then after dust settles query build info.
-  // Clear sentQueue after reset so startup ok responses don't pollute job tracking.
   rtSend('\x18');
   setTimeout(() => { sentQueue.length = 0; rxInFlight = 0; cmdSend('$I+'); }, 600);
+  const fb = document.getElementById('limitsFrameBtn');
+  if (fb && progLimits) fb.disabled = false;
 }
 
 function onClose() {
@@ -1382,36 +2627,35 @@ function onClose() {
   running = false; paused = false;
   rxInFlight = 0; sentQueue.length = 0;
   updateRunButtons();
+  const fb = document.getElementById('limitsFrameBtn');
+  if (fb) fb.disabled = true;
 }
 
-function onError() { log('err', 'WebSocket error — check URL and that the controller is reachable'); }
-
-// Receive and split on \n in case WS frames arrive merged
+// Receive buffer shared by both WS and Serial paths
 let _rxBuf = '';
-function onMessage(evt) {
-  _rxBuf += evt.data;
-  let nl;
-  while ((nl = _rxBuf.indexOf('\n')) !== -1) {
-    const line = _rxBuf.slice(0, nl).replace(/\r$/, '').trim();
-    _rxBuf = _rxBuf.slice(nl + 1);
-    if (line) parseResponse(line);
+
+// ── Send helpers ──────────────────────────────────────────────────────────────
+
+// rtSend: real-time byte(s) — no newline, not tracked in byte counter
+function rtSend(char) {
+  if (connMode === 'serial') {
+    if (serialWriter) serialWriter.write(new TextEncoder().encode(char)).catch(() => {});
+  } else {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(char);
   }
 }
 
-// ── Send helpers ─────────────────────────────────────────────────────────────
-
-// rtSend: real-time command — bypasses RX buffer, no newline, no tracking
-function rtSend(char) {
-  if (ws && ws.readyState === WebSocket.OPEN) ws.send(char);
-}
-
-// cmdSend: normal G-code / $ command — tracked in byte counter
-// GrblHAL expects each command terminated with \n (LF).
+// cmdSend: tracked G-code / $ command, terminated with \n
 function cmdSend(line) {
-  if (!ws || ws.readyState !== WebSocket.OPEN) return;
   const frame = line + '\n';
   const bytes = byteLen(frame);
-  ws.send(frame);
+  if (connMode === 'serial') {
+    if (!serialWriter) return;
+    serialWriter.write(new TextEncoder().encode(frame)).catch(() => {});
+  } else {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(frame);
+  }
   rxInFlight += bytes;
   sentQueue.push({ line, bytes });
 }
@@ -1491,22 +2735,20 @@ function parseResponse(raw) {
 function parseStatus(s) {
   const parts = s.split('|');
   setMachineState(parts[0]);
+  let posKey = null, posVals = null;
   for (let i = 1; i < parts.length; i++) {
     const colon = parts[i].indexOf(':');
     if (colon === -1) continue;
     const key = parts[i].slice(0, colon);
     const vals = parts[i].slice(colon + 1).split(',');
     if (key === 'MPos' || key === 'WPos') {
-      machineX = parseFloat(vals[0]) || 0;
-      machineY = parseFloat(vals[1]) || 0;
-      machineZ = parseFloat(vals[2]) || 0;
-      document.getElementById('droX').textContent = fmtPos(vals[0]);
-      document.getElementById('droY').textContent = fmtPos(vals[1]);
-      document.getElementById('droZ').textContent = fmtPos(vals[2]);
-      const mxEl=document.getElementById('droMX'); if(mxEl) mxEl.textContent='M: '+fmtPos(vals[0]);
-      const myEl=document.getElementById('droMY'); if(myEl) myEl.textContent='M: '+fmtPos(vals[1]);
-      const mzEl=document.getElementById('droMZ'); if(mzEl) mzEl.textContent='M: '+fmtPos(vals[2]);
-      toolGroup.position.set(machineX, machineZ, -machineY);
+      // Applied after the loop, because WCO: can come later in the same report
+      posKey = key; posVals = vals;
+    }
+    if (key === 'WCO') {
+      wcoX = parseFloat(vals[0]) || 0;
+      wcoY = parseFloat(vals[1]) || 0;
+      wcoZ = parseFloat(vals[2]) || 0;
     }
     if (key === 'FS' || key === 'F') {
       document.getElementById('feedVal').textContent = (vals[0] || 0) + ' mm/m';
@@ -1545,15 +2787,41 @@ function parseStatus(s) {
         if (document.getElementById('tabpanel-tooltable').classList.contains('active')) {
           renderToolTableRows();
         }
+        renderModTT();
       }
     }
+    if (key === 'WCS') {
+      const wcs = vals[0] && vals[0].toUpperCase();
+      const sel = document.getElementById('wcsSelect');
+      if (sel && ['G54','G55','G56','G57','G58','G59'].includes(wcs)) sel.value = wcs;
+    }
   }
+  if (posKey) updatePosition(posKey, posVals);
   document.getElementById('vpStats').innerHTML =
     `X: ${machineX.toFixed(3)}&nbsp;&nbsp;Y: ${machineY.toFixed(3)}&nbsp;&nbsp;Z: ${machineZ.toFixed(3)}<br>` +
     `RX: ${rxInFlight}/${RX_BUFFER_SIZE}B&nbsp;&nbsp;QUEUE: ${sentQueue.length}`;
 }
 
 function fmtPos(v) { return (parseFloat(v) || 0).toFixed(3); }
+
+// Grbl reports either MPos or WPos depending on $10. Work = Machine - WCO.
+function updatePosition(key, vals) {
+  const x = parseFloat(vals[0]) || 0, y = parseFloat(vals[1]) || 0, z = parseFloat(vals[2]) || 0;
+  if (key === 'MPos') {
+    mposX = x; mposY = y; mposZ = z;
+    machineX = x - wcoX; machineY = y - wcoY; machineZ = z - wcoZ;
+  } else {
+    machineX = x; machineY = y; machineZ = z;
+    mposX = x + wcoX; mposY = y + wcoY; mposZ = z + wcoZ;
+  }
+  document.getElementById('droX').textContent = fmtPos(machineX);
+  document.getElementById('droY').textContent = fmtPos(machineY);
+  document.getElementById('droZ').textContent = fmtPos(machineZ);
+  const mxEl=document.getElementById('droMX'); if(mxEl) mxEl.textContent='M: '+fmtPos(mposX);
+  const myEl=document.getElementById('droMY'); if(myEl) myEl.textContent='M: '+fmtPos(mposY);
+  const mzEl=document.getElementById('droMZ'); if(mzEl) mzEl.textContent='M: '+fmtPos(mposZ);
+  toolGroup.position.set(machineX, machineZ, -machineY);
+}
 
 function setMachineState(s) {
   const badge = document.getElementById('stateBadge');
@@ -1681,6 +2949,11 @@ function unlockAlarm() { sendCmd('$X'); }
 function sendHome()    { sendCmd('$H'); }
 function goToXY0()     { sendCmd('G0 X0 Y0'); }
 
+function setWCS(code) {
+  sendCmd(code);
+  log('info', 'WCS set to ' + code);
+}
+
 function sendManual() {
   const inp = document.getElementById('conInput');
   const cmd = inp.value.trim();
@@ -1696,17 +2969,37 @@ function handleConInput(e) {
   if (e.key === 'ArrowDown') { histIdx = Math.max(histIdx - 1, -1); inp.value = histIdx >= 0 ? cmdHistory[histIdx] : ''; }
 }
 
-function setStep(v) {
-  jogStep = v;
-  document.querySelectorAll('.step-btn').forEach(b => b.classList.toggle('active', parseFloat(b.textContent) === v));
+function setStepXY(v) {
+  jogStepXY = v;
+  document.querySelectorAll('.xy-step-btn').forEach(b => b.classList.toggle('active', parseFloat(b.textContent) === v));
+}
+
+function setStepZ(v) {
+  jogStepZ = v;
+  document.querySelectorAll('.z-step-btn').forEach(b => b.classList.toggle('active', parseFloat(b.textContent) === v));
 }
 
 function startJog(dir) {
   if (!connected) return;
   const f = document.getElementById('jogFeed').value;
+  const step = jogStepXY;
+
+  // Diagonal: dir looks like 'X+Y+', 'X-Y+', etc.
+  const diagMatch = dir.match(/^(X[+-])(Y[+-])$/);
+  if (diagMatch) {
+    const xPart = diagMatch[1], yPart = diagMatch[2];
+    const xSign = xPart[1] === '+' ? '' : '-';
+    const ySign = yPart[1] === '+' ? '' : '-';
+    setJogging(true);
+    sendCmd('$J=G91 X' + xSign + step + ' Y' + ySign + step + ' F' + f);
+    return;
+  }
+
+  // Single axis
   const axis = dir[0], sign = dir[1] === '+' ? '' : '-';
+  const axisStep = axis === 'Z' ? jogStepZ : jogStepXY;
   setJogging(true);
-  sendCmd('$J=G91 ' + axis + sign + jogStep + ' F' + f);
+  sendCmd('$J=G91 ' + axis + sign + axisStep + ' F' + f);
 }
 
 function stopJog() {
@@ -1714,6 +3007,70 @@ function stopJog() {
   rtSend('\x85');           // jog cancel real-time byte
   setJogging(false);
 }
+
+// ── Jog Hold / Click mode ─────────────────────────────────────────────────
+// CLICK mode (default): each button press sends one step command and completes.
+// HOLD mode: mousedown/touchstart starts the jog (full selected distance),
+//            mouseup/touchend/mouseleave cancels immediately → travels at most
+//            the selected distance, stops instantly on release.
+
+let jogHoldMode = false;
+let _jogHoldActive = false;   // true while a hold-mode button is pressed
+
+function setJogHoldMode(on) {
+  jogHoldMode = on;
+  document.getElementById('jogModeClickLabel').style.color = on ? 'var(--text3)' : 'var(--accent)';
+  document.getElementById('jogModeHoldLabel').style.color  = on ? 'var(--accent)' : 'var(--text3)';
+  // If switching away from hold while a move is running, cancel it
+  if (!on && _jogHoldActive) { _jogHoldActive = false; stopJog(); }
+}
+
+function _jogBtnDown(e, dir) {
+  if (!jogHoldMode) return;
+  e.preventDefault();
+  _jogHoldActive = true;
+  startJog(dir);
+}
+
+function _jogBtnUp(e) {
+  if (!jogHoldMode || !_jogHoldActive) return;
+  e.preventDefault();
+  _jogHoldActive = false;
+  stopJog();
+}
+
+// Attach click / hold listeners to all jog buttons after DOM is ready
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.jog-btn[data-dir]').forEach(function(btn) {
+    const dir = btn.dataset.dir;
+
+    // ── Click mode ──────────────────────────────────────────────────────
+    btn.addEventListener('click', function(e) {
+      if (jogHoldMode) return;   // hold mode ignores clicks
+      startJog(dir);
+    });
+
+    // ── Hold mode — mouse ───────────────────────────────────────────────
+    btn.addEventListener('mousedown', function(e) {
+      if (!jogHoldMode) return;
+      e.preventDefault();
+      _jogHoldActive = true;
+      startJog(dir);
+    });
+    btn.addEventListener('mouseup',    function(e) { _jogBtnUp(e); });
+    btn.addEventListener('mouseleave', function(e) { _jogBtnUp(e); });
+
+    // ── Hold mode — touch ───────────────────────────────────────────────
+    btn.addEventListener('touchstart', function(e) {
+      if (!jogHoldMode) return;
+      e.preventDefault();
+      _jogHoldActive = true;
+      startJog(dir);
+    }, { passive: false });
+    btn.addEventListener('touchend',    function(e) { if (jogHoldMode) { e.preventDefault(); _jogBtnUp(e); } }, { passive: false });
+    btn.addEventListener('touchcancel', function(e) { if (jogHoldMode) { e.preventDefault(); _jogBtnUp(e); } }, { passive: false });
+  });
+});
 
 // ── Continuous keyboard jogging (IOSender style) ───────────────────────────
 // keydown → long-distance jog command (effectively infinite until cancelled)
@@ -1787,9 +3144,8 @@ function highlightJogBtn(dir, on) {
 
 // Safety net — if the pointer is released anywhere outside the button
 // (common on touch screens), still cancel the jog and restore poll rate.
-document.addEventListener('mouseup',      () => { if (_isJogging && !kbJogActive) stopJog(); });
-document.addEventListener('touchend',     () => { if (_isJogging && !kbJogActive) stopJog(); });
-document.addEventListener('touchcancel',  () => { if (_isJogging && !kbJogActive) stopJog(); });
+// Note: no global mouseup/touchend stopJog — buttons are now click-to-step,
+// so cancelling on release would abort the move. Keyboard jog cancels via keyup.
 
 // ═══════════════════════════════════════════════
 // FILE LOADING
@@ -1799,6 +3155,73 @@ function loadFile(input) {
   const reader=new FileReader();
   reader.onload=e=>processGcode(e.target.result,file.name);
   reader.readAsText(file);
+}
+
+function uploadAndOpenFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  // Load into sender immediately (same as Open)
+  const reader = new FileReader();
+  reader.onload = e => processGcode(e.target.result, file.name);
+  reader.readAsText(file);
+
+  // Derive HTTP base URL from WebSocket URL
+  // ws://host:port  →  http://host:port
+  // wss://host:port →  https://host:port
+  const wsUrl = document.getElementById('wsUrl').value.trim();
+  const httpUrl = wsUrl.replace(/^ws(s?):\/\//, 'http$1://').replace(/\/+$/, '');
+  const uploadUrl = httpUrl + '/upload';
+
+  // Mark button as uploading
+  const btn = document.querySelector('.upload-open-btn');
+  btn.classList.add('uploading');
+  btn.textContent = '⏳ UPLOADING…';
+
+  log('info', `Uploading "${file.name}" (${(file.size/1024).toFixed(1)} KB) to ${uploadUrl}`);
+
+  const formData = new FormData();
+  formData.append('file', file, file.name);
+
+  // Use XMLHttpRequest so we can track upload progress
+  const xhr = new XMLHttpRequest();
+
+  xhr.upload.addEventListener('progress', e => {
+    if (e.lengthComputable) {
+      const pct = Math.round(e.loaded / e.total * 100);
+      btn.textContent = `⏳ ${pct}%…`;
+    }
+  });
+
+  xhr.addEventListener('load', () => {
+    btn.classList.remove('uploading');
+    btn.textContent = '📤 UPLOAD & OPEN';
+    if (xhr.status >= 200 && xhr.status < 300) {
+      log('info', `✓ Upload complete: "${file.name}" saved to SD card`);
+    } else {
+      log('err', `Upload failed: HTTP ${xhr.status} ${xhr.statusText} — check controller is reachable and SD card is mounted`);
+    }
+    // Reset input so same file can be re-uploaded if needed
+    input.value = '';
+  });
+
+  xhr.addEventListener('error', () => {
+    btn.classList.remove('uploading');
+    btn.textContent = '📤 UPLOAD & OPEN';
+    log('err', `Upload failed: could not reach ${uploadUrl} — is the controller connected and does it have a web server?`);
+    input.value = '';
+  });
+
+  xhr.addEventListener('timeout', () => {
+    btn.classList.remove('uploading');
+    btn.textContent = '📤 UPLOAD & OPEN';
+    log('err', `Upload timed out — controller did not respond in time`);
+    input.value = '';
+  });
+
+  xhr.timeout = 30000; // 30 s — generous for slow SD writes
+  xhr.open('POST', uploadUrl);
+  xhr.send(formData);
 }
 
 function handleDrop(e) {
@@ -1828,6 +3251,238 @@ function processGcode(text, name) {
   document.getElementById('vpStats').innerHTML=
     `X: 0.000&nbsp;&nbsp;Y: 0.000&nbsp;&nbsp;Z: 0.000<br>CUTS: ${totalMoves}&nbsp;&nbsp;RAPIDS: ${totalRapids}`;
   log('info','Loaded: '+name+' ('+gcodeLines.length+' lines, '+totalMoves+' cuts, '+totalRapids+' rapids)');
+
+  // Compute and display program limits — pass raw text for direct scanning
+  computeProgLimits(text);
+}
+
+// ═══════════════════════════════════════════════
+// PROGRAM LIMITS
+// ═══════════════════════════════════════════════
+let progLimits = null;  // { xMin, xMax, yMin, yMax, zMin, zMax } in WCS coords
+
+function computeProgLimits(rawText) {
+  // Strip comments first (parens and semicolons), then scan for every X/Y/Z value
+  const stripped = rawText
+    .replace(/\(.*?\)/g, ' ')   // remove (inline comments)
+    .replace(/;[^\n]*/g, ' ');  // remove ; to end of line
+
+  let xVals = [], yVals = [], zVals = [];
+
+  // Find every occurrence of X, Y or Z followed immediately by an optional sign and number
+  const re = /([XYZ])([+-]?\.?\d+\.?\d*)/gi;
+  let m;
+  while ((m = re.exec(stripped)) !== null) {
+    const axis = m[1].toUpperCase();
+    const val  = parseFloat(m[2]);
+    if (isNaN(val)) continue;
+    if (axis === 'X') xVals.push(val);
+    else if (axis === 'Y') yVals.push(val);
+    else if (axis === 'Z') zVals.push(val);
+  }
+
+  if (!xVals.length && !yVals.length && !zVals.length) {
+    progLimits = null;
+    renderProgLimits();
+    return;
+  }
+
+  progLimits = {
+    xMin: xVals.length ? Math.min(...xVals) : 0,
+    xMax: xVals.length ? Math.max(...xVals) : 0,
+    yMin: yVals.length ? Math.min(...yVals) : 0,
+    yMax: yVals.length ? Math.max(...yVals) : 0,
+    zMin: zVals.length ? Math.min(...zVals) : 0,
+    zMax: zVals.length ? Math.max(...zVals) : 0,
+    hasX: xVals.length > 0,
+    hasY: yVals.length > 0,
+    hasZ: zVals.length > 0,
+  };
+
+  renderProgLimits();
+}
+
+function renderProgLimits() {
+  const emptyEl   = document.getElementById('limitsEmpty');
+  const contentEl = document.getElementById('limitsContent');
+  const frameBtn  = document.getElementById('limitsFrameBtn');
+  if (!emptyEl || !contentEl) return;
+
+  if (!progLimits) {
+    emptyEl.style.display = '';
+    contentEl.style.display = 'none';
+    if (frameBtn) frameBtn.disabled = true;
+    return;
+  }
+
+  emptyEl.style.display = 'none';
+  contentEl.style.display = '';
+  if (frameBtn) frameBtn.disabled = !connected;
+
+  const fmt  = v => v.toFixed(3);
+  const span = (mn, mx) => (mx - mn).toFixed(3);
+  const dash = '—';
+
+  document.getElementById('limXMin').textContent  = progLimits.hasX ? fmt(progLimits.xMin) : dash;
+  document.getElementById('limXMax').textContent  = progLimits.hasX ? fmt(progLimits.xMax) : dash;
+  document.getElementById('limXSpan').textContent = progLimits.hasX ? span(progLimits.xMin, progLimits.xMax) : dash;
+  document.getElementById('limYMin').textContent  = progLimits.hasY ? fmt(progLimits.yMin) : dash;
+  document.getElementById('limYMax').textContent  = progLimits.hasY ? fmt(progLimits.yMax) : dash;
+  document.getElementById('limYSpan').textContent = progLimits.hasY ? span(progLimits.yMin, progLimits.yMax) : dash;
+  document.getElementById('limZMin').textContent  = progLimits.hasZ ? fmt(progLimits.zMin) : dash;
+  document.getElementById('limZMax').textContent  = progLimits.hasZ ? fmt(progLimits.zMax) : dash;
+  document.getElementById('limZSpan').textContent = progLimits.hasZ ? span(progLimits.zMin, progLimits.zMax) : dash;
+}
+
+function frameProgram() {
+  if (!connected || !progLimits) return;
+  const safeZ = parseFloat(document.getElementById('limitsSafeZ').value);
+  if (isNaN(safeZ)) { log('err', 'Frame: invalid Safe Z value'); return; }
+
+  const { xMin, xMax, yMin, yMax } = progLimits;
+  const f = v => v.toFixed(4);
+
+  log('info', `Framing program — X[${xMin.toFixed(3)} → ${xMax.toFixed(3)}] Y[${yMin.toFixed(3)} → ${yMax.toFixed(3)}] SafeZ:${safeZ}`);
+
+  sendCmd(`G0 Z${f(safeZ)}`);
+  sendCmd(`G0 X${f(xMin)} Y${f(yMin)}`);
+  sendCmd(`G0 X${f(xMax)} Y${f(yMin)}`);
+  sendCmd(`G0 X${f(xMax)} Y${f(yMax)}`);
+  sendCmd(`G0 X${f(xMin)} Y${f(yMax)}`);
+  sendCmd(`G0 X${f(xMin)} Y${f(yMin)}`);
+}
+
+// ═══════════════════════════════════════════════
+// SD CARD — file browser & run
+// ═══════════════════════════════════════════════
+const SD_EXTS = new Set(['.nc','.gcode','.g','.ngc','.tap','.gc']);
+
+function getHttpBase() {
+  const wsUrl = document.getElementById('wsUrl').value.trim();
+  return wsUrl.replace(/^ws(s?):\/\//, 'http$1://').replace(/\/+$/, '');
+}
+
+function toggleSdPanel() {
+  const panel = document.getElementById('sdPanel');
+  const btn   = document.getElementById('sdCardBtn');
+  if (panel.classList.contains('visible')) {
+    closeSdPanel();
+  } else {
+    // Position panel below the button
+    const wrap = document.getElementById('sdBtnWrap');
+    const rect = wrap.getBoundingClientRect();
+    panel.style.top  = (rect.bottom + 6) + 'px';
+    panel.style.left = rect.left + 'px';
+    panel.classList.add('visible');
+    btn.classList.add('open');
+  }
+}
+
+function closeSdPanel() {
+  document.getElementById('sdPanel').classList.remove('visible');
+  document.getElementById('sdCardBtn').classList.remove('open');
+}
+
+// Close when clicking outside the panel or button
+document.addEventListener('click', e => {
+  const panel = document.getElementById('sdPanel');
+  if (!panel.classList.contains('visible')) return;
+  if (panel.contains(e.target)) return;
+  if (document.getElementById('sdBtnWrap').contains(e.target)) return;
+  closeSdPanel();
+});
+
+async function sdRefreshFiles() {
+  const refreshBtn = document.getElementById('sdRefreshBtn');
+  const select     = document.getElementById('sdFileSelect');
+  const runBtn     = document.getElementById('sdRunBtn');
+  const info       = document.getElementById('sdFileInfo');
+
+  refreshBtn.classList.add('loading');
+  refreshBtn.textContent = '⟳ LOADING…';
+  select.innerHTML = '<option disabled>Fetching file list…</option>';
+  runBtn.disabled = true;
+  info.textContent = '';
+
+  const base = getHttpBase();
+
+  // Try FluidNC /sdfiles endpoint first, then GrblHAL /sdcard
+  let files = null;
+  for (const path of ['/sdfiles', '/sdcard', '/sd']) {
+    try {
+      const resp = await fetch(base + path, { signal: AbortSignal.timeout(8000) });
+      if (!resp.ok) continue;
+      const json = await resp.json();
+      // FluidNC: { files: [{name, size},...] }
+      // GrblHAL: { files: [{name, size},...] }  (same schema)
+      if (Array.isArray(json.files)) { files = json.files; break; }
+      // Some firmware returns array directly
+      if (Array.isArray(json)) { files = json; break; }
+    } catch (_) {}
+  }
+
+  refreshBtn.classList.remove('loading');
+  refreshBtn.textContent = '⟳ REFRESH';
+
+  if (!files) {
+    select.innerHTML = '<option disabled>⚠ Could not fetch file list — check connection</option>';
+    log('err', 'SD card: could not reach controller HTTP server at ' + base);
+    return;
+  }
+
+  // Filter to NC-type extensions
+  const ncFiles = files.filter(f => {
+    const name = (f.name || f.filename || '').toLowerCase();
+    return SD_EXTS.has(name.slice(name.lastIndexOf('.')));
+  });
+
+  if (!ncFiles.length) {
+    select.innerHTML = '<option disabled>No NC files found on SD card</option>';
+    log('info', 'SD card: ' + files.length + ' file(s) found, none with NC extension');
+    return;
+  }
+
+  select.innerHTML = ncFiles.map(f => {
+    const name = f.name || f.filename || '';
+    const size = f.size != null ? ' (' + fmtBytes(f.size) + ')' : '';
+    return `<option value="${esc(name)}">${esc(name)}${esc(size)}</option>`;
+  }).join('');
+
+  select.selectedIndex = 0;
+  sdOnSelectChange();
+  log('info', `SD card: ${ncFiles.length} NC file(s) listed`);
+}
+
+function sdOnSelectChange() {
+  const select  = document.getElementById('sdFileSelect');
+  const runBtn  = document.getElementById('sdRunBtn');
+  const info    = document.getElementById('sdFileInfo');
+  const val     = select.value;
+  runBtn.disabled = !val;
+  info.textContent = val ? val : '';
+}
+
+function sdRunSelected() {
+  const select = document.getElementById('sdFileSelect');
+  const file   = select.value;
+  if (!file) return;
+  if (!connected) { log('err', 'Not connected — cannot run SD file'); return; }
+  // GrblHAL / FluidNC: $F=/filename.nc
+  const cmd = '$F=/' + file.replace(/^\/+/, '');
+  sendCmd(cmd);
+  log('info', `Running SD file: ${file}`);
+  closeSdPanel();
+}
+
+// Update run button when selection changes
+document.addEventListener('change', e => {
+  if (e.target && e.target.id === 'sdFileSelect') sdOnSelectChange();
+});
+
+function fmtBytes(b) {
+  if (b >= 1048576) return (b/1048576).toFixed(1) + ' MB';
+  if (b >= 1024)    return (b/1024).toFixed(1) + ' KB';
+  return b + ' B';
 }
 
 function updateProgress(cur,total) {
@@ -1847,7 +3502,7 @@ function log(type,msg) {
   const div=document.createElement('div'); div.className='con-line';
   div.innerHTML='<span class="'+cls+'">'+pre+' '+esc(msg)+'</span>';
   out.appendChild(div);
-  if(++conLines>500){out.removeChild(out.firstChild);conLines--;}
+  if(++conLines>consoleMaxLines){out.removeChild(out.firstChild);conLines--;}
   // Use rAF to scroll — avoids forcing a synchronous layout on every log line
   requestAnimationFrame(() => { out.scrollTop = out.scrollHeight; });
 }
@@ -1902,6 +3557,8 @@ const DTYPE_MAP = {
 
 let _camTabInited = false;
 function switchTab(tab) {
+  // Refuse to switch to a locked tab (options tab is always unlockable)
+  if (tab !== 'options' && _lockedTabs.has(tab)) return;
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.getElementById('tab-' + tab).classList.add('active');
@@ -1909,6 +3566,240 @@ function switchTab(tab) {
   if (tab === 'settings' && !settingsLoaded && connected) loadSettings();
   if (tab === 'camera' && !_camTabInited) { _camTabInited = true; initCameraTab(); }
   if (tab === 'tooltable') loadToolTable();
+}
+
+// ═══════════════════════════════════════════════
+// MODULE SYSTEM
+// ═══════════════════════════════════════════════
+const MODULE_DEFS = [
+  { id: 'position',  icon: '📍', name: 'Machine Position' },
+  { id: 'jogging',   icon: '🕹', name: 'Jogging'          },
+  { id: 'overrides', icon: '⚡', name: 'Overrides'         },
+  { id: 'spindle',   icon: '🔄', name: 'Spindle/Coolant'  },
+  { id: 'macros',    icon: '🔧', name: 'Macros'           },
+  { id: 'console',   icon: '💻', name: 'Console'          },
+  { id: 'tooltable', icon: '🔩', name: 'Tool Table'       },
+  { id: 'limits',    icon: '📐', name: 'Program Limits'   },
+];
+
+// Size presets: width in px (height is always auto / content-driven)
+const MOD_SIZES = {
+  normal: 282,
+  large:  360,
+  xl:     460,
+  xxl:    580,
+};
+
+const MOD_DEFAULTS = {
+  position:  { x: 10,  y: 10,  enabled: false, size: 'normal' },
+  jogging:   { x: 10,  y: 380, enabled: false, size: 'normal' },
+  overrides: { x: 302, y: 10,  enabled: false, size: 'normal' },
+  spindle:   { x: 302, y: 185, enabled: false, size: 'normal' },
+  macros:    { x: 302, y: 390, enabled: false, size: 'normal' },
+  console:   { x: 594, y: 10,  enabled: false, size: 'normal' },
+  tooltable: { x: 10,  y: 10,  enabled: false, size: 'xl'     },
+  limits:    { x: 302, y: 10,  enabled: false, size: 'normal' },
+};
+
+let consoleMaxLines = 50; // default — changed by setConsoleLines()
+
+function modLoadState() {
+  try { return JSON.parse(localStorage.getItem('fs-modules') || '{}'); }
+  catch(_) { return {}; }
+}
+
+function modSaveState() {
+  const state = { _consoleLines: consoleMaxLines };
+  MODULE_DEFS.forEach(m => {
+    const card = document.getElementById('mod-' + m.id);
+    if (!card) return;
+    state[m.id] = {
+      enabled: !card.classList.contains('mod-hidden'),
+      x:    parseInt(card.style.left) || 0,
+      y:    parseInt(card.style.top)  || 0,
+      size: card.dataset.modSize || 'normal',
+    };
+  });
+  try { localStorage.setItem('fs-modules', JSON.stringify(state)); } catch(_){}
+}
+
+function toggleModule(id, forceState) {
+  const card    = document.getElementById('mod-' + id);
+  const cfgCard = document.getElementById('modcfg-' + id);
+  if (!card) return;
+  const isHidden = card.classList.contains('mod-hidden');
+  const enable   = forceState !== undefined ? forceState : isHidden;
+  card.classList.toggle('mod-hidden', !enable);
+  if (cfgCard) cfgCard.classList.toggle('enabled', enable);
+  modSaveState();
+}
+
+function setModSize(id, size, evt) {
+  if (evt) { evt.stopPropagation(); }
+  const card    = document.getElementById('mod-' + id);
+  const cfgCard = document.getElementById('modcfg-' + id);
+  if (!card) return;
+  const w = MOD_SIZES[size] || MOD_SIZES.normal;
+  card.style.width    = w + 'px';
+  card.dataset.modSize = size;
+  // Update button states in config card
+  if (cfgCard) {
+    cfgCard.querySelectorAll('.mod-size-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.textContent.toLowerCase() === size);
+    });
+  }
+  modSaveState();
+}
+
+function setConsoleLines(n, evt) {
+  if (evt) { evt.stopPropagation(); }
+  consoleMaxLines = n;
+  // Trim existing console output if over the new limit
+  const out = document.getElementById('consoleOut');
+  if (out) {
+    while (out.children.length > consoleMaxLines) out.removeChild(out.firstChild);
+    conLines = out.children.length;
+  }
+  // Update button states
+  document.querySelectorAll('.mod-lines-btn').forEach(btn => {
+    btn.classList.toggle('active', parseInt(btn.textContent) === n);
+  });
+  modSaveState();
+}
+
+function modInitPositions() {
+  const saved = modLoadState();
+
+  // Restore console lines setting
+  if (saved._consoleLines) setConsoleLines(saved._consoleLines);
+
+  MODULE_DEFS.forEach(m => {
+    const card    = document.getElementById('mod-' + m.id);
+    const cfgCard = document.getElementById('modcfg-' + m.id);
+    if (!card) return;
+    const def     = MOD_DEFAULTS[m.id] || { x: 10, y: 10, enabled: false, size: 'normal' };
+    const s       = saved[m.id] || {};
+    const x       = s.x       !== undefined ? s.x       : def.x;
+    const y       = s.y       !== undefined ? s.y       : def.y;
+    const enabled = s.enabled !== undefined ? s.enabled : def.enabled;
+    const size    = s.size    || def.size;
+    card.style.left  = x + 'px';
+    card.style.top   = y + 'px';
+    card.style.width = (MOD_SIZES[size] || MOD_SIZES.normal) + 'px';
+    card.dataset.modSize = size;
+    card.classList.toggle('mod-hidden', !enabled);
+    if (cfgCard) {
+      cfgCard.classList.toggle('enabled', enabled);
+      cfgCard.querySelectorAll('.mod-size-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.textContent.toLowerCase() === size);
+      });
+    }
+  });
+}
+
+// ── Mouse drag ────────────────────────────────────────────────────────────────
+let _modDrag = null;
+let modLocked = false;
+
+function toggleModLock() {
+  modLocked = !modLocked;
+  document.body.classList.toggle('mod-locked', modLocked);
+  document.getElementById('modLockIcon').textContent  = modLocked ? '🔒' : '🔓';
+  document.getElementById('modLockLabel').textContent = modLocked ? 'LOCKED' : 'UNLOCKED';
+  try { localStorage.setItem('fs-mod-locked', modLocked ? '1' : '0'); } catch(_) {}
+}
+
+function modDragStart(e, modId) {
+  if (modLocked) return;
+  if (e.button !== 0) return;
+  const card = document.getElementById(modId);
+  _modDrag = {
+    card,
+    startX:   e.clientX,
+    startY:   e.clientY,
+    origLeft: parseInt(card.style.left) || 0,
+    origTop:  parseInt(card.style.top)  || 0,
+  };
+  card.style.zIndex = 200;
+  e.preventDefault();
+}
+
+document.addEventListener('mousemove', e => {
+  if (!_modDrag) return;
+  const dx = e.clientX - _modDrag.startX;
+  const dy = e.clientY - _modDrag.startY;
+  _modDrag.card.style.left = Math.max(0, _modDrag.origLeft + dx) + 'px';
+  _modDrag.card.style.top  = Math.max(0, _modDrag.origTop  + dy) + 'px';
+});
+
+document.addEventListener('mouseup', () => {
+  if (!_modDrag) return;
+  _modDrag.card.style.zIndex = 110;
+  _modDrag = null;
+  modSaveState();
+});
+
+// ── Touch drag ────────────────────────────────────────────────────────────────
+function modTouchStart(e, modId) {
+  if (modLocked) return;
+  if (e.touches.length !== 1) return;
+  const t    = e.touches[0];
+  const card = document.getElementById(modId);
+  _modDrag = {
+    card,
+    startX:   t.clientX,
+    startY:   t.clientY,
+    origLeft: parseInt(card.style.left) || 0,
+    origTop:  parseInt(card.style.top)  || 0,
+  };
+  card.style.zIndex = 200;
+}
+
+document.addEventListener('touchmove', e => {
+  if (!_modDrag) return;
+  const t  = e.touches[0];
+  const dx = t.clientX - _modDrag.startX;
+  const dy = t.clientY - _modDrag.startY;
+  _modDrag.card.style.left = Math.max(0, _modDrag.origLeft + dx) + 'px';
+  _modDrag.card.style.top  = Math.max(0, _modDrag.origTop  + dy) + 'px';
+}, { passive: true });
+
+document.addEventListener('touchend', () => {
+  if (!_modDrag) return;
+  _modDrag.card.style.zIndex = 110;
+  _modDrag = null;
+  modSaveState();
+});
+
+// Bring a module to the front when clicked
+document.addEventListener('mousedown', e => {
+  const card = e.target.closest('.module-card');
+  if (!card) return;
+  document.querySelectorAll('.module-card').forEach(c => c.style.zIndex = 110);
+  card.style.zIndex = 150;
+}, true);
+
+window.addEventListener('load', () => {
+  modInitPositions();
+  try { if (localStorage.getItem('fs-mod-locked') === '1') toggleModLock(); } catch(_) {}
+  // Populate viewport extent inputs from saved values
+  const fields = { vpXMin, vpXMax, vpYMin, vpYMax };
+  for (const [id, val] of Object.entries(fields)) {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  }
+});
+
+function vpApply() {
+  const xMin = parseFloat(document.getElementById('vpXMin').value);
+  const xMax = parseFloat(document.getElementById('vpXMax').value);
+  const yMin = parseFloat(document.getElementById('vpYMin').value);
+  const yMax = parseFloat(document.getElementById('vpYMax').value);
+  if (isNaN(xMin) || isNaN(xMax) || isNaN(yMin) || isNaN(yMax)) return;
+  if (xMin >= xMax || yMin >= yMax) return;  // invalid range — wait for more input
+  vpXMin = xMin; vpXMax = xMax; vpYMin = yMin; vpYMax = yMax;
+  vpSaveExtents();
+  rebuildViewportGrid();
 }
 
 function loadSettings() {
@@ -2827,6 +4718,7 @@ function renderToolTable() {
     table.style.display = 'none';
     empty.style.display = 'flex';
     count.textContent = '';
+    renderModTT();
     return;
   }
 
@@ -2835,17 +4727,82 @@ function renderToolTable() {
   count.textContent = `${ttEntries.length} tool${ttEntries.length !== 1 ? 's' : ''} · ${carouselCount} in carousel`;
   table.style.display = '';
   empty.style.display = 'none';
+  renderModTT();
+}
+
+// ── Module tool table render ──────────────────────────────────────────────────
+function renderModTT() {
+  const modCard = document.getElementById('mod-tooltable');
+  if (!modCard || modCard.classList.contains('mod-hidden')) return;
+
+  const table = document.getElementById('modTTTable');
+  const empty = document.getElementById('modTTEmpty');
+  const count = document.getElementById('modTTCount');
+  const tbody = document.getElementById('modTTBody');
+  if (!table || !empty || !tbody) return;
+
+  if (!ttEntries.length) {
+    table.style.display = 'none';
+    empty.style.display = 'flex';
+    if (count) count.textContent = '';
+    return;
+  }
+
+  const sorted = [...ttEntries].sort((a, b) => {
+    if (a.pocket > 0 && b.pocket > 0) return a.pocket - b.pocket;
+    if (a.pocket > 0) return -1;
+    if (b.pocket > 0) return 1;
+    return a.tool - b.tool;
+  });
+
+  tbody.innerHTML = sorted.map(e => {
+    const inCarousel = e.pocket > 0;
+    const isCurrent  = e.tool === currentToolNumber && currentToolNumber !== 0;
+    let rowClass = 'tt-row';
+    if (isCurrent)       rowClass += ' current-tool';
+    else if (inCarousel) rowClass += ' in-carousel';
+
+    const pocketCell = inCarousel
+      ? `<span style="color:var(--accent);font-weight:700">P${e.pocket}</span>`
+      : `<span style="color:var(--text3)">P0</span>`;
+
+    let statusPill;
+    if (isCurrent)       statusPill = `<span class="tt-status-pill active">▶ ACTIVE</span>`;
+    else if (inCarousel) statusPill = `<span class="tt-status-pill carousel">⬡ ${e.pocket}</span>`;
+    else                 statusPill = `<span class="tt-status-pill hand">○</span>`;
+
+    return `<tr class="${rowClass}">
+      <td class="tt-td mod-tt-pocket-col">${pocketCell}</td>
+      <td class="tt-td tool-id">T${e.tool}</td>
+      <td class="tt-td tool-name mod-tt-name-col">${e.name || '<span style="color:var(--text3)">—</span>'}</td>
+      <td class="tt-td mod-tt-off-col">${fmtOffset(e.x)}</td>
+      <td class="tt-td mod-tt-off-col">${fmtOffset(e.y)}</td>
+      <td class="tt-td">${fmtOffset(e.z)}</td>
+      <td class="tt-td mod-tt-dia-col">${fmtOffset(e.d)}</td>
+      <td class="tt-td mod-tt-status-col">${statusPill}</td>
+    </tr>`;
+  }).join('');
+
+  table.style.display = '';
+  empty.style.display = 'none';
+  const carouselCount = ttEntries.filter(e => e.pocket > 0).length;
+  if (count) count.textContent = `${ttEntries.length}T · ${carouselCount}P`;
 }
 
 // ── Status bar helper ─────────────────────────────────────────────────────────
 function ttSetStatus(msg) {
-  const el = document.getElementById('ttStatus');
-  if (msg) { el.textContent = msg; el.style.display = ''; }
-  else      { el.style.display = 'none'; }
+  const el  = document.getElementById('ttStatus');
+  const mel = document.getElementById('modTTStatus');
+  if (el)  { if (msg) { el.textContent  = msg; el.style.display  = ''; } else { el.style.display  = 'none'; } }
+  if (mel) { if (msg) { mel.textContent = msg; mel.style.display = ''; } else { mel.style.display = 'none'; } }
 }
 
 // ── Called when the tab is opened or Refresh is clicked ──────────────────────
 function loadToolTable() {
+  // Disable both refresh buttons
+  const tabBtn = document.getElementById('btnTTRefresh');
+  const modBtn = document.getElementById('modTTRefresh');
+
   if (!connected) {
     ttSetStatus('');
     document.getElementById('ttTable').style.display = 'none';
@@ -2853,13 +4810,15 @@ function loadToolTable() {
     empty.style.display = 'flex';
     empty.querySelector('div:last-child').textContent = 'Connect to a controller and click Refresh.';
     document.getElementById('ttToolCount').textContent = '';
+    renderModTT();
     return;
   }
   ttSetStatus('Loading tool table…');
   ttEntries  = [];
   _ttLines   = [];
   ttPhase    = 'loading';
-  document.getElementById('btnTTRefresh').disabled = true;
+  if (tabBtn) tabBtn.disabled = true;
+  if (modBtn) modBtn.disabled = true;
   sendCmd('$TTLIST');
 }
 
@@ -2872,7 +4831,10 @@ function toolTableIntercept(raw) {
     _ttLines  = [];
     renderToolTable();
     ttSetStatus('');
-    document.getElementById('btnTTRefresh').disabled = false;
+    const tabBtn = document.getElementById('btnTTRefresh');
+    const modBtn = document.getElementById('modTTRefresh');
+    if (tabBtn) tabBtn.disabled = false;
+    if (modBtn) modBtn.disabled = false;
     log('info', 'Tool table: ' + ttEntries.length + ' entr' + (ttEntries.length === 1 ? 'y' : 'ies'));
     return true;
   }
@@ -2880,7 +4842,10 @@ function toolTableIntercept(raw) {
     ttPhase  = 'idle';
     _ttLines = [];
     ttSetStatus('⚠ ' + raw);
-    document.getElementById('btnTTRefresh').disabled = false;
+    const tabBtn = document.getElementById('btnTTRefresh');
+    const modBtn = document.getElementById('modTTRefresh');
+    if (tabBtn) tabBtn.disabled = false;
+    if (modBtn) modBtn.disabled = false;
     log('err', '$TTLIST: ' + raw);
     return true;
   }
@@ -2941,6 +4906,214 @@ function toggleTouchKeyboard(evt) {
   document.getElementById('btnKeyboard').classList.toggle('active', isVisible);
   if (isVisible) updateKbdDisplay();
 }
+
+// ═══════════════════════════════════════════════
+// OPTIONS — CONNECTION MODE
+// ═══════════════════════════════════════════════
+function optSetConnMode(mode) {
+  if (connected) { log('err', 'Disconnect before changing connection type'); return; }
+  connMode = mode;
+  document.body.classList.toggle('conn-serial',    mode === 'serial');
+  document.body.classList.toggle('conn-websocket', mode === 'websocket');
+  document.getElementById('connBtnWs').classList.toggle('active',     mode === 'websocket');
+  document.getElementById('connBtnSerial').classList.toggle('active', mode === 'serial');
+  document.getElementById('optWsSection').style.display     = mode === 'websocket' ? '' : 'none';
+  document.getElementById('optSerialSection').style.display = mode === 'serial'    ? '' : 'none';
+  // Show unsupported banner if serial chosen but API absent
+  document.body.classList.toggle('serial-unsupported', mode === 'serial' && !navigator.serial);
+  optSaveConnSettings();
+}
+
+function optSaveConnSettings() {
+  try {
+    localStorage.setItem('fs-opt-conn', JSON.stringify({
+      mode:     connMode,
+      baud:     document.getElementById('optBaudRate').value,
+      dataBits: document.getElementById('optDataBits').value,
+      stopBits: document.getElementById('optStopBits').value,
+      parity:   document.getElementById('optParity').value,
+    }));
+  } catch(_) {}
+}
+
+function optLoadConnSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem('fs-opt-conn') || '{}');
+    if (s.baud)     document.getElementById('optBaudRate').value = s.baud;
+    if (s.dataBits) document.getElementById('optDataBits').value = s.dataBits;
+    if (s.stopBits) document.getElementById('optStopBits').value = s.stopBits;
+    if (s.parity)   document.getElementById('optParity').value   = s.parity;
+    optSetConnMode(s.mode || 'websocket');
+  } catch(_) {
+    optSetConnMode('websocket');
+  }
+}
+
+// ═══════════════════════════════════════════════
+// OPTIONS — COLOUR THEME
+// ═══════════════════════════════════════════════
+const OPT_COLOR_DEFAULTS = {
+  text:    '#f1f5f9',
+  text2:   '#94a3b8',
+  bg:      '#0f0e0c',
+  surface: '#1a1814',
+  accent:  '#ff8c42',
+};
+
+const OPT_COLOR_CSS_VARS = {
+  text:    '--text',
+  text2:   '--text2',
+  bg:      '--bg',
+  surface: '--surface',
+  accent:  '--accent',
+};
+
+function optApplyColor(key, hex) {
+  document.documentElement.style.setProperty(OPT_COLOR_CSS_VARS[key], hex);
+  const swatch = document.getElementById('optSwatch' + key.charAt(0).toUpperCase() + key.slice(1));
+  if (swatch) swatch.style.background = hex;
+  const hexInput = document.getElementById('optHex' + key.charAt(0).toUpperCase() + key.slice(1));
+  if (hexInput && hexInput !== document.activeElement) hexInput.value = hex;
+  optSaveColors();
+}
+
+function optHexChange(key, val) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(val)) return;
+  const picker = document.getElementById('optColor' + key.charAt(0).toUpperCase() + key.slice(1));
+  if (picker) picker.value = val;
+  optApplyColor(key, val);
+}
+
+function optResetColor(key) {
+  const def = OPT_COLOR_DEFAULTS[key];
+  const capKey = key.charAt(0).toUpperCase() + key.slice(1);
+  const picker = document.getElementById('optColor' + capKey);
+  const hexInp = document.getElementById('optHex'   + capKey);
+  if (picker) picker.value = def;
+  if (hexInp) hexInp.value = def;
+  optApplyColor(key, def);
+}
+
+function optResetAllColors() {
+  Object.keys(OPT_COLOR_DEFAULTS).forEach(k => optResetColor(k));
+}
+
+function optSaveColors() {
+  try {
+    const saved = {};
+    Object.keys(OPT_COLOR_DEFAULTS).forEach(k => {
+      saved[k] = getComputedStyle(document.documentElement).getPropertyValue(OPT_COLOR_CSS_VARS[k]).trim();
+    });
+    localStorage.setItem('fs-opt-colors', JSON.stringify(saved));
+  } catch(_) {}
+}
+
+function optLoadColors() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('fs-opt-colors') || '{}');
+    Object.keys(OPT_COLOR_DEFAULTS).forEach(k => {
+      const hex = saved[k] || OPT_COLOR_DEFAULTS[k];
+      const capKey = k.charAt(0).toUpperCase() + k.slice(1);
+      const picker = document.getElementById('optColor' + capKey);
+      const hexInp = document.getElementById('optHex'   + capKey);
+      const swatch = document.getElementById('optSwatch' + capKey);
+      if (picker) picker.value = hex;
+      if (hexInp) hexInp.value = hex;
+      if (swatch) swatch.style.background = hex;
+      document.documentElement.style.setProperty(OPT_COLOR_CSS_VARS[k], hex);
+    });
+  } catch(_) {}
+}
+
+// ═══════════════════════════════════════════════
+// OPTIONS — TAB LOCK
+// ═══════════════════════════════════════════════
+// Tabs that can be locked (options itself cannot be locked — it's the control panel)
+const OPT_LOCKABLE_TABS = [
+  { id: 'settings',  label: 'SETTINGS: GRBL' },
+  { id: 'tooltable', label: 'TOOL TABLE' },
+];
+
+let _lockedTabs = new Set();
+
+function optBuildTabLockList() {
+  const container = document.getElementById('optTabLockList');
+  if (!container) return;
+  container.innerHTML = '';
+  OPT_LOCKABLE_TABS.forEach(t => {
+    const row = document.createElement('div');
+    row.className = 'opt-tab-lock-item';
+    row.id = 'optlockrow-' + t.id;
+
+    const name = document.createElement('span');
+    name.className = 'opt-tab-lock-name';
+    name.textContent = t.label;
+
+    const status = document.createElement('span');
+    status.className = 'opt-tab-lock-status';
+    status.id = 'optlockstatus-' + t.id;
+    status.textContent = _lockedTabs.has(t.id) ? '🔒 LOCKED' : '🔓 UNLOCKED';
+
+    const btn = document.createElement('button');
+    btn.className = 'opt-tab-lock-btn' + (_lockedTabs.has(t.id) ? ' locked' : '');
+    btn.id = 'optlockbtn-' + t.id;
+    btn.textContent = _lockedTabs.has(t.id) ? 'Unlock' : 'Lock';
+    btn.onclick = () => optToggleTabLock(t.id);
+
+    row.appendChild(name);
+    row.appendChild(status);
+    row.appendChild(btn);
+    container.appendChild(row);
+  });
+}
+
+function optToggleTabLock(tabId) {
+  if (_lockedTabs.has(tabId)) {
+    _lockedTabs.delete(tabId);
+  } else {
+    // If locking the currently active tab, switch away first
+    const activeTab = document.querySelector('.tab-btn.active');
+    if (activeTab && activeTab.id === 'tab-' + tabId) {
+      switchTab('options');
+    }
+    _lockedTabs.add(tabId);
+  }
+  optApplyTabLocks();
+  optSaveTabLocks();
+  optBuildTabLockList();
+}
+
+function optApplyTabLocks() {
+  OPT_LOCKABLE_TABS.forEach(t => {
+    const btn = document.getElementById('tab-' + t.id);
+    if (!btn) return;
+    if (_lockedTabs.has(t.id)) {
+      btn.classList.add('tab-locked');
+    } else {
+      btn.classList.remove('tab-locked');
+    }
+  });
+}
+
+function optSaveTabLocks() {
+  try { localStorage.setItem('fs-opt-tablocks', JSON.stringify([..._lockedTabs])); } catch(_) {}
+}
+
+function optLoadTabLocks() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('fs-opt-tablocks') || '[]');
+    _lockedTabs = new Set(saved);
+    optApplyTabLocks();
+  } catch(_) {}
+}
+
+// Initialise options on page load
+window.addEventListener('load', () => {
+  optLoadConnSettings();
+  optLoadColors();
+  optLoadTabLocks();
+  optBuildTabLockList();
+});
 </script>
 </body>
 </html>
