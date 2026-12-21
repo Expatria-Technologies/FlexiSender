@@ -1154,44 +1154,97 @@ animate();
 // ═══════════════════════════════════════════════
 function parseGcodeToToolpath(lines) {
   const segments = [];
+  // Machine coordinates (G-code axes); converted to Three.js space when segments are emitted.
   let x=0,y=0,z=0;
-  let modal = { motion: 0 }; // G0=rapid, G1=cut
+  let motion = 0;        // 0=G0 rapid, 1=G1, 2/3 arcs, 80-89 canned cycles
+  let absolute = true;   // G90 / G91
+  let retractToR = false;// G99 = retract to R plane, G98 (default) = retract to initial Z
+  let cycleInitZ = null; // Z level when the current canned cycle started
+  let cycleZ = null, cycleR = null; // modal Z depth and R plane for canned cycles
   let cutCount=0, rapidCount=0;
+
+  // Machine Z → Three.js Y (up), machine Y → Three.js -Z (away from viewer)
+  const toVec = (mx, my, mz) => new THREE.Vector3(mx, mz, -my);
+  const move = (nx, ny, nz, isRapid) => {
+    const from = toVec(x, y, z), to = toVec(nx, ny, nz);
+    x=nx; y=ny; z=nz;
+    if (from.distanceTo(to) < 0.0001) return;
+    segments.push({ from, to, isRapid });
+    if (isRapid) rapidCount++; else cutCount++;
+  };
 
   for (const raw of lines) {
     let line = raw.replace(/;.*/,'').replace(/\(.*?\)/g,'').trim().toUpperCase();
     if (!line) continue;
 
-    // Parse word-value pairs
+    // Parse word-value pairs (a line may carry several G words, e.g. "G90 G99 G81")
     const words = {};
-    const re = /([A-Z])([+-]?[\d.]+)/g;
+    const gCodes = [];
+    const re = /([A-Z])\s*([+-]?(?:\d+\.?\d*|\.\d+))/g;
     let m;
-    while ((m = re.exec(line)) !== null) words[m[1]] = parseFloat(m[2]);
-
-    // Update modal
-    if ('G' in words) {
-      const g = words['G'];
-      if (g === 0 || g === 1 || g === 2 || g === 3) modal.motion = g;
+    while ((m = re.exec(line)) !== null) {
+      const v = parseFloat(m[2]);
+      if (m[1] === 'G') gCodes.push(v); else words[m[1]] = v;
     }
 
-    const hasMove = 'X' in words || 'Y' in words || 'Z' in words;
-    if (!hasMove) continue;
+    let machineCoords = false;
+    for (const g of gCodes) {
+      if (g === 0 || g === 1 || g === 2 || g === 3) { motion = g; cycleInitZ = null; }
+      else if (g === 80) { motion = 80; cycleInitZ = null; }
+      else if (g >= 81 && g <= 89 && Number.isInteger(g)) {
+        if (motion !== g || cycleInitZ === null) cycleInitZ = z;
+        motion = g;
+      }
+      else if (g === 90) absolute = true;
+      else if (g === 91) absolute = false;
+      else if (g === 98) retractToR = false;
+      else if (g === 99) retractToR = true;
+      else if (g === 53) machineCoords = true;
+    }
 
-    const nx = 'X' in words ? words['X'] : x;
-    const ny = 'Z' in words ? words['Z'] : y;  // map machine Z → Three.js Y (up)
-    const nz = 'Y' in words ? -words['Y'] : z; // map machine Y → Three.js -Z (away from viewer)
+    const hasXYZ = 'X' in words || 'Y' in words || 'Z' in words;
 
-    const from = new THREE.Vector3(x, y, z);
-    const to   = new THREE.Vector3(nx, ny, nz);
+    // ── Canned drilling cycles (G81–G89) ──
+    if (motion >= 81 && motion <= 89) {
+      if ('R' in words) cycleR = words['R'];
+      if ('Z' in words) cycleZ = words['Z'];
+      if (!hasXYZ) continue;
+      if (cycleInitZ === null) cycleInitZ = z;
 
-    // Skip zero-length
-    if (from.distanceTo(to) < 0.0001) { x=nx; y=ny; z=nz; continue; }
+      // Resolve R plane and hole bottom in absolute machine Z
+      let rZ, bottomZ;
+      if (absolute) {
+        rZ = cycleR != null ? cycleR : z;
+        bottomZ = cycleZ != null ? cycleZ : rZ;
+      } else {
+        rZ = cycleInitZ + (cycleR != null ? cycleR : 0);
+        bottomZ = rZ + (cycleZ != null ? cycleZ : 0);
+      }
+      const clearZ = retractToR ? rZ : Math.max(cycleInitZ, rZ);
+      const feedRetract = (motion === 85 || motion === 89); // boring cycles retract at feed
+      const repeats = (!absolute && 'L' in words) ? Math.max(1, Math.round(words['L'])) : 1;
 
-    const isRapid = (modal.motion === 0);
-    segments.push({ from: from.clone(), to: to.clone(), isRapid });
-    if (isRapid) rapidCount++; else cutCount++;
+      for (let i = 0; i < repeats; i++) {
+        const hx = 'X' in words ? (absolute ? words['X'] : x + words['X']) : x;
+        const hy = 'Y' in words ? (absolute ? words['Y'] : y + words['Y']) : y;
+        if (z < rZ) move(x, y, rZ, true);   // climb to R plane before moving sideways
+        move(hx, hy, z, true);              // rapid to hole position
+        move(hx, hy, rZ, true);             // rapid down to R plane
+        move(hx, hy, bottomZ, false);       // feed to hole bottom (pecks drawn as one plunge)
+        move(hx, hy, clearZ, !feedRetract); // retract to R plane (G99) or initial Z (G98)
+      }
+      continue;
+    }
 
-    x=nx; y=ny; z=nz;
+    if (!hasXYZ) continue;
+    // G53 moves are in machine coordinates; we can't place them in work space, so skip them
+    if (machineCoords) continue;
+
+    let nx = x, ny = y, nz = z;
+    if ('X' in words) nx = absolute ? words['X'] : x + words['X'];
+    if ('Y' in words) ny = absolute ? words['Y'] : y + words['Y'];
+    if ('Z' in words) nz = absolute ? words['Z'] : z + words['Z'];
+    move(nx, ny, nz, motion === 0);
   }
   return { segments, cutCount, rapidCount };
 }
