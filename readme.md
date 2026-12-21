@@ -11,7 +11,7 @@ A browser-based GrblHAL sender with a live 3D toolpath visualizer, built as a si
 ## Features
 
 ### Connection
-- Connects to GrblHAL controllers over WebSocket (`ws://host:port`)
+- Connects to GrblHAL controllers over WebSocket (`ws://host:port`) or USB serial (Web Serial, in Chrome and Edge only), with baud rate, data bits, stop bits and parity set on the **OPTIONS** tab
 - Auto-detects controller capabilities via `$I+` on connect - axis count, RX buffer size, available features
 - Parses `[OPT:]` to configure the streaming engine for your specific firmware build
 
@@ -23,9 +23,30 @@ FlexiSender uses **IOSender-compatible character-counting (aggressive) buffering
 - Real-time commands (`?`, `!`, `~`, `\x18`) bypass the buffer and are never counted
 - Stream halts on error with the offending line clearly identified in the console
 
+### Run Page Modules
+The RUN page is built from floating module tiles laid over the 3D viewport. Turn each module on or off on the **MODULES** tab and pick its size (normal, large, XL, XXL). On the RUN page, drag a tile by its title bar to move it. Click the padlock in the top right to lock every tile in place. The layout is saved in the browser.
+
+| Module | What it shows |
+|---|---|
+| Machine Position | Work (WCS) position for each axis, with machine position underneath, a G54–G59 selector, zero buttons, machine state and feed/spindle readouts |
+| Jogging | XY pad and Z buttons, separate XY and Z step sizes, jog feed rate, and an optional hold-to-jog mode |
+| Overrides | Feed, rapid and spindle override sliders |
+| Spindle / Coolant | CW / CCW / OFF, RPM entry, flood and mist |
+| Macros | Buttons for common commands and routines |
+| Console | TX/RX log, manual G-code entry with history (↑/↓), adjustable line count and a touch keyboard |
+| Tool Table | Tool offsets, pockets and the active tool |
+| Program Limits | Min, max and span of X, Y and Z in the loaded program, plus **FRAME**, which traces the XY extents at a safe Z |
+
+The position display always shows work coordinates in the active WCS. FlexiSender tracks the controller's `WCO:` offset, so it shows the correct values whether `$10` reports machine or work position.
+
+### SD Card
+- **Upload & Open** loads a file into the sender and uploads it to the controller's SD card over HTTP
+- The SD panel lists the files on the card and runs one with `$F=` (untested on hardware)
+
 ### 3D Toolpath Visualizer
 - **Cyan** = cutting moves (G1), **red** = rapids (G0), **green** = executed path
-- Animated tool marker tracks live machine position from status reports
+- Canned drilling cycles (G81–G89) are drawn as real moves: rapid to the R plane, feed to Z depth, then retract to R (G99) or the initial Z (G98). Peck cycles are drawn as a single plunge, and boring cycles (G85/G89) retract at feed.
+- Animated tool marker tracks the live work position from status reports
 - Orbit (left-drag), pan (right-drag), zoom (scroll)
 - ISO / TOP / FRONT / SIDE preset views, plus **FIT** to auto-frame the loaded file
 - Toolpath parsed directly in the browser - no server-side processing
@@ -49,13 +70,15 @@ Settings are rendered with **correct widgets per datatype**:
 
 Descriptions support `\n` newlines as GrblHAL encodes them - multi-line descriptions render properly. Dirty settings are highlighted in yellow. Write individually or batch-write all changes at once.
 
-### Other Controls
-- Jog panel with XY arrow pad, Z up/down, five step sizes, and adjustable feed rate
-- Zero X / Y / Z / All buttons
-- Feed, rapid, and spindle override sliders
-- Spindle CW / CCW and coolant on/off
-- Macro buttons for common commands
-- Timestamped console with TX/RX log and command history (↑/↓)
+### Tool Table and Camera Tabs
+- **TOOL TABLE**: the controller's tool library with offsets, pockets and the active tool
+- **CAMERA**: a live camera view with a configurable crosshair, camera-to-spindle offset measurement, moves between the camera and spindle positions, and zeroing the WCS under the camera
+
+### Options
+- Connection type and settings (WebSocket or serial)
+- 3D viewport extents and grid
+- Colour theme editor, with reset per colour or for all
+- Tab access control, to hide tabs from operators
 
 ---
 
@@ -66,14 +89,14 @@ Descriptions support `\n` newlines as GrblHAL encodes them - multi-line descript
    ```bash
    python3 -m http.server 8080
    ```
-3. Open `http://localhost:8080/grblhal-sender-3d.html`
-4. Enter your controller's WebSocket address and click **CONNECT**
+3. Open `http://localhost:8080/flexisender.html`
+4. Enter your controller's WebSocket address and click **CONNECT**, or choose serial on the **OPTIONS** tab
 
 To bundle Three.js for fully offline use:
 ```bash
 python3 -c "
 import urllib.request
-html = open('grblhal-sender-3d.html').read()
+html = open('flexisender.html').read()
 three = urllib.request.urlopen('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js').read().decode()
 html = html.replace('<script src=\"https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js\"></script>', f'<script>{three}</script>')
 open('flexisender-offline.html', 'w').write(html)
@@ -84,8 +107,8 @@ open('flexisender-offline.html', 'w').write(html)
 
 ## Requirements
 
-- A GrblHAL controller with WebSocket support
-- Any modern browser (Chrome, Firefox, Edge, Safari)
+- A GrblHAL controller with WebSocket or USB serial support
+- Any modern browser (Chrome, Firefox, Edge, Safari). Serial needs Chrome or Edge.
 - GrblHAL firmware build date ≥ 20210819 for full settings enumeration support
 
 ---
