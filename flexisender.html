@@ -1584,7 +1584,7 @@
   <div class="modules-page">
     <div class="modules-page-header">
       <div class="modules-page-title">Modules</div>
-      <div class="modules-page-hint">Toggle modules on or off, then pick a size. Enabled modules appear as floating panels on the RUN page — drag their title bar to reposition them.</div>
+      <div class="modules-page-hint">Toggle modules on or off, then pick a size. Enabled modules appear as floating panels on the RUN page — drag their title bar to reposition them. A panel dragged close to an edge snaps to it and stays there when the window is resized.</div>
     </div>
     <div class="modules-config-grid">
 
@@ -3798,6 +3798,33 @@ function modLoadState() {
   catch(_) { return {}; }
 }
 
+// Where each tile belongs: { x, y, snapX: 'left'|'right'|'', snapY: 'top'|'bottom'|'' }.
+// A snapped side follows its edge of the RUN area. x/y are the user's own
+// position and are never overwritten by a resize, so a tile that had to move to
+// stay on screen goes back when there is room again.
+const modPos = {};
+const MOD_SNAP_DIST = 20; // px from an edge at which a dragged tile snaps to it
+
+function modArea() { return document.querySelector('#tabpanel-run .main'); }
+
+function modPlace(id) {
+  const card = document.getElementById('mod-' + id);
+  const area = modArea();
+  const pos  = modPos[id];
+  // Nothing has a size while the tile or the RUN tab is hidden; the observer
+  // calls back once it is shown.
+  if (!pos || !card.offsetWidth || !area.clientWidth) return;
+  const maxX = Math.max(0, area.clientWidth  - card.offsetWidth);
+  const maxY = Math.max(0, area.clientHeight - card.offsetHeight);
+  const x = pos.snapX === 'left' ? 0 : pos.snapX === 'right'  ? maxX : pos.x;
+  const y = pos.snapY === 'top'  ? 0 : pos.snapY === 'bottom' ? maxY : pos.y;
+  card.style.left = Math.min(maxX, Math.max(0, x)) + 'px';
+  card.style.top  = Math.min(maxY, Math.max(0, y)) + 'px';
+}
+
+// Runs when the window, a tile's size preset or a tile's content changes size.
+const modResizeObserver = new ResizeObserver(() => MODULE_DEFS.forEach(m => modPlace(m.id)));
+
 function modSaveState() {
   const state = { _consoleLines: consoleMaxLines };
   MODULE_DEFS.forEach(m => {
@@ -3805,8 +3832,7 @@ function modSaveState() {
     if (!card) return;
     state[m.id] = {
       enabled: !card.classList.contains('mod-hidden'),
-      x:    parseInt(card.style.left) || 0,
-      y:    parseInt(card.style.top)  || 0,
+      ...modPos[m.id],
       size: card.dataset.modSize || 'normal',
     };
   });
@@ -3860,9 +3886,6 @@ function setConsoleLines(n, evt) {
 function modInitPositions() {
   const saved = modLoadState();
 
-  // Restore console lines setting
-  if (saved._consoleLines) setConsoleLines(saved._consoleLines);
-
   MODULE_DEFS.forEach(m => {
     const card    = document.getElementById('mod-' + m.id);
     const cfgCard = document.getElementById('modcfg-' + m.id);
@@ -3873,6 +3896,7 @@ function modInitPositions() {
     const y       = s.y       !== undefined ? s.y       : def.y;
     const enabled = s.enabled !== undefined ? s.enabled : def.enabled;
     const size    = s.size    || def.size;
+    modPos[m.id] = { x, y, snapX: s.snapX || '', snapY: s.snapY || '' };
     card.style.left  = x + 'px';
     card.style.top   = y + 'px';
     card.style.width = (MOD_SIZES[size] || MOD_SIZES.normal) + 'px';
@@ -3884,7 +3908,12 @@ function modInitPositions() {
         btn.classList.toggle('active', btn.textContent.toLowerCase() === size);
       });
     }
+    modResizeObserver.observe(card);
   });
+  modResizeObserver.observe(modArea());
+
+  // Restore console lines last: it saves the layout, which must be loaded by then
+  if (saved._consoleLines) setConsoleLines(saved._consoleLines);
 }
 
 // ── Mouse drag ────────────────────────────────────────────────────────────────
@@ -3897,6 +3926,22 @@ function toggleModLock() {
   document.getElementById('modLockIcon').textContent  = modLocked ? '🔒' : '🔓';
   document.getElementById('modLockLabel').textContent = modLocked ? 'LOCKED' : 'UNLOCKED';
   try { localStorage.setItem('fs-mod-locked', modLocked ? '1' : '0'); } catch(_) {}
+}
+
+function modDragMove(clientX, clientY) {
+  const { card, startX, startY, origLeft, origTop } = _modDrag;
+  const area = modArea();
+  const maxX = Math.max(0, area.clientWidth  - card.offsetWidth);
+  const maxY = Math.max(0, area.clientHeight - card.offsetHeight);
+  const x = Math.min(maxX, Math.max(0, origLeft + clientX - startX));
+  const y = Math.min(maxY, Math.max(0, origTop  + clientY - startY));
+  const id = card.id.slice('mod-'.length);
+  modPos[id] = {
+    x, y,
+    snapX: x <= MOD_SNAP_DIST ? 'left' : x >= maxX - MOD_SNAP_DIST ? 'right'  : '',
+    snapY: y <= MOD_SNAP_DIST ? 'top'  : y >= maxY - MOD_SNAP_DIST ? 'bottom' : '',
+  };
+  modPlace(id);
 }
 
 function modDragStart(e, modId) {
@@ -3916,10 +3961,7 @@ function modDragStart(e, modId) {
 
 document.addEventListener('mousemove', e => {
   if (!_modDrag) return;
-  const dx = e.clientX - _modDrag.startX;
-  const dy = e.clientY - _modDrag.startY;
-  _modDrag.card.style.left = Math.max(0, _modDrag.origLeft + dx) + 'px';
-  _modDrag.card.style.top  = Math.max(0, _modDrag.origTop  + dy) + 'px';
+  modDragMove(e.clientX, e.clientY);
 });
 
 document.addEventListener('mouseup', () => {
@@ -3947,11 +3989,7 @@ function modTouchStart(e, modId) {
 
 document.addEventListener('touchmove', e => {
   if (!_modDrag) return;
-  const t  = e.touches[0];
-  const dx = t.clientX - _modDrag.startX;
-  const dy = t.clientY - _modDrag.startY;
-  _modDrag.card.style.left = Math.max(0, _modDrag.origLeft + dx) + 'px';
-  _modDrag.card.style.top  = Math.max(0, _modDrag.origTop  + dy) + 'px';
+  modDragMove(e.touches[0].clientX, e.touches[0].clientY);
 }, { passive: true });
 
 document.addEventListener('touchend', () => {

@@ -24,7 +24,7 @@ FlexiSender uses **IOSender-compatible character-counting (aggressive) buffering
 - Stream halts on error with the offending line clearly identified in the console
 
 ### Run Page Modules
-The RUN page is built from floating module tiles laid over the 3D viewport. Turn each module on or off on the **MODULES** tab and pick its size (normal, large, XL, XXL). On the RUN page, drag a tile by its title bar to move it. Click the padlock in the top right to lock every tile in place. The layout is saved in the browser.
+The RUN page is built from floating module tiles laid over the 3D viewport. Turn each module on or off on the **MODULES** tab and pick its size (normal, large, XL, XXL). On the RUN page, drag a tile by its title bar to move it. A tile dragged close to an edge or corner snaps to it and stays there when the window is resized. Click the padlock in the top right to lock every tile in place. The layout is saved in the browser.
 
 | Module | What it shows |
 |---|---|
