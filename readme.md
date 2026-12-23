@@ -94,7 +94,7 @@ Up to eight simple macros, such as a spindle warm-up, kept as files on the contr
 
 - The first line sets the name on the button: `(TITLE: Spindle warm-up)`
 - FlexiSender reads the macros from the card once the machine is idle after connecting. Use **REFRESH** after changing the card another way
-- **HOLD**, **RUN** (resume) and **STOP** work while a macro runs. Other commands are refused until it ends, and the macro buttons are off while anything else runs
+- **HOLD**, **RUN** (resume) and **STOP** work while a macro runs. They also work for files run from the SD panel, and while the last buffered moves of a job finish. Other commands are refused until the macro ends, and the macro buttons are off while anything else runs
 - If a line fails, the macro stops there and the module shows the line number. The spindle and coolant stay as they were
 - A macro needs no end line. `M30` works, but also stops the spindle and coolant and switches to G54. `M2` is refused, because it can make the controller wait to run the file again
 - Uploads need the same firmware support as the probing scripts
