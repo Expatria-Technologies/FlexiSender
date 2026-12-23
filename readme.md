@@ -23,6 +23,12 @@ FlexiSender uses **IOSender-compatible character-counting (aggressive) buffering
 - Real-time commands (`?`, `!`, `~`, `\x18`) bypass the buffer and are never counted
 - Stream halts on error with the offending line clearly identified in the console
 
+### Screen Stays On During Jobs
+The screen is kept on while the machine runs, is on hold, or waits for a tool change or a door. This covers streamed jobs, SD card runs, macros, probing and homing. Once the machine is done, the screen can sleep again.
+
+- Browsers only allow this for pages opened over `https://` or from `localhost`. If it isn't available, FlexiSender says so when a job starts. Turn off sleep in the device settings in that case
+- It works only while FlexiSender is the page on screen. Keep it there during a streamed job
+
 ### Run Page Modules
 The RUN page is built from floating module tiles laid over the 3D viewport. Turn each module on or off on the **MODULES** tab and pick its size (normal, large, XL, XXL). On the RUN page, drag a tile by its title bar to move it. Drag an edge or corner to resize it. The size presets set the text size, and picking one undoes a dragged size. Tiles stay inside the 3D viewer. A tile dragged close to an edge of the viewer or to another tile snaps to it and stays there when the window is resized. Tiles never cover each other: when the viewer is too small for all of them, the ones moved longest ago fold down to their title bar, and a click on the title bar opens a folded tile. Click the padlock next to the file name to lock every tile in place. The layout is saved in the browser.
 
@@ -75,6 +81,21 @@ Descriptions support `\n` newlines as GrblHAL encodes them - multi-line descript
 ### Tool Table and Camera Tabs
 - **TOOL TABLE**: the controller's tool library with offsets, pockets and the active tool
 - **CAMERA**: a live camera view with a configurable crosshair, camera-to-spindle offset measurement, moves between the camera and spindle positions, and zeroing the WCS under the camera
+
+### Tool Changes
+FlexiSender follows grblHAL's own tool change. It stops sending at `M6`, opens a panel that stays visible on every tab, and carries on when the controller reports that the change is over. The settings are read from the controller:
+
+- **`$341` = 0, Normal**: fit the tool, zero Z if its length is different, continue. grblHAL does not stop the spindle in this mode, so the panel warns if it is on
+- **`$341` = 1, Manual touch off** and **2, Manual touch off @ G59.3**: jog, then **TOUCH OFF** (`$TPW`) or **ZERO Z**. **CONTINUE** unlocks after either one. Without a tool length reference the panel offers **USE AS REFERENCE** (`$TLR`) instead of touch-off
+- **`$341` = 3, Automatic touch off @ G59.3**: fit the tool and continue. grblHAL measures it
+- **`$341` = 4, Ignore M6**: no tool change. You get a warning before the job starts
+- The option to change the tool at G30 (`$346`) is supported in modes 1 and 2
+- **FlexiHAL ATC** ([flexihal_atc](https://github.com/Expatria-Technologies/flexihal_atc)): the macros run the change and the panel shows their messages. The position keeps updating. Jogging and commands are blocked until the change is over, because grblHAL would carry them out afterwards. Tools loaded by hand get a **CONTINUE** button
+- Programs started from the SD card get the same panels
+- **SD card with an ATC:** in the grblHAL build tested (20261215), stopping an SD card program or macro while its tool change macro runs leaves the controller deaf to commands until it is switched off and on. FlexiSender tells you when that has happened. Programs sent from FlexiSender don't have this problem
+- Before a job that uses `M6` starts, FlexiSender warns if the machine is not homed or has no tool length reference
+- With the `$341` modes, `M6` has to be in the program itself. grblHAL can't pause for it inside a macro
+- **Tested on the grblHAL simulator only.** The ATC part was tested with simplified macros, not with the plugin itself. Try your first tool changes in the air
 
 ### Probing Tab
 Touch probe routines laid out like [Probe Basic](https://github.com/kcjengr/probe_basic): outside and inside corners, single edges, bosses and pockets, ridges and valleys, edge angle (alone or combined with a corner) and probe calibration. Pick a routine, start with the tip where the green dot is, and choose whether to set the work zero or only measure.
