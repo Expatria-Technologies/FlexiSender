@@ -5094,14 +5094,18 @@ o<probe_angle> sub
   o<probe_touch> call [#<axis>] [#<dir>] [#3018 + #3023]
   #<first> = #<_value>
 
-  (Back to the start line, then along the edge at depth)
-  o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3017]
+  (Back away by the max XY distance, then along the edge at depth. The room)
+  (is needed when the stock is turned so that the edge comes closer)
   o130 if [#<axis> EQ 0]
+    #<x> = [#<first> - #<dir> * #3018]
+    o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3017]
     o<probe_goto> call [#<x>] [#<y> + #3024] [#<zdeep>] [#3017]
   o130 else
+    #<y> = [#<first> - #<dir> * #3018]
+    o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3017]
     o<probe_goto> call [#<x> + #3024] [#<y>] [#<zdeep>] [#3017]
   o130 endif
-  o<probe_touch> call [#<axis>] [#<dir>] [#3018 + #3023]
+  o<probe_touch> call [#<axis>] [#<dir>] [2 * #3018]
   #<delta> = [#<_value> - #<first>]
   G4 P0
   o<probe_goto> call [#5420] [#5421] [#<zclear>] [#3017]
@@ -5309,6 +5313,135 @@ o<probe_centre> sub
   o300 endif
 
 o<probe_centre> endsub
+</script>
+<script type="text/plain" class="probe-macro" data-name="probe_corner_angle">
+(Probe the top and an outside corner of turned stock, and find its angle)
+(#1 = -1 for a left corner, 1 for a right corner)
+(#2 = -1 for a front corner, 1 for a back corner)
+(One face is touched once. The other is touched twice, the edge width apart,)
+(to find the angle: the front or back face at the front left and back right)
+(corners, and the left or right face at the other two)
+(Start over the stock, within the step off width of both edges)
+(The angle is counter-clockwise, and 0 when the stock is square to the machine)
+o<probe_corner_angle> sub
+  M73
+  G21 G90 G94
+  #<sx> = #1
+  #<sy> = #2
+
+  o100 if [#3024 LE 0]
+    (ABORT,Edge width must be greater than 0)
+  o100 endif
+
+  (Rotation from an earlier run is cleared before measuring)
+  o110 if [#3030 EQ 0 AND #3031 EQ 1]
+    G10 L2 P[#5220] R0
+  o110 endif
+  o<probe_begin> call
+
+  G4 P0
+  #<x> = #5420
+  #<y> = #5421
+  #<step> = [#3023 + #3040 / 2]
+
+  o<probe_touch> call [2] [-1] [#3020]
+  #<z> = #<_value>
+  (PRINT,PROBE:Z=#<z>)
+  #<zclear> = [#<z> + #3021]
+  #<zdeep> = [#<z> - #3040 - #3022]
+
+  (a = axis across the face that gives the angle, b = axis along it)
+  o120 if [#<sx> EQ #<sy>]
+    #<a> = 1
+    #<sa> = #<sy>
+    #<sb> = #<sx>
+  o120 else
+    #<a> = 0
+    #<sa> = #<sx>
+    #<sb> = #<sy>
+  o120 endif
+
+  (One touch on the other face. a_one and b_one are the tip centre)
+  o130 if [#<a> EQ 1]
+    o<probe_goto> call [#<x> + #<sx> * #<step>] [#<y>] [#<zclear>] [#3017]
+    o<probe_goto> call [#<x> + #<sx> * #<step>] [#<y>] [#<zdeep>] [#3016]
+    #<a_one> = #<y>
+    #<b_start> = #<x>
+  o130 else
+    o<probe_goto> call [#<x>] [#<y> + #<sy> * #<step>] [#<zclear>] [#3017]
+    o<probe_goto> call [#<x>] [#<y> + #<sy> * #<step>] [#<zdeep>] [#3016]
+    #<a_one> = #<x>
+    #<b_start> = #<y>
+  o130 endif
+  o<probe_touch> call [1 - #<a>] [0 - #<sb>] [#3018 + #3023]
+  #<b_one> = #<_value>
+  G4 P0
+  o<probe_goto> call [#5420] [#5421] [#<zclear>] [#3017]
+
+  (Two touches on the face that gives the angle, the second away from the corner)
+  o140 if [#<a> EQ 1]
+    #<y> = [#<y> + #<sy> * #<step>]
+  o140 else
+    #<x> = [#<x> + #<sx> * #<step>]
+  o140 endif
+  o<probe_goto> call [#<x>] [#<y>] [#<zclear>] [#3017]
+  o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3016]
+  o<probe_touch> call [#<a>] [0 - #<sa>] [#3018 + #3023]
+  #<first> = #<_value>
+
+  (Back away by the max XY distance, then along the face at depth. The room)
+  (is needed when the stock is turned so that the face comes closer)
+  o150 if [#<a> EQ 1]
+    #<y> = [#<first> + #<sa> * #3018]
+    o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3017]
+    o<probe_goto> call [#<x> - #<sb> * #3024] [#<y>] [#<zdeep>] [#3017]
+  o150 else
+    #<x> = [#<first> + #<sa> * #3018]
+    o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3017]
+    o<probe_goto> call [#<x>] [#<y> - #<sb> * #3024] [#<zdeep>] [#3017]
+  o150 endif
+  o<probe_touch> call [#<a>] [0 - #<sa>] [2 * #3018]
+  #<delta> = [[#<first> - #<_value>] * #<sb>]
+  G4 P0
+  o<probe_goto> call [#5420] [#5421] [#<zclear>] [#3017]
+
+  (The tip touches square to a face, not along the axis)
+  #<slope> = [#<delta> / #3024]
+  #<radius> = [#3041 / COS[ATAN[#<slope>]/[1]]]
+  #<a_face> = [#<first> - #<sa> * #<radius>]
+  #<b_face> = [#<b_one> - #<sb> * #<radius>]
+
+  (The corner is where the two faces cross. They are square to each other)
+  #<b_edge> = [#<b_face> - #<slope> * [#<a_face> - #<slope> * #<b_start> - #<a_one>]]
+  #<b_edge> = [#<b_edge> / [1 + #<slope> * #<slope>]]
+  #<a_edge> = [#<a_face> + #<slope> * [#<b_edge> - #<b_start>]]
+
+  #<angle> = [ATAN[#<slope>]/[1]]
+  o160 if [#<a> EQ 1]
+    #<x> = #<b_edge>
+    #<y> = #<a_edge>
+  o160 else
+    #<x> = #<a_edge>
+    #<y> = #<b_edge>
+    #<angle> = [0 - #<angle>]
+  o160 endif
+  (PRINT,PROBE:X=#<x>)
+  (PRINT,PROBE:Y=#<y>)
+  (PRINT,PROBE:EDGE_DELTA=#<delta>)
+  (PRINT,PROBE:EDGE_ANGLE=#<angle>)
+
+  o<probe_goto> call [#<x>] [#<y>] [#<zclear>] [#3017]
+
+  o200 if [#3030 EQ 0]
+    o210 if [#3031 EQ 1]
+      (Origin on the corner, with the axes turned to follow the stock)
+      G10 L2 P[#5220] X[#<x> + #[5201 + 20 * #5220]] Y[#<y> + #[5202 + 20 * #5220]] Z[#<z> + #[5203 + 20 * #5220]] R[#<angle>]
+    o210 else
+      G10 L2 P[#5220] X[#<x> + #[5201 + 20 * #5220]] Y[#<y> + #[5202 + 20 * #5220]] Z[#<z> + #[5203 + 20 * #5220]]
+    o210 endif
+  o200 endif
+
+o<probe_corner_angle> endsub
 </script>
 <script type="text/plain" class="probe-macro" data-name="probe_edge">
 (Probe one vertical face and set X0 or Y0 on it)
@@ -6048,6 +6181,12 @@ const PRB_DRAW = {
     return `<g transform="rotate(${turn} 50 50)"><path class="stock" d="M44 8L92 8L92 92L34 92Z"/>` +
       prbArrow(6, 28, 40, 28) + prbArrow(6, 72, 35, 72) + prbDot(50, y) + '</g>';
   },
+  cornerAngle: (sx, sy) => {
+    // Drawn for the front left corner, then turned to the corner that is probed
+    const turn = sx === sy ? (sx < 0 ? 0 : 180) : (sx < 0 ? 90 : 270);
+    return `<g transform="rotate(${turn} 50 50)"><rect class="stock" x="36" y="64" width="56" height="52" transform="rotate(-6 36 64) translate(0 -52)"/>` +
+      prbArrow(4, 42, 32, 42) + prbArrow(48, 96, 48, 65) + prbArrow(80, 96, 80, 62) + prbDot(48, 48) + '</g>';
+  },
 };
 
 const PRB_HELP = {
@@ -6060,6 +6199,7 @@ const PRB_HELP = {
   wallY:   'Start over the front wall, within the max Z distance of the top. The step off width must carry the tip clear into the valley. Sets the centre and Z.',
   centre:  'Start in the opening near the centre, already at probing depth. Sets the centre only.',
   angle:   'Start over the stock, within the step off width of the edge. The second point is the edge width away, towards Y+ or X+. Sets this axis and Z.',
+  cornerAngle: 'Start over the stock, within the step off width of both edges. Touches one face once and the other twice, the edge width apart, so it finds the true corner of turned stock. Sets X, Y and Z.',
   cal:     'Uses a feature of known size to find the calibration offset. The work zero is not changed.',
 };
 
@@ -6072,6 +6212,9 @@ function prbEdge(name, axis, dir, top) {
 }
 function prbAngle(name, axis, dir) {
   return { name, help: PRB_HELP.angle, macro: 'probe_angle', args: () => [axis, dir], svg: PRB_DRAW.angle(axis, dir), angle: true };
+}
+function prbCornerAngle(name, sx, sy) {
+  return { name, help: PRB_HELP.cornerAngle, macro: 'probe_corner_angle', args: () => [sx, sy], svg: PRB_DRAW.cornerAngle(sx, sy), angle: true };
 }
 const PRB_Z = { name: 'Z surface', help: 'Start above the surface, within the max Z distance. Sets Z.', macro: 'probe_z', args: () => [], svg: PRB_DRAW.z() };
 const prbOut = prbCorners('outside', 'probe_outside_corner'), prbIn = prbCorners('inside', 'probe_inside_corner');
@@ -6099,9 +6242,10 @@ const PRB_PAGES = [
     { name: 'Ridge Y', help: PRB_HELP.boss, macro: 'probe_boss', hints: ['yw'], args: h => [0, h.yw, 0], svg: PRB_DRAW.ridge(1) },
     { name: 'Valley Y, from wall', help: PRB_HELP.wallY, macro: 'probe_pocket', hints: ['yw'], args: h => [0, h.yw, 0, 0], svg: PRB_DRAW.valley(1, false) },
     { name: 'Valley Y, from centre', help: PRB_HELP.centre, macro: 'probe_pocket', hints: ['yw'], args: h => [0, h.yw, 0, 1], svg: PRB_DRAW.valley(1, true) } ] },
-  { id: 'angle', name: 'Edge angle', note: 'Probe two points on an outer edge to see how far the stock is turned.', items: [
-    prbAngle('Left edge', 0, 1), prbAngle('Right edge', 0, -1), null,
-    prbAngle('Front edge', 1, 1), prbAngle('Back edge', 1, -1) ] },
+  { id: 'angle', name: 'Edge angle', note: 'Find how far the stock is turned, from two points on an outer edge. The corners also find the true corner. Keep the max XY distance around the stock clear.', items: [
+    prbCornerAngle('Back left + angle', -1, 1), prbAngle('Back edge', 1, -1), prbCornerAngle('Back right + angle', 1, 1),
+    prbAngle('Left edge', 0, 1), null, prbAngle('Right edge', 0, -1),
+    prbCornerAngle('Front left + angle', -1, -1), prbAngle('Front edge', 1, 1), prbCornerAngle('Front right + angle', 1, -1) ] },
   { id: 'cal', name: 'Calibration', note: 'Measure something of known size, such as a ring gauge or a 1-2-3 block. The result goes into the calibration offset on the left.', items: [
     { name: 'Round boss', help: PRB_HELP.boss.replace(/ Sets.*/, ' ') + PRB_HELP.cal, macro: 'probe_calibrate', hints: ['caldia'], args: h => [0, h.caldia, h.caldia, 1], svg: PRB_DRAW.boss(true) },
     { name: 'Round pocket', help: PRB_HELP.wallX.replace(/ Sets.*/, ' ') + PRB_HELP.cal, macro: 'probe_calibrate', hints: ['caldia'], args: h => [1, h.caldia, h.caldia, 1], svg: PRB_DRAW.pocket(true, false) }, null,
@@ -6188,7 +6332,7 @@ function prbRenderItem() {
   prbEl('prbSelHelp').textContent = prbItem.help;
   prbEl('prbHints').innerHTML = (prbItem.hints || []).map(k => prbInput(k, PRB_HINTS[k].label)).join('') +
     (prbItem.angle ? `<label style="display:flex;gap:8px;font-size:12px;color:var(--text2)"><input type="checkbox" ${prbRotate ? 'checked' : ''} onchange="prbRotate=this.checked;prbSaveState()">` +
-      '<span>Also rotate the work coordinates to follow the edge. This sets X, Y and Z, and needs firmware built with rotation enabled.</span></label>' : '');
+      '<span>Also rotate the work coordinates to follow the stock. This sets X, Y and Z, and needs firmware built with rotation enabled.</span></label>' : '');
   prbRenderButtons();
 }
 
@@ -6284,6 +6428,7 @@ function prbErrorText(e, macro) {
   if (prbLastError) return prbLastError;
   if (e.message === 'ALARM:4') return 'ALARM:4. The probe was already triggered at the start of a move. The XY or Z clearance may be too small.';
   if (/^error:(39|60|64|84)$/.test(e.message)) return `${e.message}. ${macro}.macro could not be opened. Install the scripts on the SCRIPTS page and check that the card is mounted.`;
+  if (e.message === 'error:20' && prbItem.angle && prbRotate) return 'error:20. Rotating the work coordinates needs firmware built with ROTATION_ENABLE.';
   return e.message;
 }
 
