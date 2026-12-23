@@ -24,7 +24,7 @@ FlexiSender uses **IOSender-compatible character-counting (aggressive) buffering
 - Stream halts on error with the offending line clearly identified in the console
 
 ### Run Page Modules
-The RUN page is built from floating module tiles laid over the 3D viewport. Turn each module on or off on the **MODULES** tab and pick its size (normal, large, XL, XXL). On the RUN page, drag a tile by its title bar to move it. Click the padlock in the top right to lock every tile in place. The layout is saved in the browser.
+The RUN page is built from floating module tiles laid over the 3D viewport. Turn each module on or off on the **MODULES** tab and pick its size (normal, large, XL, XXL). On the RUN page, drag a tile by its title bar to move it. A tile dragged close to an edge or corner snaps to it and stays there when the window is resized. Click the padlock in the top right to lock every tile in place. The layout is saved in the browser.
 
 | Module | What it shows |
 |---|---|
@@ -33,9 +33,11 @@ The RUN page is built from floating module tiles laid over the 3D viewport. Turn
 | Overrides | Feed, rapid and spindle override sliders |
 | Spindle / Coolant | CW / CCW / OFF, RPM entry, flood and mist |
 | Macros | Buttons for common commands and routines |
-| Console | TX/RX log, manual G-code entry with history (↑/↓), adjustable line count and a touch keyboard |
+| Console | TX/RX log, manual G-code entry with history (↑/↓), and adjustable line count |
 | Tool Table | Tool offsets, pockets and the active tool |
 | Program Limits | Min, max and span of X, Y and Z in the loaded program, plus **FRAME**, which traces the XY extents at a safe Z |
+
+The **⌨** button at the right of the tab bar opens a touch keyboard on any tab. It types into the focused text or number field. With no field focused, it sends console commands.
 
 The position display always shows work coordinates in the active WCS. The zero buttons, on the position display and on the camera tab, also apply to the active WCS. FlexiSender tracks the controller's `WCO:` offset, so it shows the correct values whether `$10` reports machine or work position.
 
@@ -96,7 +98,7 @@ The routines are grblHAL macros (`probe_*.macro`) that run on the controller. In
 - Needs grblHAL build 20241116 or later with `NGC_EXPRESSIONS_ENABLE`, and an SD card or littlefs as the root file system
 - Uploads use YMODEM over the open WebSocket or USB connection, so nothing else has to run on the computer. The firmware needs `SDCARD_ENABLE` set to 2 (`YM` in the `[NEWOPT:]` line of `$I+`). Without it, use **SAVE A COPY** and put the scripts on the card yourself
 - Every upload is read back and compared. If an upload is interrupted, the script on the controller may be left empty and has to be uploaded again
-- Rotating the work coordinates to follow the stock needs firmware built with `ROTATION_ENABLE`
+- Edge angles are measured and shown, but the work coordinates are not rotated to follow the stock. That option is off until problems with WCS rotation in grblHAL are sorted out
 - Distances and feed rates are in mm
 - Parameters are passed in `#3013`–`#3032`, with Probe Basic's numbers where it has the same setting
 - **Try new or edited scripts in the air first, with a hand on the stop button.** The scripts have been tested on the grblHAL simulator, but not yet on a real machine
