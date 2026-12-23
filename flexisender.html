@@ -413,22 +413,22 @@
   #mod-console .console-out        { flex: 0 1 auto; min-height: 60px; } /* fixed height, so new lines don't push other tiles around */
 
   #mod-console[data-mod-size="normal"] .console-out       { height: min(460px, calc(100vh - 300px)); font-size: 11px; line-height: 1.6; }
-  #mod-console[data-mod-size="normal"] .con-input         { font-size: 12px; }
+  #mod-console[data-mod-size="normal"] .con-input         { font-size: 16px; }
   #mod-console[data-mod-size="normal"] .con-prompt        { font-size: 13px; }
   #mod-console[data-mod-size="normal"] .con-send          { font-size: var(--btn-fs); }
 
   #mod-console[data-mod-size="large"] .console-out        { height: min(520px, calc(100vh - 300px)); font-size: 13px; line-height: 1.7; }
-  #mod-console[data-mod-size="large"] .con-input          { font-size: 14px; padding: 9px 0; }
+  #mod-console[data-mod-size="large"] .con-input          { font-size: 16px; padding: 9px 0; }
   #mod-console[data-mod-size="large"] .con-prompt         { font-size: 16px; padding: 9px 12px; }
   #mod-console[data-mod-size="large"] .con-send           { font-size: 18px; padding: 0 20px; }
 
   #mod-console[data-mod-size="xl"] .console-out           { height: min(600px, calc(100vh - 300px)); font-size: 15px; line-height: 1.8; }
-  #mod-console[data-mod-size="xl"] .con-input             { font-size: 16px; padding: 11px 0; }
+  #mod-console[data-mod-size="xl"] .con-input             { font-size: 18px; padding: 11px 0; }
   #mod-console[data-mod-size="xl"] .con-prompt            { font-size: 18px; padding: 11px 14px; }
   #mod-console[data-mod-size="xl"] .con-send              { font-size: 20px; padding: 0 24px; }
 
   #mod-console[data-mod-size="xxl"] .console-out          { height: min(700px, calc(100vh - 300px)); font-size: 17px; line-height: 1.9; }
-  #mod-console[data-mod-size="xxl"] .con-input            { font-size: 18px; padding: 13px 0; }
+  #mod-console[data-mod-size="xxl"] .con-input            { font-size: 20px; padding: 13px 0; }
   #mod-console[data-mod-size="xxl"] .con-prompt           { font-size: 20px; padding: 13px 16px; }
   #mod-console[data-mod-size="xxl"] .con-send             { font-size: 22px; padding: 0 28px; }
 
@@ -546,8 +546,8 @@
   .console-out::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
   .con-line { display: flex; gap: 8px; }
   .con-ts { color: var(--text3); flex-shrink: 0; font-size: 10px; }
-  .con-tx { color: var(--text3); } .con-rx { color: var(--text); } .con-ok { color: var(--green); } .con-err { color: var(--red); } .con-info { color: var(--accent); } .con-alarm { color: var(--yellow); }
-  .console-input-row { display: flex; border-top: 1px solid var(--border); background: var(--surface); flex-shrink: 0; }
+  .con-tx { color: var(--text2); cursor: pointer; } .con-rx { color: var(--text); } .con-ok { color: var(--green); } .con-err { color: var(--red); } .con-info { color: var(--accent); } .con-alarm { color: var(--yellow); }
+  .console-input-row { display: flex; min-height: 44px; border-top: 1px solid var(--border); background: var(--surface); flex-shrink: 0; }
   .con-prompt { font-family: var(--mono); font-size: 13px; color: var(--accent); padding: 6px 10px; display: flex; align-items: center; }
   .con-input { flex: 1; background: transparent; border: none; color: var(--text); font-family: var(--mono); font-size: 12px; padding: 6px 0; outline: none; }
   .con-send { background: var(--accent2); border: none; color: #fff; font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs); letter-spacing: 1px; padding: 0 16px; cursor: pointer; text-transform: uppercase; transition: all 0.15s; }
@@ -576,22 +576,28 @@
   .kbd-main { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
   .kbd-input-row { display: flex; gap: 6px; align-items: center; }
   .kbd-input-display {
-    flex: 1; background: var(--surface3); border: 1px solid var(--accent2);
-    color: var(--text); font-family: var(--mono); font-size: 13px;
-    padding: 7px 10px; border-radius: var(--radius-sm); min-height: 34px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    flex: 1; min-width: 0; height: 44px; background: var(--surface3); border: 1px solid var(--accent2);
+    color: var(--text); font-family: var(--mono); font-size: 18px;
+    padding: 0 10px; border-radius: var(--radius-sm); display: flex; align-items: center; gap: 14px;
   }
+  .kbd-input-display span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #kbdLine  { flex: 1 0 auto; max-width: 100%; }
+  #kbdReply { flex: 0 1 auto; min-width: 0; font-size: 15px; }
   #kbdRows { display: flex; flex-direction: column; gap: 5px; }
-  .kbd-row { display: flex; gap: 3px; }
+  .kbd-row { display: flex; gap: 4px; }
+  /* Commands sent earlier: one row, those that don't fit are left out */
+  #kbdTop.recent { flex-wrap: wrap; height: 44px; overflow: hidden; }
+  #kbdTop.recent .kbd-key { display: block; flex: 0 1 auto; min-width: 56px; max-width: 300px; padding: 0 12px; font-size: 16px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kbd-hint { align-self: center; padding: 0 10px; color: var(--text2); font-size: 15px; }
 
-  /* Right side: numpad */
-  .kbd-numpad { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(5, 1fr); gap: 3px; width: 148px; flex-shrink: 0; }
+  /* Right side: number pad with the common G-code letters, enough for most commands */
+  .kbd-numpad { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr); gap: 5px 4px; width: clamp(276px, 26vw, 340px); flex-shrink: 0; }
 
   /* Keys */
   .kbd-key {
     background: var(--surface3); border: 1px solid var(--border2);
     color: var(--text); font-family: var(--mono); font-size: 18px; font-weight: 700;
-    height: 42px; padding: 0 2px; cursor: pointer; border-radius: var(--radius-sm);
+    height: 44px; padding: 0 2px; cursor: pointer; border-radius: var(--radius-sm);
     transition: background 0.06s, transform 0.06s; display: flex; align-items: center;
     justify-content: center; user-select: none; -webkit-user-select: none; flex: 1;
     touch-action: manipulation;
@@ -603,7 +609,13 @@
   .kbd-key.send-key:active { background: var(--green2); color: #fff; }
   .kbd-key.close-key { background: rgba(239,68,68,0.15); border-color: var(--red); color: var(--red); font-size: 20px; }
   .kbd-key.close-key:active { background: var(--red2); color: #fff; }
-  .kbd-key.np-wide { grid-column: span 2; }   /* numpad 0 spans 2 cols */
+  .kbd-key.np-wide { grid-column: span 2; }
+  .kbd-key.np-word { color: var(--accent); }
+  @media (max-width: 800px) {   /* no room for the letters twice */
+    .kbd-numpad { grid-template-columns: repeat(3, 1fr); width: 148px; }
+    .kbd-key.np-word { display: none; }
+    .kbd-key.np-wide { grid-column: auto; }
+  }
 
   /* RIGHT */
   .right-panel { border-left: 1px solid var(--border); border-right: none; overflow: hidden; background: var(--bg); padding: 8px; gap: 6px; display: flex; flex-direction: column; }
@@ -1357,10 +1369,10 @@
     </div>
     <div class="module-body">
       <div class="right-console-wrap" style="border:none;border-radius:0">
-        <div class="console-out" id="consoleOut"></div>
+        <div class="console-out" id="consoleOut" onclick="conLogTap(event)"></div>
         <div class="console-input-row">
           <span class="con-prompt">›</span>
-          <input class="con-input" id="conInput" aria-label="Console" placeholder="Send G-code command..." onkeydown="handleConInput(event)" />
+          <input class="con-input" id="conInput" aria-label="Console" placeholder="G-code command..." onkeydown="handleConInput(event)" />
           <button class="con-send" onclick="sendManual()">SEND</button>
         </div>
       </div>
@@ -2125,10 +2137,10 @@
 <div class="touch-kbd-overlay" id="touchKbdOverlay">
   <div class="kbd-main">
     <div class="kbd-input-row">
-      <div class="kbd-input-display" id="kbdInputDisplay"></div>
-      <button class="kbd-key send-key" style="flex:none;width:64px" data-act="enter">SEND</button>
-      <button class="kbd-key close-key" style="flex:none;width:40px" data-act="close" aria-label="Close keyboard">✕</button>
+      <div class="kbd-input-display"><span id="kbdLine"></span><span id="kbdReply"></span></div>
+      <button class="kbd-key close-key" style="flex:none;width:48px" data-act="close" aria-label="Close keyboard">✕</button>
     </div>
+    <div class="kbd-row" id="kbdTop"></div>
     <div id="kbdRows"></div>
   </div>
   <div class="kbd-numpad" id="kbdNumpad"></div>
@@ -2709,6 +2721,7 @@ function setJogging(active) {
 }
 
 let cmdHistory = [], histIdx = -1;
+let manualCmd = null;          // last console command and its reply, see sendManual()
 // machineX/Y/Z hold the WORK position (active WCS), which is what the DRO,
 // the viewport tool marker and G0 moves expect. mposX/Y/Z hold machine coords.
 let machineX = 0, machineY = 0, machineZ = 0;
@@ -3201,11 +3214,13 @@ function updateRunButtons() {
 // Goes through the same byte-tracking path as job lines so the RX
 // buffer is never overflowed, but these are only issued when NOT running
 // a job (or for safe real-time-style commands like $I, $X, $H).
-function sendCmd(cmd) {
-  if (!connected) { log('err', 'Not connected'); return; }
-  if (controllerBusy()) { log('err', controllerBusy() + '. Not sent: ' + cmd); return; }
-  cmdSend(cmd);
+// Returns whether the command was sent. done: see cmdSend().
+function sendCmd(cmd, done) {
+  if (!connected) { log('err', 'Not connected'); return false; }
+  if (controllerBusy()) { log('err', controllerBusy() + '. Not sent: ' + cmd); return false; }
+  cmdSend(cmd, done);
   log('tx', cmd);
+  return true;
 }
 
 function sendReset() {
@@ -3236,8 +3251,41 @@ function sendManual() {
   const inp = document.getElementById('conInput');
   const cmd = inp.value.trim();
   if (!cmd) return;
-  cmdHistory.unshift(cmd); histIdx = -1; inp.value = '';
-  sendCmd(cmd);
+  const m = manualCmd = { cmd, lines: 0, type: '', text: '', open: true };
+  m.done = raw => {
+    if (raw !== 'ok') cmdSend('');   // grblHAL refuses G-code after an error until it gets an empty line
+    if (m !== manualCmd) return;
+    if (!m.lines) log('ok', 'ok');
+    m.open = false;
+  };
+  if (sendCmd(cmd, m.done)) {   // a refused command stays in the line
+    cmdHistory = [cmd, ...cmdHistory.filter(c => c !== cmd)];
+    histIdx = -1; inp.value = '';
+  }
+  updateKbdDisplay();
+}
+
+// Keep what the controller answers to the last console command, for the touch keyboard
+function manualOnLog(type, msg) {
+  const m = manualCmd;
+  if (!m || !m.open || type === 'tx') return;
+  m.lines++; m.type = type; m.text = msg;
+  if (!connected || !sentQueue.some(s => s.done === m.done)) m.open = false;   // answered, refused or reset
+  updateKbdDisplay();
+}
+
+// Put an earlier command in the console line, to change it or send it again
+function conRecall(cmd) {
+  document.getElementById('conInput').value = cmd;
+  histIdx = -1;
+  updateKbdDisplay();
+}
+
+function conLogTap(e) {
+  const line = e.target.closest('.con-tx');
+  if (!line || String(getSelection())) return;   // selecting text to copy
+  conRecall(line.textContent.slice(2));
+  if (e.pointerType === 'mouse') document.getElementById('conInput').focus();   // by touch, this would open the tablet's keyboard
 }
 
 function handleConInput(e) {
@@ -3746,16 +3794,19 @@ function updateProgress(cur,total) {
 // CONSOLE
 // ═══════════════════════════════════════════════
 let conLines=0;
+const CON_CLASS={tx:'con-tx',rx:'con-rx',ok:'con-ok',err:'con-err',info:'con-info',alarm:'con-alarm'};
+const CON_MARK={tx:'→',rx:'←',ok:'✓',err:'✗',info:'ℹ',alarm:'⚠'};
 function log(type,msg) {
   const out=document.getElementById('consoleOut');
-  const cls={tx:'con-tx',rx:'con-rx',ok:'con-ok',err:'con-err',info:'con-info',alarm:'con-alarm'}[type]||'con-rx';
-  const pre={tx:'→',rx:'←',ok:'✓',err:'✗',info:'ℹ',alarm:'⚠'}[type]||'·';
+  const cls=CON_CLASS[type]||'con-rx';
+  const pre=CON_MARK[type]||'·';
   const div=document.createElement('div'); div.className='con-line';
   div.innerHTML='<span class="'+cls+'">'+pre+' '+esc(msg)+'</span>';
   out.appendChild(div);
   if(++conLines>consoleMaxLines){out.removeChild(out.firstChild);conLines--;}
   // Use rAF to scroll — avoids forcing a synchronous layout on every log line
   requestAnimationFrame(() => { out.scrollTop = out.scrollHeight; });
+  manualOnLog(type,msg);
 }
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function clearConsole(){document.getElementById('consoleOut').innerHTML='';conLines=0;}
@@ -6137,11 +6188,10 @@ o<probe_z> endsub
 <script>
 // ── Touch Keyboard ────────────────────────────────────────────────────────────
 // Types into the focused text or number field on any tab. With no field focused,
-// it fills its own line, which SEND sends as a console command.
-const KBD_LETTERS = ['QWERTYUIOP', 'ASDFGHJKL;', 'ZXCVBNM'];
-const KBD_SYMBOLS = ['[]<>{}:_,+', '%&|!?@\'"~\\', '();^`#$'];
+// it fills the console line, also when the Console module is not on screen.
+const KBD_LETTERS = ['QWERTYUIOP', 'ASDFGHJKL$', 'ZXCVBNM'];
+const KBD_SYMBOLS = ['[]<>{}:_,+', '%&|!?@\'"~\\', '();^`*$'];
 const KBD_FIELD_TYPES = ['text', 'number', 'search', 'url', 'tel', 'password'];
-let kbdBuffer  = '';
 let kbdLower   = false;
 let kbdSymbols = false;
 const kbdInputModes = new Map();   // field → its own inputmode, while the system keyboard is held back
@@ -6155,6 +6205,8 @@ function kbdIsField(el) {
 
 function kbdTarget() { return kbdIsField(document.activeElement) ? document.activeElement : null; }
 
+function kbdConsole() { return document.getElementById('conInput'); }
+
 function kbdLineStart(el) { return el.value.slice(0, el.selectionStart).lastIndexOf('\n') + 1; }
 
 function kbdFieldName(el) {
@@ -6162,52 +6214,72 @@ function kbdFieldName(el) {
   return (el.labels[0]?.textContent || el.getAttribute('aria-label') || el.placeholder || 'Field').trim();
 }
 
+function kbdKey(label, attrs, cls = '', style = '') {
+  return `<button class="kbd-key ${cls}" style="${style}" ${attrs}>${esc(label)}</button>`;
+}
+
+function kbdAttr(text) { return esc(text).replace(/"/g, '&quot;'); }
+
+function kbdChars(str, cls) { return [...str].map(c => kbdKey(c, `data-char="${kbdAttr(c)}"`, cls)).join(''); }
+
 function kbdRender() {
-  const key = (label, attrs, cls = '', style = '') =>
-    `<button class="kbd-key ${cls}" style="${style}" ${attrs}>${esc(label)}</button>`;
-  const chars = str => [...str].map(c => key(c, `data-char="${esc(c).replace(/"/g, '&quot;')}"`)).join('');
+  const key = kbdKey, chars = kbdChars;
   const rows = (kbdSymbols ? KBD_SYMBOLS : KBD_LETTERS).map(r => kbdLower ? r.toLowerCase() : r);
   document.getElementById('kbdRows').innerHTML = [
-    chars('1234567890-.#$'),
     chars(rows[0]) + key('⌫ DEL', 'data-act="backspace"', 'action', 'flex:1.6'),
     chars(rows[1]) + key('↵ SEND', 'data-act="enter"', 'send-key', 'flex:1.6'),
     key(kbdLower ? 'abc' : 'ABC', 'data-act="case" title="Upper or lower case"', 'action', 'flex:1.3;text-transform:none') +
       key(kbdSymbols ? 'LETTERS' : '[ ] < _', 'data-act="symbols" title="Letters or symbols"', 'action', 'flex:1.3') +
-      chars(rows[2]) + key('SPC', 'data-char=" "', '', 'flex:2') + chars('/=*'),
+      chars(rows[2]) + key('SPC', 'data-char=" "', '', 'flex:2') + chars('#=/'),
   ].map(r => `<div class="kbd-row">${r}</div>`).join('');
-  document.getElementById('kbdNumpad').innerHTML = key('CLR', 'data-act="clear"', 'action') + chars('()789456123') +
-    key('0', 'data-char="0"', 'np-wide') + chars('.');
+  // CLR sits between SEND and DEL, so that a near miss on DEL doesn't send
+  document.getElementById('kbdNumpad').innerHTML =
+    key('↵ SEND', 'data-act="enter"', 'send-key np-wide') + key('CLR', 'data-act="clear"', 'action') +
+    key('⌫', 'data-act="backspace" aria-label="Delete"', 'action np-wide', 'font-size:20px') +
+    [['GX', '789'], ['MY', '456'], ['FZ', '123']].map(([words, digits]) => chars(words, 'np-word') + chars(digits)).join('') +
+    chars('S', 'np-word') + key('SPC', 'data-char=" "', 'np-word') + chars('0.-');
   updateKbdDisplay();
 }
 
 function updateKbdDisplay() {
   if (!kbdIsOpen()) return;
-  const el = kbdTarget();
-  let text = kbdBuffer;
-  if (el) {
-    text = el.validity.badInput ? '…' : el.value;   // a half-typed number, such as "-", has no value yet
-    if (el.tagName === 'TEXTAREA') text = text.slice(kbdLineStart(el)).split('\n')[0];
-  }
-  document.getElementById('kbdInputDisplay').textContent = (el ? kbdFieldName(el) : 'Console') + ' › ' + text;
-  const enter = !el || el.id === 'conInput' ? 'SEND' : 'ENTER';
-  document.querySelectorAll('#touchKbdOverlay .send-key').forEach((b, i) => b.textContent = (i ? '↵ ' : '') + enter);
+  const el = kbdTarget() || kbdConsole();
+  const isConsole = el === kbdConsole();
+  let text = el.validity.badInput ? '…' : el.value;   // a half-typed number, such as "-", has no value yet
+  if (el.tagName === 'TEXTAREA') text = text.slice(kbdLineStart(el)).split('\n')[0];
+  document.getElementById('kbdLine').textContent = kbdFieldName(el) + ' › ' + text;
+  document.querySelectorAll('#touchKbdOverlay .send-key').forEach(b => b.textContent = '↵ ' + (isConsole ? 'SEND' : 'ENTER'));
+
+  // The last command's reply, which may be all there is to see of the console
+  const m = manualCmd, reply = document.getElementById('kbdReply');
+  reply.className = m && m.lines ? CON_CLASS[m.type] : '';
+  reply.textContent = !isConsole || !m ? '' : m.cmd + '  ' +
+    (m.lines ? CON_MARK[m.type] + ' ' + m.text + (m.lines > 1 ? ' (' + m.lines + ' lines)' : '') : '…');
+
+  // The number pad has the digits, so the console uses their row for earlier commands
+  const top = document.getElementById('kbdTop');
+  const html = !isConsole ? kbdChars('1234567890-.()')
+    : cmdHistory.slice(0, 20).map(c => kbdKey(c, `data-recall="${kbdAttr(c)}"`)).join('') ||
+      '<span class="kbd-hint">Commands you send appear here, so you can use them again.</span>';
+  top.classList.toggle('recent', isConsole);
+  if (top.dataset.html !== html) { top.dataset.html = html; top.innerHTML = html; }
 }
 
 function kbdType(char) {
   // execCommand types at the cursor and fires the same input events as a real key,
   // also in number fields, which don't expose their cursor to scripts.
   if (kbdTarget()) document.execCommand('insertText', false, char);
-  else kbdBuffer += char;
+  else kbdConsole().value += char;
 }
 
 function kbdBackspace() {
   if (kbdTarget()) document.execCommand('delete');
-  else kbdBuffer = kbdBuffer.slice(0, -1);
+  else kbdConsole().value = kbdConsole().value.slice(0, -1);
 }
 
 function kbdClear() {
   const el = kbdTarget();
-  if (!el) { kbdBuffer = ''; return; }
+  if (!el) { kbdConsole().value = ''; return; }
   if (el.tagName === 'TEXTAREA') {   // only the current line, not the whole script
     const start = kbdLineStart(el);
     const end   = el.value.indexOf('\n', start);
@@ -6225,11 +6297,7 @@ function kbdEnter() {
     el.dispatchEvent(new Event('change', { bubbles: true }));
     return;
   }
-  const cmd = kbdBuffer.trim();
-  if (!cmd) return;
-  document.getElementById('conInput').value = cmd;
   sendManual();
-  kbdBuffer = '';
 }
 
 function kbdPress(evt) {
@@ -6239,6 +6307,7 @@ function kbdPress(evt) {
   btn.classList.add('pressed');
   setTimeout(() => btn.classList.remove('pressed'), 100);
   const act = btn.dataset.act;
+  if (btn.dataset.recall) { conRecall(btn.dataset.recall); return; }
   if      (act === 'close')     { toggleTouchKeyboard(); return; }
   else if (act === 'case')      { kbdLower = !kbdLower; kbdRender(); return; }
   else if (act === 'symbols')   { kbdSymbols = !kbdSymbols; kbdRender(); return; }
@@ -6269,6 +6338,8 @@ function toggleTouchKeyboard() {
     kbdInputModes.clear();
     document.querySelector('.main').scrollTop = 0;
   }
+  // The console log changes height with the keyboard; keep its last line in view
+  requestAnimationFrame(() => { const out = document.getElementById('consoleOut'); out.scrollTop = out.scrollHeight; });
 }
 
 document.getElementById('touchKbdOverlay').addEventListener('touchstart', kbdPress, { passive: false });
