@@ -398,23 +398,24 @@
   /* Default: tall enough to show ~3x more output than the old 320px cap */
   #mod-console .right-console-wrap { border: none; border-radius: 0; max-height: none; }
   #mod-console .module-body        { padding: 0; }
+  #mod-console .console-out        { flex: 0 1 auto; min-height: 60px; } /* fixed height, so new lines don't push other tiles around */
 
-  #mod-console[data-mod-size="normal"] .console-out       { min-height: min(460px, calc(100vh - 300px)); font-size: 11px; line-height: 1.6; }
+  #mod-console[data-mod-size="normal"] .console-out       { height: min(460px, calc(100vh - 300px)); font-size: 11px; line-height: 1.6; }
   #mod-console[data-mod-size="normal"] .con-input         { font-size: 12px; }
   #mod-console[data-mod-size="normal"] .con-prompt        { font-size: 13px; }
   #mod-console[data-mod-size="normal"] .con-send          { font-size: 11px; }
 
-  #mod-console[data-mod-size="large"] .console-out        { min-height: min(520px, calc(100vh - 300px)); font-size: 13px; line-height: 1.7; }
+  #mod-console[data-mod-size="large"] .console-out        { height: min(520px, calc(100vh - 300px)); font-size: 13px; line-height: 1.7; }
   #mod-console[data-mod-size="large"] .con-input          { font-size: 14px; padding: 9px 0; }
   #mod-console[data-mod-size="large"] .con-prompt         { font-size: 16px; padding: 9px 12px; }
   #mod-console[data-mod-size="large"] .con-send           { font-size: 13px; padding: 0 20px; }
 
-  #mod-console[data-mod-size="xl"] .console-out           { min-height: min(600px, calc(100vh - 300px)); font-size: 15px; line-height: 1.8; }
+  #mod-console[data-mod-size="xl"] .console-out           { height: min(600px, calc(100vh - 300px)); font-size: 15px; line-height: 1.8; }
   #mod-console[data-mod-size="xl"] .con-input             { font-size: 16px; padding: 11px 0; }
   #mod-console[data-mod-size="xl"] .con-prompt            { font-size: 18px; padding: 11px 14px; }
   #mod-console[data-mod-size="xl"] .con-send              { font-size: 15px; padding: 0 24px; }
 
-  #mod-console[data-mod-size="xxl"] .console-out          { min-height: min(700px, calc(100vh - 300px)); font-size: 17px; line-height: 1.9; }
+  #mod-console[data-mod-size="xxl"] .console-out          { height: min(700px, calc(100vh - 300px)); font-size: 17px; line-height: 1.9; }
   #mod-console[data-mod-size="xxl"] .con-input            { font-size: 18px; padding: 13px 0; }
   #mod-console[data-mod-size="xxl"] .con-prompt           { font-size: 20px; padding: 13px 16px; }
   #mod-console[data-mod-size="xxl"] .con-send             { font-size: 17px; padding: 0 28px; }
@@ -550,7 +551,6 @@
   /* Keep room for the modules above the keyboard; on a small screen the page scrolls to reach them */
   body.kbd-open .main { overflow-y: auto; }
   body.kbd-open .center-panel { min-height: 290px; }
-  body.kbd-open #mod-console .console-out { min-height: 60px; }
   .touch-kbd-overlay {
     position: relative; flex-shrink: 0;
     background: var(--surface); border-top: 2px solid var(--accent2);
@@ -910,6 +910,9 @@
   }
   .module-card:hover { box-shadow: 0 8px 36px rgba(0,0,0,0.8); }
   .module-card.mod-hidden { display: none !important; }
+  .module-card.mod-folded .module-body { display: none; }
+  .module-card.mod-folded .module-drag-handle { cursor: pointer; border-bottom: none; }
+  .module-card.mod-folded .module-drag-title::after { content: ' ▾'; color: var(--accent); }
   .module-drag-handle {
     display: flex; align-items: center; gap: 6px;
     padding: 7px 10px; background: var(--surface2);
@@ -1496,7 +1499,7 @@
   <div class="modules-page">
     <div class="modules-page-header">
       <div class="modules-page-title">Modules</div>
-      <div class="modules-page-hint">Toggle modules on or off, then pick a size. Enabled modules appear as floating panels on the RUN page — drag their title bar to reposition them. A panel dragged close to an edge of the 3D viewer snaps to it and stays there when the window is resized.</div>
+      <div class="modules-page-hint">Toggle modules on or off, then pick a size. Enabled modules appear as floating panels on the RUN page — drag their title bar to reposition them. A panel dragged close to an edge of the 3D viewer or to another panel snaps to it and stays there when the window is resized. Panels never cover each other: one that doesn't fit is folded to its title bar, and a click on that opens it.</div>
     </div>
     <div class="modules-config-grid">
 
@@ -3723,35 +3726,182 @@ function modLoadState() {
   catch(_) { return {}; }
 }
 
-// Where each tile belongs: { x, y, snapX: 'left'|'right'|'', snapY: 'top'|'bottom'|'' }.
-// A snapped side follows its edge of the 3D viewer. x/y are the user's own
-// position and are never overwritten by a resize, so a tile that had to move to
-// stay on screen goes back when there is room again.
+// Where each tile belongs: { x, y, snapX, snapY, w, h }.
+// A snapped side follows an edge of the 3D viewer ('left', 'right', 'top', 'bottom')
+// or another tile: 'before:id' / 'after:id' sit against it, 'start:id' / 'end:id'
+// line up with its left/top or right/bottom side. x/y are the user's own position
+// and are never overwritten by a resize, so a tile that had to move to stay on
+// screen goes back when there is room again. w/h are the last size on screen, so
+// tiles attached to a tile that is switched off stay where they are.
 const modPos = {};
-const MOD_SNAP_DIST = 20; // px from an edge at which a dragged tile snaps to it
+// Tile ids, most recently moved or opened first. Earlier tiles keep their place
+// and later ones move aside.
+let modOrder = MODULE_DEFS.map(m => m.id);
+const MOD_SNAP_DIST = 20; // px at which a dragged tile snaps to an edge or another tile
 
 function modArea() { return document.querySelector('#tabpanel-run .viewport-wrap'); }
+function modCard(id) { return document.getElementById('mod-' + id); }
+function modClamp(v, max) { return Math.min(max, Math.max(0, v)); }
+function modShown(id) { return !modCard(id).classList.contains('mod-hidden'); }
 
-function modPlace(id) {
-  const card = document.getElementById('mod-' + id);
-  const area = modArea();
-  const pos  = modPos[id];
-  // Nothing has a size while the tile or the RUN tab is hidden; the observer
-  // calls back once it is shown.
-  if (!pos || !card.offsetWidth || !area.clientWidth) return;
-  const maxX = Math.max(0, area.clientWidth  - card.offsetWidth);
-  const maxY = Math.max(0, area.clientHeight - card.offsetHeight);
-  const x = pos.snapX === 'left' ? 0 : pos.snapX === 'right'  ? maxX : pos.x;
-  const y = pos.snapY === 'top'  ? 0 : pos.snapY === 'bottom' ? maxY : pos.y;
-  card.style.left = Math.min(maxX, Math.max(0, x)) + 'px';
-  card.style.top  = Math.min(maxY, Math.max(0, y)) + 'px';
+function modRect(id) {
+  const card = modCard(id);
+  return { x: parseFloat(card.style.left) || 0, y: parseFloat(card.style.top) || 0, w: card.offsetWidth, h: card.offsetHeight };
 }
 
+function modOverlaps(a, b) {
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+
+// The tiles this one is attached to
+function modAnchors(id) {
+  return [modPos[id].snapX, modPos[id].snapY].map(s => s.split(':')[1]).filter(a => modPos[a]);
+}
+
+function modDependsOn(id, other, seen = new Set()) {
+  if (id === other) return true;
+  if (seen.has(id)) return false;
+  seen.add(id);
+  return modAnchors(id).some(a => modDependsOn(a, other, seen));
+}
+
+// The spot nearest to x, y where a w × h tile overlaps none of the others, or null
+function modNearestFree(x, y, w, h, others, area) {
+  const maxX = Math.max(0, area.w - w), maxY = Math.max(0, area.h - h);
+  const xs = [x, 0, maxX, ...others.flatMap(o => [o.x - w, o.x + o.w])].filter(v => v >= 0 && v <= maxX);
+  const ys = [y, 0, maxY, ...others.flatMap(o => [o.y - h, o.y + o.h])].filter(v => v >= 0 && v <= maxY);
+  let best = null, bestDist = Infinity;
+  for (const cx of xs) for (const cy of ys) {
+    const dist = (cx - x) ** 2 + (cy - y) ** 2;
+    if (dist < bestDist && !others.some(o => modOverlaps({ x: cx, y: cy, w, h }, o))) {
+      best = { x: cx, y: cy, w, h };
+      bestDist = dist;
+    }
+  }
+  return best;
+}
+
+// What a tile at rect touches within dist, per axis: the snap and its position.
+// The viewer's edges win over other tiles.
+function modFindSnap(rect, axis, ids, area, dist) {
+  const [size, cross, crossSize] = axis === 'x' ? ['w', 'y', 'h'] : ['h', 'x', 'w'];
+  const [low, high] = axis === 'x' ? ['left', 'right'] : ['top', 'bottom'];
+  const max = Math.max(0, area[size] - rect[size]);
+  if (rect[axis] <= dist)       return { snap: low,  at: 0 };
+  if (rect[axis] >= max - dist) return { snap: high, at: max };
+  let best = { snap: '', at: rect[axis] }, bestDist = Infinity;
+  ids.forEach(id => {
+    const o = modRect(id);
+    // Overlap on the other axis: negative when there is a gap between the two
+    const shared = Math.min(rect[cross] + rect[crossSize], o[cross] + o[crossSize]) - Math.max(rect[cross], o[cross]);
+    if (shared < -dist) return;
+    const spots = [];
+    if (shared > dist) spots.push(['before', o[axis] - rect[size]], ['after', o[axis] + o[size]]);
+    else               spots.push(['start', o[axis]], ['end', o[axis] + o[size] - rect[size]]);
+    spots.forEach(([kind, at]) => {
+      const d = Math.abs(at - rect[axis]);
+      if (d <= dist && d < bestDist && at >= 0 && at <= max) { best = { snap: kind + ':' + id, at }; bestDist = d; }
+    });
+  });
+  return best;
+}
+
+// Make a tile's current place its own, attached to whatever it touches there
+function modAdopt(id, ids) {
+  const area = modAreaSize();
+  const rect = modRect(id);
+  const near = ids.filter(o => o !== id && modShown(o) && !modCard(o).classList.contains('mod-folded') && !modDependsOn(o, id));
+  Object.assign(modPos[id], {
+    x: rect.x, y: rect.y,
+    snapX: modFindSnap(rect, 'x', near, area, 1).snap,
+    snapY: modFindSnap(rect, 'y', near, area, 1).snap,
+  });
+}
+
+function modAreaSize() { return { w: modArea().clientWidth, h: modArea().clientHeight }; }
+
+// Place every tile so that none cover each other. A tile that fits nowhere is
+// folded down to its title bar; clicking that opens it and folds another instead.
+// When there is no room even for that, open tiles are folded too, last in order first.
+function modLayout() {
+  const area = modAreaSize();
+  // Nothing has a size while the RUN tab is hidden; the observer calls back once
+  // it is shown. A drag ends with a layout of its own.
+  if (!area.w || !area.h || (_modDrag && _modDrag.moved)) return;
+  const shown = modOrder.filter(modShown);
+  shown.forEach(id => modCard(id).classList.remove('mod-folded')); // to measure full sizes
+  shown.forEach(id => { const r = modRect(id); modPos[id].w = r.w; modPos[id].h = r.h; });
+
+  // The tile being typed in keeps its place, also when the touch keyboard takes up room
+  const typing = shown.find(id => modCard(id).contains(document.activeElement));
+  const order  = typing ? [typing, ...shown.filter(id => id !== typing)] : shown;
+  const folded = new Set();
+  let result = modArrange(order, folded, area);
+  while (!result.fits) {
+    const last = order.filter(id => !result.folded.has(id)).pop();
+    if (!last) break;
+    folded.add(last);
+    result = modArrange(order, folded, area);
+  }
+
+  shown.forEach(id => {
+    const card = modCard(id);
+    card.style.left = result.placed[id].x + 'px';
+    card.style.top  = result.placed[id].y + 'px';
+    card.classList.toggle('mod-folded', result.folded.has(id));
+  });
+}
+
+// Work out a place for each tile in order, with those in mustFold as title bars
+function modArrange(order, mustFold, area) {
+  const placed = {}, solid = [], folded = new Set(mustFold);
+  let fits = true;
+  const target = (snap, own, max, size, axis) => {
+    if (snap === 'left'  || snap === 'top')    return 0;
+    if (snap === 'right' || snap === 'bottom') return max;
+    const [kind, id] = snap.split(':');
+    const a = placed[id];
+    const at = !a ? own
+      : kind === 'before' ? a[axis] - size
+      : kind === 'after'  ? a[axis] + a[axis === 'x' ? 'w' : 'h']
+      : kind === 'start'  ? a[axis]
+      : a[axis] + a[axis === 'x' ? 'w' : 'h'] - size;
+    return modClamp(at, max);
+  };
+  const place = id => {
+    if (placed[id]) return;
+    modAnchors(id).forEach(place);
+    const pos = modPos[id], w = pos.w || 0, h = pos.h || 0;
+    const at = height => ({
+      x: target(pos.snapX, pos.x, Math.max(0, area.w - w), w, 'x'),
+      y: target(pos.snapY, pos.y, Math.max(0, area.h - height), height, 'y'),
+      w, h: height,
+    });
+    let rect = at(h);
+    if (order.includes(id)) {
+      let free = folded.has(id) ? null : modNearestFree(rect.x, rect.y, w, h, solid, area);
+      if (!free) {
+        folded.add(id);
+        rect = at(modCard(id).querySelector('.module-drag-handle').offsetHeight + 1);
+        free = modNearestFree(rect.x, rect.y, w, rect.h, solid, area);
+      }
+      if (!free) fits = false;
+      rect = free || rect;
+      solid.push(rect);
+    }
+    placed[id] = rect;
+  };
+  order.forEach(place);
+  return { placed, folded, fits };
+}
+
+function modToFront(id) { modOrder = [id, ...modOrder.filter(o => o !== id)]; }
+
 // Runs when the window, a tile's size preset or a tile's content changes size.
-const modResizeObserver = new ResizeObserver(() => MODULE_DEFS.forEach(m => modPlace(m.id)));
+const modResizeObserver = new ResizeObserver(modLayout);
 
 function modSaveState() {
-  const state = { _consoleLines: consoleMaxLines };
+  const state = { _consoleLines: consoleMaxLines, _order: modOrder };
   MODULE_DEFS.forEach(m => {
     const card = document.getElementById('mod-' + m.id);
     if (!card) return;
@@ -3770,8 +3920,10 @@ function toggleModule(id, forceState) {
   if (!card) return;
   const isHidden = card.classList.contains('mod-hidden');
   const enable   = forceState !== undefined ? forceState : isHidden;
+  if (enable && isHidden) modOrder = [...modOrder.filter(o => o !== id), id]; // fits in around the others
   card.classList.toggle('mod-hidden', !enable);
   if (cfgCard) cfgCard.classList.toggle('enabled', enable);
+  modLayout();
   modSaveState();
 }
 
@@ -3810,6 +3962,7 @@ function setConsoleLines(n, evt) {
 
 function modInitPositions() {
   const saved = modLoadState();
+  modOrder = [...new Set([...(saved._order || []), ...modOrder])].filter(id => MODULE_DEFS.some(m => m.id === id));
 
   MODULE_DEFS.forEach(m => {
     const card    = document.getElementById('mod-' + m.id);
@@ -3821,7 +3974,7 @@ function modInitPositions() {
     const y       = s.y       !== undefined ? s.y       : def.y;
     const enabled = s.enabled !== undefined ? s.enabled : def.enabled;
     const size    = s.size    || def.size;
-    modPos[m.id] = { x, y, snapX: s.snapX || '', snapY: s.snapY || '' };
+    modPos[m.id] = { x, y, snapX: s.snapX || '', snapY: s.snapY || '', w: s.w, h: s.h };
     card.style.left  = x + 'px';
     card.style.top   = y + 'px';
     card.style.width = (MOD_SIZES[size] || MOD_SIZES.normal) + 'px';
@@ -3833,6 +3986,13 @@ function modInitPositions() {
         btn.classList.toggle('active', btn.textContent.toLowerCase() === size);
       });
     }
+    // A tile folded for lack of room opens when its title bar is clicked, also while locked
+    card.querySelector('.module-drag-handle').addEventListener('click', e => {
+      if (!card.classList.contains('mod-folded') || e.target.closest('button')) return;
+      modToFront(m.id);
+      modLayout();
+      modSaveState();
+    });
     modArea().appendChild(card); // tiles live inside the viewer, clear of the bars above and below it
     modResizeObserver.observe(card);
   });
@@ -3856,18 +4016,59 @@ function toggleModLock() {
 
 function modDragMove(clientX, clientY) {
   const { card, startX, startY, origLeft, origTop } = _modDrag;
-  const area = modArea();
-  const maxX = Math.max(0, area.clientWidth  - card.offsetWidth);
-  const maxY = Math.max(0, area.clientHeight - card.offsetHeight);
-  const x = Math.min(maxX, Math.max(0, origLeft + clientX - startX));
-  const y = Math.min(maxY, Math.max(0, origTop  + clientY - startY));
-  const id = card.id.slice('mod-'.length);
-  modPos[id] = {
-    x, y,
-    snapX: x <= MOD_SNAP_DIST ? 'left' : x >= maxX - MOD_SNAP_DIST ? 'right'  : '',
-    snapY: y <= MOD_SNAP_DIST ? 'top'  : y >= maxY - MOD_SNAP_DIST ? 'bottom' : '',
+  if (!_modDrag.moved && clientX === startX && clientY === startY) return;
+  const id   = card.id.slice('mod-'.length);
+  const area = modAreaSize();
+  const others = modOrder.filter(o => o !== id && modShown(o));
+  if (!_modDrag.moved) {
+    _modDrag.moved = true;
+    // Tiles attached to this one stay behind
+    const attached = modOrder.filter(o => modAnchors(o).includes(id));
+    modPos[id].snapX = modPos[id].snapY = '';
+    attached.forEach(o => {
+      if (modShown(o)) modAdopt(o, others);
+      else Object.assign(modPos[o], { snapX: '', snapY: '' });
+    });
+  }
+  const w = card.offsetWidth, h = card.offsetHeight;
+  const rects = others.map(modRect);
+  const raw = {
+    x: modClamp(origLeft + clientX - startX, Math.max(0, area.w - w)),
+    y: modClamp(origTop  + clientY - startY, Math.max(0, area.h - h)),
+    w, h,
   };
-  modPlace(id);
+  // Snap one axis, then the other from there. If that is taken, bump up against
+  // whatever is in the way.
+  const snapped = { ...raw };
+  snapped.x = modFindSnap(snapped, 'x', others, area, MOD_SNAP_DIST).at;
+  snapped.y = modFindSnap(snapped, 'y', others, area, MOD_SNAP_DIST).at;
+  const spot = rects.some(o => modOverlaps(snapped, o))
+    ? modNearestFree(raw.x, raw.y, w, h, rects, area) || raw
+    : snapped;
+  card.style.left = spot.x + 'px';
+  card.style.top  = spot.y + 'px';
+}
+
+function modDragEnd() {
+  if (!_modDrag) return;
+  const { card, moved } = _modDrag;
+  card.style.zIndex = 110;
+  _modDrag = null;
+  if (!moved) return;
+  const id = card.id.slice('mod-'.length);
+  // The tiles it now hangs on may themselves be out of their own place for lack of
+  // room. They stay where the user sees them.
+  const adopted = new Set();
+  const adopt = t => {
+    if (adopted.has(t)) return;
+    adopted.add(t);
+    modAdopt(t, modOrder);
+    modAnchors(t).forEach(adopt);
+  };
+  adopt(id);
+  modToFront(id);
+  modLayout();
+  modSaveState();
 }
 
 function modDragStart(e, modId) {
@@ -3887,15 +4088,11 @@ function modDragStart(e, modId) {
 
 document.addEventListener('mousemove', e => {
   if (!_modDrag) return;
+  if (!e.buttons) { modDragEnd(); return; } // the button was released where the page couldn't see it
   modDragMove(e.clientX, e.clientY);
 });
 
-document.addEventListener('mouseup', () => {
-  if (!_modDrag) return;
-  _modDrag.card.style.zIndex = 110;
-  _modDrag = null;
-  modSaveState();
-});
+document.addEventListener('mouseup', modDragEnd);
 
 // ── Touch drag ────────────────────────────────────────────────────────────────
 function modTouchStart(e, modId) {
@@ -3918,12 +4115,8 @@ document.addEventListener('touchmove', e => {
   modDragMove(e.touches[0].clientX, e.touches[0].clientY);
 }, { passive: true });
 
-document.addEventListener('touchend', () => {
-  if (!_modDrag) return;
-  _modDrag.card.style.zIndex = 110;
-  _modDrag = null;
-  modSaveState();
-});
+document.addEventListener('touchend', modDragEnd);
+document.addEventListener('touchcancel', modDragEnd);
 
 // Bring a module to the front when clicked
 document.addEventListener('mousedown', e => {
