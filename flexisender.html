@@ -380,6 +380,12 @@
 
   /* ── Macros module ───────────────────────────────────────────────────────── */
   #mod-macros .macro-grid { width: 100%; }
+  #mod-macros .macro-btn { overflow-wrap: anywhere; }
+  #mod-macros .macro-btn:disabled { opacity: 0.4; pointer-events: none; }
+  #mod-macros .macro-btn.running  { opacity: 1; border-color: var(--green); color: var(--green); }
+  #mod-macros .macro-note { font-size: 13px; line-height: 1.5; color: var(--text2); }
+  #mod-macros .macro-note:empty { display: none; }
+  #mod-macros .macro-note.err { color: var(--red); margin-top: 8px; }
 
   /* normal */
   #mod-macros[data-mod-size="normal"] .macro-grid         { grid-template-columns: 1fr 1fr; }
@@ -1095,6 +1101,7 @@
   <button class="tab-btn" id="tab-settings" onclick="switchTab('settings')">SETTINGS: GRBL</button>
   <button class="tab-btn" id="tab-camera" onclick="switchTab('camera')">CAMERA</button>
   <button class="tab-btn" id="tab-probing" onclick="switchTab('probing')">PROBING</button>
+  <button class="tab-btn" id="tab-macros" onclick="switchTab('macros')">MACROS</button>
   <button class="tab-btn" id="tab-tooltable" onclick="switchTab('tooltable')">TOOL TABLE</button>
   <button class="tab-btn" id="tab-modules" onclick="switchTab('modules')">MODULES</button>
   <button class="tab-btn" id="tab-options" onclick="switchTab('options')">⚙ OPTIONS</button>
@@ -1318,16 +1325,9 @@
       <button class="module-drag-close" onclick="toggleModule('macros',false)">✕</button>
     </div>
     <div class="module-body">
-      <div class="macro-grid">
-        <button class="macro-btn" onclick="sendHome()">HOME ALL</button>
-        <button class="macro-btn" onclick="sendCmd('$H Z')">HOME Z</button>
-        <button class="macro-btn" onclick="sendCmd('G0 X0 Y0')">GOTO XY0</button>
-        <button class="macro-btn" onclick="sendCmd('G0 Z5')">PARK Z</button>
-        <button class="macro-btn" onclick="sendCmd('$I')">GRBL INFO</button>
-        <button class="macro-btn" onclick="sendCmd('$$')">SETTINGS</button>
-        <button class="macro-btn" onclick="sendCmd('$#')">WCS TABLE</button>
-        <button class="macro-btn" onclick="sendCmd('?')">QUERY</button>
-      </div>
+      <div class="macro-note" id="macroNote"></div>
+      <div class="macro-grid" id="macroGrid"></div>
+      <div class="macro-note err" id="macroError"></div>
     </div>
   </div>
 
@@ -1578,7 +1578,7 @@
             <div class="mod-toggle-name" style="flex:1">Macros</div>
             <div class="mod-switch" onclick="toggleModule('macros')"></div>
           </div>
-          <div class="mod-toggle-desc">Quick-access buttons for common G-code commands and machine routines</div>
+          <div class="mod-toggle-desc">Buttons that run the macros on the SD card. Write and upload them on the MACROS tab</div>
           <div class="mod-size-row">
             <button class="mod-size-btn active" onclick="setModSize('macros','normal',event)">Normal</button>
             <button class="mod-size-btn" onclick="setModSize('macros','large',event)">Large</button>
@@ -1846,6 +1846,34 @@
     </div>
   </div>
 </div><!-- /tab-panel-probing -->
+
+<!-- TAB: MACROS -->
+<div class="tab-panel" id="tabpanel-macros" style="flex-direction:column;overflow:hidden;background:var(--bg);">
+  <div class="prb-page">
+    <div class="prb-scripts">
+      <div class="prb-bar">
+        <button class="tb-btn" id="macRefreshBtn" onclick="macLoad()">⟳ REFRESH</button>
+        <div class="prb-status" id="macStatus" style="margin:0;align-self:center"></div>
+      </div>
+      <div class="prb-note" style="margin:0;max-width:none">Each macro is a file on the SD card with its own button in the Macros module on the RUN page. The first line sets the name on the button: <code>(TITLE: Spindle warm-up)</code>. A macro needs no end line. M30 also works, but it stops the spindle and coolant and switches to G54.</div>
+      <div class="prb-files">
+        <div class="prb-list" id="macList"></div>
+        <div class="prb-edit">
+          <textarea id="macEditor" spellcheck="false" oninput="macEdited()" aria-label="Macro text" placeholder="(TITLE: Name on the button)"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="tb-btn success" id="macSaveBtn" onclick="macSave()">UPLOAD TO CONTROLLER</button>
+            <button class="tb-btn" id="macUndoBtn" onclick="macUndo()">UNDO CHANGES</button>
+            <select class="opt-input" id="macStarter" style="width:auto" onchange="macLoadStarter(this)" aria-label="Load a starter macro"></select>
+            <button class="tb-btn" id="macOpenBtn" onclick="document.getElementById('macOpenInput').click()">OPEN LOCAL FILE</button>
+            <button class="tb-btn" onclick="fileDownload(macName(macSel), macText(macSel))">SAVE A COPY</button>
+            <button class="tb-btn danger" id="macDeleteBtn" onclick="macDelete()">DELETE FROM CARD</button>
+            <input type="file" id="macOpenInput" style="display:none" onchange="macOpenLocal(this)">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- /tab-panel-macros -->
 
 <!-- TAB: OPTIONS -->
 <div class="tab-panel" id="tabpanel-options" style="flex-direction:column;overflow:hidden;background:var(--bg);">
@@ -2727,6 +2755,7 @@ function onClose() {
 // Receive buffer shared by both WS and Serial paths
 let _rxBuf = '';
 let link = null;               // open file transfer session, see linkSession()
+let macRun = null;             // { slot, title, ended, reason } while a macro runs, see macStart()
 
 // ── Send helpers ──────────────────────────────────────────────────────────────
 
@@ -2764,6 +2793,8 @@ function cmdSend(line, done) {
 
 // ── Response parser ───────────────────────────────────────────────────────────
 function parseResponse(raw) {
+  if (macRun && macOnLine(raw)) return;
+
   // Status report — real-time push, not tied to any sent command
   if (raw.startsWith('<') && raw.endsWith('>')) { parseStatus(raw.slice(1, -1)); return; }
 
@@ -2871,7 +2902,7 @@ function parseStatus(s) {
         if (ttEntries.length) renderToolTable();
       }
     }
-    if (key === 'Ln') {
+    if (key === 'Ln' && !macRun) {   // a macro's line numbers mean nothing to the toolpath
       const ln = parseInt(vals[0]);
       document.getElementById('lineVal').textContent = ln;
       segmentIndex = ln;
@@ -2907,6 +2938,7 @@ function parseStatus(s) {
     }
   }
   if (posKey) updatePosition(posKey, posVals);
+  macOnStatus(parts);
   probeOnStatus(parts);
   document.getElementById('vpStats').innerHTML =
     `X: ${machineX.toFixed(3)}&nbsp;&nbsp;Y: ${machineY.toFixed(3)}&nbsp;&nbsp;Z: ${machineZ.toFixed(3)}<br>` +
@@ -2956,6 +2988,7 @@ function updateBufDisplay() {
 // ═══════════════════════════════════════════════
 function startJob() {
   if (!connected) { log('err', 'Not connected'); return; }
+  if (macRun) { macResume(); return; }
   if (gcodeLines.length === 0) { log('err', 'No file loaded'); return; }
   if (controllerBusy()) { log('err', controllerBusy()); return; }
   if (running && !paused) return;
@@ -3015,6 +3048,7 @@ function _pumpQueue() {
 }
 
 function pauseJob() {
+  if (macRun) { macHold(); return; }
   if (!running) return;
   paused = !paused;
   rtSend(paused ? '!' : '~');
@@ -3023,6 +3057,7 @@ function pauseJob() {
 }
 
 function stopJob() {
+  if (macRun) { macStop(); return; }
   if (!running && !paused) return;
   running = false; paused = false;
   rtSend('!');
@@ -3036,6 +3071,11 @@ function updateRunButtons() {
   ['btnStart'].forEach(id => { document.getElementById(id).disabled = running && !paused; });
   ['btnPause'].forEach(id => { document.getElementById(id).disabled = !running; });
   ['btnStop'].forEach(id => { document.getElementById(id).disabled = !running && !paused; });
+
+  if (macRun) {
+    document.getElementById('btnStart').disabled = !macHeld();
+    ['btnPause', 'btnStop'].forEach(id => { document.getElementById(id).disabled = false; });
+  }
 }
 
 // sendCmd: for UI-triggered commands (macros, jog, console input).
@@ -3054,6 +3094,7 @@ function sendReset() {
   rtSend('\x18');
   running = false; paused = false;
   rxInFlight = 0; sentQueue.length = 0; lineHead = 0;
+  macEnd('was stopped');
   probeAbort('Stopped');
   log('info', 'Soft reset');
   updateRunButtons();
@@ -3098,7 +3139,7 @@ function setStepZ(v) {
 }
 
 function startJog(dir) {
-  if (!connected) return;
+  if (!connected || macBusy()) return;
   const f = document.getElementById('jogFeed').value;
   const step = jogStepXY;
 
@@ -3213,7 +3254,7 @@ document.addEventListener('keydown', e => {
   if (!connected || running) return;
   if (isInputFocused()) return;
   const dir = KB_JOG_MAP[e.key];
-  if (!dir) return;
+  if (!dir || macBusy()) return;
   e.preventDefault();
   // Don't re-send if already jogging this key (key repeat)
   if (kbJogActive && kbJogKey === e.key) return;
@@ -6270,6 +6311,7 @@ function optLoadColors() {
 const OPT_LOCKABLE_TABS = [
   { id: 'settings',  label: 'SETTINGS: GRBL' },
   { id: 'probing',   label: 'PROBING' },
+  { id: 'macros',    label: 'MACROS' },
   { id: 'tooltable', label: 'TOOL TABLE' },
 ];
 
@@ -6531,7 +6573,7 @@ let prbBuild = 0, prbNewOpt = null;   // from $I+
 function prbEl(id) { return document.getElementById(id); }
 function probeBusy() { return prbRun !== null; }
 // Says what keeps the controller from taking other commands, or ''
-function controllerBusy() { return probeBusy() ? 'Probing is running' : prbFileBusy ? 'Scripts are being transferred' : ''; }
+function controllerBusy() { return probeBusy() ? 'Probing is running' : prbFileBusy ? 'Files are being transferred' : macBusy() ? 'A macro is running' : ''; }
 
 function prbLoadState() {
   PRB_PARAMS.forEach(p => { if (p.key) prbValues[p.key] = String(p.def); });
@@ -6660,6 +6702,7 @@ function probeOnClose() {
   linkFail('Connection lost');
   prbNewOpt = null; prbBuild = 0;
   prbFiles = null; prbText = {};   // the next connection may be to another controller
+  macOnClose();
   prbRenderFiles();
   prbShowWarning();
   prbEl('prbLed').classList.remove('on');
@@ -6903,35 +6946,39 @@ function prbCheckReady() {
   if (prbEl('stateText').textContent !== 'IDLE') throw new Error('The machine must be idle');
 }
 
-function prbFileStatus(text, cls) {
-  const el = prbEl('prbFileStatus');
+function prbFileStatus(text, cls, id = 'prbFileStatus') {
+  const el = prbEl(id);
   el.textContent = text;
   el.className = 'prb-status ' + (cls || '');
 }
 
-// Runs one file job at a time, and shows how it ended
-async function prbFileJob(text, job) {
-  if (controllerBusy()) return;
+// Runs one file job at a time, and shows how it ended in the status line with this id.
+// quiet: for a job the user did not ask for. It only shows a result that has a text
+async function prbFileJob(text, job, statusId = 'prbFileStatus', quiet = false) {
+  if (controllerBusy()) { prbFileStatus(controllerBusy(), 'err', statusId); return; }
   prbFileBusy = true;
-  prbFileStatus(text, 'run');
+  if (!quiet) prbFileStatus(text, 'run', statusId);
   prbRenderFiles();
   prbRenderButtons();
+  macRender();
   try {
     for (let i = 0; i < 20 && sentQueue.length; i++) await linkSleep(50);   // a command may still be waiting for its ok
     prbCheckReady();
-    prbFileStatus(await linkSession(job), 'ok');
+    const result = await linkSession(job);
+    if (result) prbFileStatus(result, 'ok', statusId);
   }
   catch(e) {
-    prbFileStatus(e.message, 'err');
-    log('err', 'Scripts: ' + e.message);
+    prbFileStatus(e.message, 'err', statusId);
+    log(quiet ? 'info' : 'err', (statusId === 'macStatus' ? 'Macros: ' : 'Scripts: ') + e.message);
   }
   prbFileBusy = false;
   prbRenderFiles();
   prbRenderButtons();
+  macRender();
 }
 
-// Names of the scripts in the root folder, where grblHAL looks for them
-async function prbReadNames() {
+// The .macro files in the root folder, where grblHAL looks for them
+async function prbReadFolder() {
   let text;
   try { text = await linkCommand('$F+'); }
   catch(e) {
@@ -6939,9 +6986,12 @@ async function prbReadNames() {
     try { await linkCommand('$FM'); text = await linkCommand('$F+'); }   // the card may not be mounted yet
     catch(e2) { throw new Error(`The files on the controller could not be listed (${e2.message}). Check the SD card.`); }
   }
+  return [...text.matchAll(/^\[FILE:\/?([^\/|]+\.macro)\|SIZE:(\d+)/gmi)].map(m => ({ name: m[1], size: +m[2] }));
+}
+
+async function prbReadNames() {
   // An interrupted upload leaves an empty file. Count ours as missing, so that they get installed again
-  return [...text.matchAll(/^\[FILE:\/?([^\/|]+\.macro)\|SIZE:(\d+)/gmi)]
-    .filter(m => !(m[2] === '0' && m[1] in PRB_DEFAULTS)).map(m => m[1]);
+  return (await prbReadFolder()).filter(f => macSlot(f.name) < 0 && !(f.size === 0 && f.name in PRB_DEFAULTS)).map(f => f.name);
 }
 
 const prbReadText = name => linkCommand('$F<=/' + name);
@@ -6958,17 +7008,22 @@ function prbListFiles() {
 
 function prbCheckUpload() {
   if (!prbNewOpt) throw new Error('The firmware options are not known yet. Try again in a moment');
-  if (!prbNewOpt.includes('YM')) throw new Error('This firmware cannot receive files, because it was built without YMODEM (SDCARD_ENABLE 2). You can use SAVE A COPY and put the scripts on the SD card yourself.');
+  if (!prbNewOpt.includes('YM')) throw new Error('This firmware cannot receive files, because it was built without YMODEM (SDCARD_ENABLE 2). You can use SAVE A COPY and put the files on the SD card yourself.');
 }
 
-async function prbUpload(name, text) {
+// Uploads one file and checks it. Returns the text as it is on the controller
+async function fileUpload(name, text) {
   if (/[?~!]/.test(name) || name.length > 40) throw new Error(name + ' is not a name that grblHAL accepts');
   const bad = text.split('\n').findIndex(l => /[^\t\r\x20-\x7e]/.test(l));
   if (bad >= 0) throw new Error(`${name} was not uploaded. Line ${bad + 1} has a character that is not plain ASCII.`);
   if (text && !text.endsWith('\n')) text += '\n';
   await ymodemSend('/' + name, _enc.encode(text));
   if (await prbReadText(name) !== text.replace(/\r/g, '')) throw new Error(name + ' was uploaded, but reads back differently. Upload it again.');
-  prbText[name] = text;
+  return text;
+}
+
+async function prbUpload(name, text) {
+  prbText[name] = await fileUpload(name, text);
   if (prbFiles && !prbFiles.includes(name)) prbFiles.push(name);
 }
 
@@ -7056,18 +7111,282 @@ async function prbOpenLocal(input) {
   prbRenderFiles();
 }
 
-function prbDownload() {
+function prbDownload() { fileDownload(prbFile, prbCurrentText(prbFile)); }
+
+function fileDownload(name, text) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([prbCurrentText(prbFile)], { type: 'text/plain' }));
-  a.download = prbFile;
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-window.addEventListener('beforeunload', e => { if (Object.keys(prbDrafts).length) e.preventDefault(); });
+window.addEventListener('beforeunload', e => { if (Object.keys(prbDrafts).length || Object.keys(macDrafts).length) e.preventDefault(); });
+
+// ═══════════════════════════════════════════════
+// MACROS
+// ═══════════════════════════════════════════════
+// Up to 8 files on the controller's card, each with a button on the RUN page.
+// grblHAL runs one like a job from the card ($F=). Until it ends, the controller
+// drops everything it receives except real-time commands.
+const MAC_COUNT = 8;
+const macName = i => `button${i + 1}.macro`;
+const MAC_STARTERS = [
+  { name: 'Go to XY zero', text: '(TITLE: Go to XY zero)\n(Z stays where it is. Raise the tool first.)\nG90 G0 X0 Y0\n' },
+  { name: 'Park Z', text: '(TITLE: Park Z)\n(5 mm above the work zero)\nG21 G90 G0 Z5\n' },
+];
+
+let macCard = null;          // per slot { name, text }, or null without a file. Null until read
+let macRead = false;         // the card was read, or could not be, since connecting
+let macDrafts = {};          // slot → edited text not uploaded yet
+let macSel = 0;
+let macSdActive = false;     // the controller is running a file from the card
+
+// Slot of a file name, or -1. The card may keep names in capitals
+function macSlot(file) {
+  const m = file.match(/^button([1-8])\.macro$/i);
+  return m ? m[1] - 1 : -1;
+}
+function macCardText(i) { return macCard && macCard[i] ? macCard[i].text : ''; }
+function macText(i) { return macDrafts[i] ?? macCardText(i); }
+
+function macTitle(text) {
+  const first = text.trimStart().split('\n')[0];
+  const m = first.match(/^\(\s*TITLE\s*:([^)]*)\)/i) || first.match(/^;\s*TITLE\s*:(.*)/i);
+  return m ? m[1].trim() : '';
+}
+
+// Says why a macro can't be used, or ''
+function macProblem(text) {
+  if (!text.trim()) return 'The macro is empty';
+  const m2 = text.split('\n').findIndex(l => !/^\s*\$/.test(l) &&
+    /(^|[^A-Z])M0*2(?![\d.])/.test(stripComment(l).replace(/<[^>]*>|\s/g, '').toUpperCase()));
+  return m2 < 0 ? '' : `Line ${m2 + 1} has M2, which can make the controller wait to run the macro again. Leave it out, or use M30`;
+}
+
+// ── Running ───────────────────────────────────────────────────────────────────
+function macState() { return document.getElementById('stateText').textContent; }
+function macHeld() { return macState().startsWith('HOLD'); }
+// During a manual tool change the controller takes commands, also inside a macro
+function macBusy() { return !!macRun && macState() !== 'TOOL'; }
+function macReady() { return connected && !running && !macRun && !macSdActive && !controllerBusy() && macState() === 'IDLE'; }
+
+function macStart(i) {
+  let problem = controllerBusy() || (macSdActive ? 'A program is running from the SD card' : '') || macProblem(macCardText(i));
+  if (!problem) try { prbCheckReady(); } catch(e) { problem = e.message; }
+  if (problem) { macError(problem); return; }
+  const { name, text } = macCard[i], line = '$F=/' + name;
+  const run = macRun = { slot: i, title: macTitle(text) || name, ended: false, reason: '' };
+  macError('');
+  log('tx', line);
+  log('info', 'Macro started: ' + run.title);
+  // The ok only means that the file was opened
+  cmdSend(line, raw => {
+    if (raw === 'ok' || macRun !== run) return;
+    macEnd('could not be started (' + raw + ')');
+    cmdSend('');   // so that the next G-code is accepted
+  });
+  updateRunButtons();
+  macRenderButtons();
+}
+
+// Ends the run. problem: what went wrong, to go after the title. Empty when it finished
+function macEnd(problem) {
+  if (!macRun) return;
+  const { title } = macRun;
+  macRun = null;
+  if (problem) macError(`${title} ${problem}`);
+  else log('info', '✓ Macro finished: ' + title);
+  updateRunButtons();
+  macRenderButtons();
+}
+
+function macError(text) {
+  document.getElementById('macroError').textContent = text;
+  if (text) log('err', 'Macro: ' + text);
+}
+
+function macResume() { if (macHeld()) rtSend('~'); }
+function macHold()   { rtSend(macHeld() ? '~' : '!'); }
+function macStop()   { rtSend('!'); setTimeout(sendReset, 150); }
+
+// Sees every line while a macro runs. Returns true when the line needs nothing else
+function macOnLine(raw) {
+  let m;
+  if ((m = raw.match(/^error:(\d+) in SD file at line (\d+)/))) {
+    macRun.reason = `stopped at line ${m[2]} with error:${m[1]}` + (macRun.reason && `. ${macRun.reason}`);
+    return true;
+  }
+  if (raw.startsWith('error:') && !sentQueue.length) {
+    macEnd((macRun.reason || 'stopped with ' + raw) + '. The spindle and coolant stay as they were.');
+    cmdSend('');   // grblHAL refuses G-code after an error until it gets an empty line
+    return true;
+  }
+  if ((m = raw.match(/^\[MSG:Err(?:or)?:\s*(.*)\]$/))) macRun.reason = m[1];
+  else if (raw === '[MSG:Pgm End]') { macRun.ended = true; rtSend('?'); }
+  else if (raw.startsWith('ALARM:')) macEnd('stopped with ' + raw);
+  else if (raw.startsWith('Grbl')) macEnd('was stopped by a reset');
+  return false;
+}
+
+function macOnStatus(parts) {
+  if (!parts.some(p => p.startsWith('FW:'))) {   // a full report leaves out the file
+    macSdActive = parts.some(p => p.startsWith('SD:'));
+    if (macRun && macRun.ended) {
+      if (macSdActive) macRun.ended = false;     // that was the controller's check before the real run
+      else macEnd('');
+    }
+  }
+  if (macRun) updateRunButtons();
+  macUpdateButtons();
+  if (!macRead && prbNewOpt && macReady() && !sentQueue.length && esPhase === 'idle' && ttPhase === 'idle') macLoad(true);
+}
+
+function macOnClose() {
+  macEnd('may still be running. The connection was lost');
+  macCard = null; macRead = false; macSdActive = false;
+  prbFileStatus('', '', 'macStatus');
+  macRender();
+}
+
+// ── Files on the card ─────────────────────────────────────────────────────────
+function macJob(text, job, quiet) { return prbFileJob(text, job, 'macStatus', quiet); }
+
+// auto: the first read after connecting
+function macLoad(auto) {
+  return macJob('Reading the macros…', async () => {
+    macRead = true;
+    try {
+      const card = Array(MAC_COUNT).fill(null);
+      for (const f of await prbReadFolder()) {
+        const i = macSlot(f.name);
+        if (i >= 0) card[i] = { name: f.name, text: f.size ? await prbReadText(f.name) : '' };
+      }
+      macCard = card;
+    } catch(e) {
+      if (e.message === 'Stopped') macRead = false;   // try again later
+      throw e;
+    }
+    Object.keys(macDrafts).forEach(i => macSetDraft(i, macDrafts[i]));
+    const n = macCard.filter(f => f && f.text.trim()).length;
+    return auto ? '' : n ? `${n} of ${MAC_COUNT} macros are on the card` : 'There are no macros on the card yet';
+  }, auto);
+}
+
+function macSave() {
+  const i = macSel, text = macText(i), name = macCard && macCard[i] ? macCard[i].name : macName(i);
+  const problem = macProblem(text);
+  if (problem) { prbFileStatus(problem, 'err', 'macStatus'); return; }
+  return macJob('Uploading ' + name + '…', async () => {
+    prbCheckUpload();
+    if (!macCard) throw new Error('The card has not been read yet. Click REFRESH first');
+    try { macCard[i] = { name, text: await fileUpload(name, text) }; }
+    catch(e) {
+      // The old macro may be gone, so its button must not stay
+      try { macCard[i] = { name, text: await prbReadText(name) }; }
+      catch(_) { macCard[i] = null; macRead = false; }
+      throw e;
+    }
+    if (macDrafts[i] === text) delete macDrafts[i];
+    return name + ' uploaded and checked' + (macTitle(text) ? '' : '. It has no title, so its button shows the file name');
+  });
+}
+
+function macDelete() {
+  const i = macSel, file = macCard && macCard[i];
+  if (!file || !confirm(`Delete ${macTitle(file.text) || 'this macro'} (${file.name}) from the card?`)) return;
+  return macJob('Deleting ' + file.name + '…', async () => {
+    await linkCommand('$FD=/' + file.name);
+    macCard[i] = null;
+    return file.name + ' deleted';
+  });
+}
+
+// ── Editor ────────────────────────────────────────────────────────────────────
+function macSetDraft(i, text) {
+  if (text === macCardText(i)) delete macDrafts[i];
+  else macDrafts[i] = text;
+}
+function macEdited() { macSetDraft(macSel, document.getElementById('macEditor').value); macRender(); }
+function macUndo() { delete macDrafts[macSel]; macRender(); }
+function macSelect(i) { macSel = i; macRender(); }
+
+function macReplaceText(text) {
+  if (macDrafts[macSel] && !confirm('Replace your changes that are not uploaded yet?')) return;
+  macSetDraft(macSel, text);
+  macRender();
+}
+function macLoadStarter(select) {
+  const starter = MAC_STARTERS[select.value];
+  select.value = '';
+  if (starter) macReplaceText(starter.text);
+}
+async function macOpenLocal(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const text = (await file.text()).replace(/\r\n/g, '\n');
+  input.value = '';
+  macReplaceText(text);
+}
+
+// ── Rendering ─────────────────────────────────────────────────────────────────
+function macRender() {
+  const list = document.getElementById('macList');
+  list.innerHTML = '';
+  for (let i = 0; i < MAC_COUNT; i++) {
+    const file = macCard && macCard[i], text = macText(i), state = [macName(i)];
+    if (file) state.push(file.text.trim() ? 'on the card' : 'empty file on the card');
+    if (i in macDrafts) state.push('edited, not uploaded');
+    const div = document.createElement('div');
+    div.className = 'prb-file' + (i === macSel ? ' active' : '');
+    div.textContent = `${i + 1}. ` + (macTitle(text) || (text.trim() ? 'No title' : 'Free'));
+    const small = document.createElement('small');
+    small.textContent = state.join(' · ');
+    div.appendChild(small);
+    div.onclick = () => macSelect(i);
+    list.appendChild(div);
+  }
+  const ed = document.getElementById('macEditor'), text = macText(macSel);
+  if (ed.value !== text) ed.value = text;
+  ed.readOnly = prbFileBusy;
+  const set = (id, disabled) => { document.getElementById(id).disabled = disabled; };
+  ['macRefreshBtn', 'macSaveBtn', 'macStarter', 'macOpenBtn'].forEach(id => set(id, prbFileBusy));
+  set('macUndoBtn', prbFileBusy || !(macSel in macDrafts));
+  set('macDeleteBtn', prbFileBusy || !(macCard && macCard[macSel]));
+  macRenderButtons();
+}
+
+// The Macros module on the RUN page: one button for each macro on the card
+function macRenderButtons() {
+  const grid = document.getElementById('macroGrid');
+  grid.innerHTML = '';
+  (macCard || []).forEach((file, i) => {
+    if (!file || !file.text.trim()) return;
+    const btn = document.createElement('button');
+    btn.className = 'macro-btn' + (macRun && macRun.slot === i ? ' running' : '');
+    btn.textContent = macTitle(file.text) || file.name;
+    btn.onclick = () => macStart(i);
+    grid.appendChild(btn);
+  });
+  document.getElementById('macroNote').textContent = grid.children.length ? ''
+    : !connected ? 'Connect to load the macros from the SD card.'
+    : macCard ? 'No macros on the SD card. Add them on the MACROS tab.'
+    : macRead && !prbFileBusy ? 'The SD card could not be read. See the MACROS tab.'
+    : 'The macros load when the machine is idle.';
+  macUpdateButtons();
+}
+
+function macUpdateButtons() {
+  const ready = macReady();
+  document.querySelectorAll('#macroGrid .macro-btn').forEach(b => { b.disabled = !ready; });
+}
+
+document.getElementById('macStarter').innerHTML = '<option value="">Load a starter…</option>' +
+  MAC_STARTERS.map((s, i) => `<option value="${i}">${s.name}</option>`).join('');
 
 prbLoadState();
 prbRender();
+macRender();
 </script>
 </body>
 </html>
