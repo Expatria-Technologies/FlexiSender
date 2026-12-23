@@ -182,6 +182,27 @@
   .state-badge.alarm { background: var(--red2); color: #fff; animation: pulse 0.8s infinite; }
   .state-badge.jog   { background: var(--accent2); color: #fff; }
   .state-badge.home  { background: var(--orange); color: #fff; }
+  .state-badge.tool  { background: var(--teal); color: #fff; }
+
+  /* TOOL CHANGE PANEL: stays on top of every tab, clear of the toolbar */
+  .tc-panel { display: none; position: fixed; top: 140px; right: 24px; z-index: 450; width: 340px; max-height: calc(100vh - 148px); overflow-y: auto; background: var(--surface); border: 2px solid var(--teal); border-radius: var(--radius); padding: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+  .tc-panel.show { display: block; }
+  .tc-panel.bad  { border-color: var(--red); }
+  .tc-title { font-family: var(--cond); font-weight: 700; font-size: 20px; letter-spacing: 0.5px; }
+  .tc-sub   { color: var(--text2); margin-top: 2px; }
+  .tc-steps { margin: 12px 0 0 18px; line-height: 1.6; }
+  .tc-note, .tc-warn { margin-top: 12px; padding: 8px 10px; border-radius: var(--radius-sm); line-height: 1.45; background: var(--surface3); }
+  .tc-warn  { background: rgba(239,68,68,0.15); color: var(--red); }
+  .tc-btns  { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .tc-btns .tb-btn { padding: 12px 8px; white-space: normal; }
+  .tc-btns .tb-btn.wide { grid-column: 1 / -1; }
+  .tc-btns .tb-btn:disabled { opacity: 0.35; cursor: default; }
+  .tc-jog   { display: none; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 14px; }
+  .tc-jog.show { display: grid; }
+  .tc-jog .jog-btn { width: 100%; height: 40px; border-radius: var(--radius-sm); }
+  .tc-jog-steps { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; }
+  .tc-jog-steps span { width: 24px; color: var(--text2); font-family: var(--cond); font-weight: 700; }
+  .tc-jog-steps .step-btn { flex: 1; }
 
   /* JOG MODE TOGGLE */
   .jog-mode-toggle { display: flex; align-items: center; gap: 5px; margin-left: auto; margin-right: 4px; flex-shrink: 0; }
@@ -410,7 +431,8 @@
   /* Default: tall enough to show ~3x more output than the old 320px cap */
   #mod-console .right-console-wrap { border: none; border-radius: 0; max-height: none; }
   #mod-console .module-body        { padding: 0; }
-  #mod-console .console-out        { flex: 0 1 auto; min-height: 60px; } /* fixed height, so new lines don't push other tiles around */
+  #mod-console .console-out        { flex: 1 1 auto; min-height: 60px; } /* height set below or by the tile, so new lines don't push other tiles around */
+  #mod-console .con-input          { width: 0; } /* grows to fit, and lets the tile get narrow */
 
   #mod-console[data-mod-size="normal"] .console-out       { height: min(460px, calc(100vh - 300px)); font-size: 11px; line-height: 1.6; }
   #mod-console[data-mod-size="normal"] .con-input         { font-size: 16px; }
@@ -452,12 +474,7 @@
   #mod-tooltable[data-mod-size="xxl"] .tt-td                { font-size: 13px; padding: 10px 12px; }
   #mod-tooltable[data-mod-size="xxl"] .tt-status-pill       { font-size: 11px; padding: 4px 12px; }
 
-  /* ── Module lock bar ─────────────────────────────────────────────────────── */
-  .mod-lock-bar {
-    display: flex; align-items: center; justify-content: flex-end;
-    padding: 3px 10px; background: var(--surface); border-bottom: 1px solid var(--border);
-    flex-shrink: 0; height: 28px;
-  }
+  /* ── Module lock button ─────────────────────────────────────────────────────── */
   .mod-lock-btn {
     display: flex; align-items: center; gap: 5px;
     background: none; border: 1px solid transparent; border-radius: var(--radius-sm);
@@ -467,6 +484,7 @@
   }
   .mod-lock-btn:hover { border-color: var(--border2); color: var(--text); background: var(--surface2); }
   .mod-lock-btn #modLockIcon { font-size: 16px; line-height: 1; }
+  @media (max-width: 720px) { #modLockLabel { display: none; } }
 
   /* Locked state — btn turns orange, handles become inert */
   body.mod-locked .mod-lock-btn { border-color: var(--accent2); color: var(--accent); background: rgba(229,92,0,0.12); }
@@ -522,6 +540,7 @@
   /* CENTER - 3D VIEWPORT */
   .center-panel { display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
   .viewport-header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .viewport-header button { flex-shrink: 0; white-space: nowrap; }
   .file-name { font-family: var(--mono); font-size: 11px; color: var(--text2); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .view-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--cond); font-size: var(--btn-fs-sm); letter-spacing: 1px; text-transform: uppercase; padding: 2px 11px; cursor: pointer; transition: all 0.12s; border-radius: 20px; }
   .view-btn:hover { color: var(--accent); border-color: var(--accent2); }
@@ -927,6 +946,7 @@
     display: flex;
     flex-direction: column;
     width: 282px;
+    max-width: 100%;
     max-height: 100%;
     z-index: 110;
     overflow: hidden;
@@ -935,6 +955,30 @@
   .module-card:hover { box-shadow: 0 8px 36px rgba(0,0,0,0.8); }
   .module-card.mod-hidden { display: none !important; }
   .module-card.mod-folded .module-body { display: none; }
+  .module-card.mod-folded { height: auto !important; }
+  /* Resize zones along the edges and corners of a tile */
+  .mod-resize { position: absolute; z-index: 5; touch-action: none; }
+  .mod-resize[data-edge="n"]  { top: 0; left: 0; right: 0; height: 5px; cursor: ns-resize; }
+  .mod-resize[data-edge="s"]  { bottom: 0; left: 0; right: 0; height: 6px; cursor: ns-resize; }
+  .mod-resize[data-edge="w"]  { left: 0; top: 0; bottom: 0; width: 6px; cursor: ew-resize; }
+  .mod-resize[data-edge="e"]  { right: 0; top: 0; bottom: 0; width: 6px; cursor: ew-resize; }
+  .mod-resize[data-edge="nw"] { left: 0; top: 0; width: 12px; height: 12px; cursor: nwse-resize; }
+  .mod-resize[data-edge="ne"] { right: 0; top: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+  .mod-resize[data-edge="sw"] { left: 0; bottom: 0; width: 18px; height: 18px; cursor: nesw-resize; }
+  .mod-resize[data-edge="se"] { right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; }
+  .mod-resize[data-edge="sw"]::after, .mod-resize[data-edge="se"]::after {
+    content: ''; position: absolute; bottom: 4px; width: 8px; height: 8px;
+    border-bottom: 2px solid var(--text3); opacity: 0.8;
+  }
+  .mod-resize[data-edge="sw"]::after { left: 4px;  border-left: 2px solid var(--text3);  border-bottom-left-radius: 7px; }
+  .mod-resize[data-edge="se"]::after { right: 4px; border-right: 2px solid var(--text3); border-bottom-right-radius: 7px; }
+  .mod-resize:hover::after { border-color: var(--accent); opacity: 1; }
+  @media (pointer: coarse) {
+    .mod-resize[data-edge="s"] { height: 12px; }
+    .mod-resize[data-edge="w"], .mod-resize[data-edge="e"] { width: 10px; }
+    .mod-resize[data-edge="sw"], .mod-resize[data-edge="se"] { width: 28px; height: 28px; }
+  }
+  body.mod-locked .mod-resize, .mod-folded .mod-resize { display: none; }
   .module-card.mod-folded .module-drag-handle { cursor: pointer; border-bottom: none; }
   .module-card.mod-folded .module-drag-title::after { content: ' ▾'; color: var(--accent); }
   .module-drag-handle {
@@ -948,7 +992,7 @@
   .module-drag-title { font-family: var(--cond); font-weight: 700; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--text3); flex: 1; }
   .module-drag-close { background: none; border: none; color: var(--text2); font-size: 17px; cursor: pointer; padding: 0 2px; line-height: 1; transition: color 0.12s; flex-shrink: 0; }
   .module-drag-close:hover { color: var(--red); }
-  .module-body { padding: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - 130px); }
+  .module-body { flex: 1 1 auto; padding: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - 130px); }
   .module-body::-webkit-scrollbar { width: 4px; }
   .module-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
 
@@ -1119,6 +1163,32 @@
   </div>
 </div>
 
+<!-- TOOL CHANGE PANEL -->
+<div class="tc-panel" id="tcPanel">
+  <div id="tcBody"></div>
+  <div class="tc-jog" id="tcJog">
+    <button class="jog-btn" data-dir="X-">←</button>
+    <button class="jog-btn" data-dir="X+">→</button>
+    <button class="jog-btn" data-dir="Y+">↑</button>
+    <button class="jog-btn" data-dir="Y-">↓</button>
+    <button class="jog-btn z-up" style="grid-column:span 2" data-dir="Z+">Z↑</button>
+    <button class="jog-btn z-down" style="grid-column:span 2" data-dir="Z-">Z↓</button>
+    <div class="tc-jog-steps"><span>XY</span>
+      <button class="step-btn xy-step-btn" onclick="setStepXY(0.1)">0.1</button>
+      <button class="step-btn xy-step-btn" onclick="setStepXY(1)">1</button>
+      <button class="step-btn xy-step-btn active" onclick="setStepXY(10)">10</button>
+      <button class="step-btn xy-step-btn" onclick="setStepXY(50)">50</button>
+    </div>
+    <div class="tc-jog-steps"><span>Z</span>
+      <button class="step-btn z-step-btn" onclick="setStepZ(0.01)">0.01</button>
+      <button class="step-btn z-step-btn" onclick="setStepZ(0.1)">0.1</button>
+      <button class="step-btn z-step-btn active" onclick="setStepZ(1)">1</button>
+      <button class="step-btn z-step-btn" onclick="setStepZ(10)">10</button>
+    </div>
+  </div>
+  <div class="tc-btns" id="tcButtons"></div>
+</div>
+
 <!-- TAB BAR -->
 <div class="tab-bar">
   <button class="tab-btn active" id="tab-run" onclick="switchTab('run')">RUN</button>
@@ -1134,14 +1204,6 @@
 
 <!-- TAB: RUN -->
 <div class="tab-panel active" id="tabpanel-run" style="flex-direction:column;overflow:hidden;">
-
-<!-- MODULE LOCK BAR -->
-<div class="mod-lock-bar">
-  <button class="mod-lock-btn" id="modLockBtn" onclick="toggleModLock()" title="Lock / unlock module positions">
-    <span id="modLockIcon">🔓</span>
-    <span id="modLockLabel">UNLOCKED</span>
-  </button>
-</div>
 
 <!-- MAIN -->
 <div class="main">
@@ -1436,6 +1498,10 @@
   <div class="center-panel" style="flex:1">
     <div class="viewport-header">
       <span class="file-name" id="fileName">No file loaded</span>
+      <button class="mod-lock-btn" id="modLockBtn" onclick="toggleModLock()" title="Lock / unlock module positions">
+        <span id="modLockIcon">🔓</span>
+        <span id="modLockLabel">UNLOCKED</span>
+      </button>
       <button class="view-btn active" onclick="setView('iso')">ISO</button>
       <button class="view-btn" onclick="setView('top')">TOP</button>
       <button class="view-btn" onclick="setView('front')">FRONT</button>
@@ -1523,7 +1589,7 @@
   <div class="modules-page">
     <div class="modules-page-header">
       <div class="modules-page-title">Modules</div>
-      <div class="modules-page-hint">Toggle modules on or off, then pick a size. Enabled modules appear as floating panels on the RUN page — drag their title bar to reposition them. A panel dragged close to an edge of the 3D viewer or to another panel snaps to it and stays there when the window is resized. Panels never cover each other: one that doesn't fit is folded to its title bar, and a click on that opens it.</div>
+      <div class="modules-page-hint">Toggle modules on or off, then pick a size. Enabled modules appear as floating panels on the RUN page — drag their title bar to reposition them, or an edge or corner to resize them. Picking a size here sets the text size and undoes a dragged size. A panel dragged close to an edge of the 3D viewer or to another panel snaps to it and stays there when the window is resized. Panels never cover each other: one that doesn't fit is folded to its title bar, and a click on that opens it.</div>
     </div>
     <div class="modules-config-grid">
 
@@ -2865,7 +2931,7 @@ function onOpen() {
   document.getElementById('connectBtn').textContent = 'DISCONNECT';
   setPollRate(POLL_NORM);
   rtSend('\x18');
-  setTimeout(() => { sentQueue.length = 0; rxInFlight = 0; cmdSend('$I+'); }, 600);
+  setTimeout(() => { sentQueue.length = 0; rxInFlight = 0; cmdSend('$I+', () => tcReadSetup()); }, 600);
   const fb = document.getElementById('limitsFrameBtn');
   if (fb && progLimits) fb.disabled = false;
 }
@@ -2878,6 +2944,8 @@ function onClose() {
   clearInterval(statusInterval);
   running = false; paused = false;
   rxInFlight = 0; sentQueue.length = 0;
+  tcClear();
+  tcSetup = { mode: null, options: 0, atc: false }; tcHomed = null; tcHasReference = false; tcReading = false; tcSdStopped = 0;
   updateRunButtons();
   const fb = document.getElementById('limitsFrameBtn');
   if (fb) fb.disabled = true;
@@ -2908,7 +2976,9 @@ function linkSend(data) {
 
 // cmdSend: tracked G-code / $ command, terminated with \n
 // done: optional, called with the 'ok' or 'error:N' that answers this line
-function cmdSend(line, done) {
+// tag: optional, { job } for a program line, { quiet } to keep errors out of the
+// console, { note } for the comment on a tool change line
+function cmdSend(line, done, tag) {
   if (link) { log('err', controllerBusy() + '. Not sent: ' + line); return; }
   const frame = line + '\n';
   const bytes = byteLen(frame);
@@ -2920,37 +2990,44 @@ function cmdSend(line, done) {
     ws.send(frame);
   }
   rxInFlight += bytes;
-  sentQueue.push({ line, bytes, done });
+  const sent = { line, bytes, done, ...tag };
+  sentQueue.push(sent);
+  tcOnSent(sent);
 }
 
 // ── Response parser ───────────────────────────────────────────────────────────
 function parseResponse(raw) {
+  if (raw.includes(' in SD file at line ')) tcSdJob = false;   // the program ends on an error
   if (macRun && macOnLine(raw)) return;
 
   // Status report — real-time push, not tied to any sent command
   if (raw.startsWith('<') && raw.endsWith('>')) { parseStatus(raw.slice(1, -1)); return; }
 
+  // ok / error answers the oldest entry in sentQueue and frees its bytes
+  const answer = raw === 'ok' || raw.startsWith('error:');
+  const sent = answer ? sentQueue.shift() : undefined;
+  if (sent) rxInFlight = Math.max(0, rxInFlight - sent.bytes);
+  const hasOwner = !!(sent && sent.done);   // the sender of the line wants this answer
+
   // Settings engine gets first look at every line during load phases
-  if (esPhase !== 'idle' && settingsIntercept(raw)) return;
+  if (!hasOwner && esPhase !== 'idle' && settingsIntercept(raw)) return;
 
   // Tool table accumulator — must run BEFORE the generic ok handler so it
   // can catch the terminating 'ok' that closes the $TTLIST response stream.
-  if (ttPhase === 'loading' && toolTableIntercept(raw)) return;
+  if (!hasOwner && ttPhase === 'loading' && toolTableIntercept(raw)) return;
 
-  // ok / error — consume the oldest entry from sentQueue and free its bytes
-  if (raw === 'ok' || raw.startsWith('error:')) {
-    const sent = sentQueue.shift();
-    if (sent) {
-      rxInFlight = Math.max(0, rxInFlight - sent.bytes);
-    }
-    if (raw.startsWith('error:')) {
-      log('err', raw + (sent ? '  ← "' + sent.line + '"' : ''));
+  if (answer) {
+    if (raw !== 'ok') {
+      if (!(sent && sent.quiet)) log('err', raw + (sent ? '  ← "' + sent.line + '"' : ''));
       onSettingWriteErr(raw);
-      if (running) { running = false; updateRunButtons(); log('alarm', 'Stream halted on error. Fix G-code and restart.'); }
+      // During a manual tool change no job lines are in flight, so an error
+      // comes from a jog, a touch-off or a typed command. The job survives it.
+      if (running && !tcManual() && !(sent && sent.quiet)) { running = false; updateRunButtons(); log('alarm', 'Stream halted on error. Fix G-code and restart.'); }
     } else {
       if (pendingSettingWrite) { onSettingWriteOk(); }
     }
     if (sent && sent.done) sent.done(raw);
+    tcOnAnswer(sent, raw);
     pumpQueue();
     updateBufDisplay();
     return;
@@ -2969,12 +3046,15 @@ function parseResponse(raw) {
   if (raw.startsWith('ALARM:')) {
     log('alarm', raw);
     setMachineState('ALARM');
-    running = false; updateRunButtons();
+    running = false;
+    tcOnAlarm(raw);
+    updateRunButtons();
     probeAbort(raw);
     return;
   }
 
   if (raw.startsWith('[')) probeOnMessage(raw);
+  if (raw.startsWith('[MSG:')) tcOnMessage(raw.slice(5).replace(/\]$/, ''));
 
   // [OPT:V,15,128] — parse actual RX buffer size from build info
   if (raw.startsWith('[OPT:')) {
@@ -2997,7 +3077,7 @@ function parseResponse(raw) {
 
   // Welcome message: the controller has reset, which puts it back in G54 without
   // reporting it. 0x87 asks for a full status report, including WCS: and WCO:.
-  if (raw.startsWith('Grbl')) rtSend('\x87');
+  if (raw.startsWith('Grbl')) { rtSend('\x87'); tcOnReset('The controller was reset.'); }
 
   if (raw.startsWith('[') || raw.startsWith('Grbl') || raw.startsWith('GrblHAL') || raw.startsWith('>')) {
     log('info', raw); return;
@@ -3036,6 +3116,7 @@ function parseStatus(s) {
     }
     if (key === 'Ln' && !macRun) {   // a macro's line numbers mean nothing to the toolpath
       const ln = parseInt(vals[0]);
+      if (tcSkipLine(ln)) continue;
       document.getElementById('lineVal').textContent = ln;
       segmentIndex = ln;
       updateExecutedPath(segmentIndex);
@@ -3072,6 +3153,7 @@ function parseStatus(s) {
   if (posKey) updatePosition(posKey, posVals);
   macOnStatus(parts);
   probeOnStatus(parts);
+  tcOnStatus(parts);
   document.getElementById('vpStats').innerHTML =
     `X: ${machineX.toFixed(3)}&nbsp;&nbsp;Y: ${machineY.toFixed(3)}&nbsp;&nbsp;Z: ${machineZ.toFixed(3)}<br>` +
     `RX: ${rxInFlight}/${RX_BUFFER_SIZE}B&nbsp;&nbsp;QUEUE: ${sentQueue.length}`;
@@ -3102,7 +3184,7 @@ function setMachineState(s) {
   const badge = document.getElementById('stateBadge');
   badge.className = 'state-badge';
   const sl = s.toLowerCase().split(':')[0];
-  if (['idle','run','hold','alarm','jog','home','door','check','sleep'].includes(sl)) badge.classList.add(sl);
+  if (['idle','run','hold','alarm','jog','home','door','check','sleep','tool'].includes(sl)) badge.classList.add(sl);
   document.getElementById('stateText').textContent = s.toUpperCase();
 }
 
@@ -3118,12 +3200,13 @@ function updateBufDisplay() {
 // ═══════════════════════════════════════════════
 // JOB CONTROL — character-counting pump
 // ═══════════════════════════════════════════════
-function startJob() {
+function startJob(checked) {
   if (!connected) { log('err', 'Not connected'); return; }
   if (macRun) { macResume(); return; }
   if (gcodeLines.length === 0) { log('err', 'No file loaded'); return; }
-  if (controllerBusy()) { log('err', controllerBusy()); return; }
+  if (!running && controllerBusy()) { log('err', controllerBusy()); return; }
   if (running && !paused) return;
+  if (!running && !checked && gcodeLines.some(tcIsChange)) { tcCheckJob(); return; }
   if (paused) {
     paused = false;
     rtSend('~');
@@ -3132,6 +3215,7 @@ function startJob() {
     return;
   }
   running = true; paused = false;
+  tcClear();
   lineHead = 0; rxInFlight = 0; sentQueue.length = 0; segmentIndex = 0;
   esPhase = 'idle';   // ensure settings load can't intercept job oks
   updateRunButtons();
@@ -3142,7 +3226,7 @@ function startJob() {
 function stripComment(line) { return line.replace(/\(.*?\)/g, '').replace(/;.*/, '').trim(); }
 
 function pumpQueue() {
-  if (!running || paused) return;
+  if (!running || paused || tcGate || tcManual()) return;
   try { _pumpQueue(); } catch(e) { log('err', 'pumpQueue: ' + e.message); running = false; updateRunButtons(); }
 }
 
@@ -3165,10 +3249,14 @@ function _pumpQueue() {
     if (rxInFlight + wouldCost > hwm) break;
 
     // Send — cmdSend appends '\n' exactly once.
-    cmdSend(stripped);
+    cmdSend(stripped, null, { job: true, note: raw });
     log('tx', stripped);
     lineHead++;
     updateProgress(lineHead, gcodeLines.length);
+
+    // Nothing may follow M6 until the tool change is over. grblHAL reads new
+    // commands before the lines it already holds, and a jog cancel drops them.
+    if (tcGate) return;
   }
 
   // Job complete when all lines sent AND all oks received
@@ -3176,6 +3264,7 @@ function _pumpQueue() {
     running = false;
     log('info', '✓ Job complete');
     updateRunButtons();
+    tcOnJobEnd();
   }
 }
 
@@ -3195,20 +3284,486 @@ function stopJob() {
   rtSend('!');
   setTimeout(() => rtSend('\x18'), 150);
   rxInFlight = 0; sentQueue.length = 0; lineHead = 0;
+  tcOnStop();
   log('info', 'Job stopped — soft reset sent');
   updateRunButtons();
 }
 
 function updateRunButtons() {
-  ['btnStart'].forEach(id => { document.getElementById(id).disabled = running && !paused; });
-  ['btnPause'].forEach(id => { document.getElementById(id).disabled = !running; });
+  ['btnStart'].forEach(id => { document.getElementById(id).disabled = running && !paused || tcManual(); });
+  ['btnPause'].forEach(id => { document.getElementById(id).disabled = !running || tcManual(); });
   ['btnStop'].forEach(id => { document.getElementById(id).disabled = !running && !paused; });
 
   if (macRun) {
     document.getElementById('btnStart').disabled = !macHeld();
-    ['btnPause', 'btnStop'].forEach(id => { document.getElementById(id).disabled = false; });
+    document.getElementById('btnPause').disabled = tcManual();
+    document.getElementById('btnStop').disabled = false;
   }
 }
+
+// ═══════════════════════════════════════════════
+// TOOL CHANGE
+// ═══════════════════════════════════════════════
+// grblHAL does the tool change. FlexiSender stops sending at M6, helps the
+// operator, and carries on when the status report says the change is over.
+//
+// $341 modes: M6 gets its ok at once and the state becomes Tool. grblHAL then
+//   reads nothing until the sender acknowledges with 0xA3, which also arms its
+//   check that the tool is touched off before a cycle start.
+// Tool change macro (such as the FlexiHAL ATC): the state is Run, Idle or Hold,
+//   and M6 gets its ok when the macro ends. grblHAL does not read commands
+//   while the macro runs, so anything sent would be carried out afterwards.
+
+let tcSetup = { mode: null, options: 0, atc: false };   // $341, $346, macro in charge of M6
+let tcGate = null;             // the M6 being waited on: { sent, tool, name, answered }
+let tc = null;                 // what the panel shows, by kind: manual, macro, check or failed
+let tcNextTool = null;         // latest T word sent
+let tcHomed = null;            // { all, mask } from H:, null when not reported
+let tcHasReference = false;    // tool length reference, from TLR:
+let tcReferenceStale = false;  // Z was zeroed with a tool that was not measured
+let tcSpindleOn = false;
+let tcMessages = [];           // controller messages since M6
+let tcSdJob = false;           // a program runs from the SD card
+let tcSdLinesOff = false;      // its line numbers are wrong after a macro
+let tcSdChange = false;        // its tool change macro is running
+let tcSdStopped = 0;           // time at which the SD program was stopped, until the controller lets go of it
+let tcReading = false;         // tcReadSetup() is waiting for answers
+let tcMacroLine = null;        // last line number reported by a macro
+let tcMacroRan = false;        // tool lengths may have changed
+let tcStopping = false;        // reset sent, the old Tool state may still be reported
+let tcLastReport = 0;
+let tcReportWaiters = [];
+
+function tcWords(line) { return stripComment(line).replace(/<[^>]*>|\s/g, '').toUpperCase(); }
+function tcIsChange(line) { return /m/i.test(line) && !line.startsWith('$') && /(^|[^A-Z])M0*6(?![\d.])/.test(tcWords(line)); }
+
+// grblHAL refuses moves other than jogs during a manual change
+function tcIsMove(line) { return !line.startsWith('$') && /[XYZABCUVW][-+\d.\[#]/.test(tcWords(line)) && !/G(10|28|30|43|92)/.test(tcWords(line)); }
+
+function tcManual() { return !!tc && tc.kind === 'manual'; }
+function tcActive() { return !!tcGate || tcManual(); }
+
+function tcToolName(tool, line) {
+  const comment = (line || '').match(/\(([^)]*)\)|;(.*)/);
+  const entry = ttEntries.find(e => e.tool === tool);
+  return (comment && (comment[1] || comment[2] || '').trim()) || (entry && entry.name) || '';
+}
+
+// ── Reading the controller's setup ────────────────────────────────────────────
+async function tcReadSetup() {
+  const ask = line => new Promise(resolve => cmdSend(line, resolve, { quiet: true }));
+  const setup = { mode: null, options: 0, atc: false };
+  tcReading = true;
+  delete settingsValues[341];
+  const answer = await ask('$341');
+  if (answer === 'ok') {
+    const mode = parseInt(settingsValues[341]);
+    if (!isNaN(mode)) setup.mode = mode;
+    if (await ask('$346') === 'ok') setup.options = parseInt(settingsValues[346]) || 0;
+  } else {
+    setup.atc = answer === 'error:53';   // the modes are off while a macro handles M6
+    await ask('');                       // grblHAL refuses G-code after an error until an empty line
+  }
+  tcSetup = setup;
+  await tcFullReport();
+  tcReading = false;
+  tcRender();
+}
+
+// H: and TLR: are only in a full report, or in the report after they change
+function tcFullReport() {
+  return new Promise(resolve => { tcReportWaiters.push(resolve); rtSend('\x87'); });
+}
+
+// ── Checks before a job starts ────────────────────────────────────────────────
+async function tcCheckJob() {
+  if (tc && tc.kind === 'check') return;
+  const check = tc = { kind: 'check', warnings: null };
+  await Promise.race([tcReadSetup(), new Promise(resolve => setTimeout(resolve, 2000))]);
+  if (tc !== check) return;
+  check.warnings = tcJobWarnings();
+  if (check.warnings.length) tcRender();
+  else startJob(true);
+}
+
+function tcJobWarnings() {
+  const { mode, options, atc } = tcSetup, list = [];
+  if (mode === 4) list.push('The controller ignores M6 ($341 = 4). The job will carry on with the tool that is loaded.');
+  const needsAll = atc || mode === 2 || mode === 3;
+  const homed = !!tcHomed && (tcHomed.all || (!needsAll && tcHomed.mask !== null && !!(tcHomed.mask & 4)));
+  if ((needsAll || mode === 1) && !homed) list.push('The machine is not homed. Tool changes need it, so the job will stop at M6.');
+  if ((mode === 1 || mode === 2) && (!tcHasReference || tcReferenceStale))
+    list.push('There is no tool length reference. At the first tool change, use that tool as the reference or zero Z with it.');
+  return list;
+}
+
+// ── Following the change ──────────────────────────────────────────────────────
+function tcOnSent(sent) {
+  const words = sent.line.startsWith('$') ? '' : tcWords(sent.line);
+  const t = words.match(/(?:^|[^A-Z])(?:T|M61Q)(\d+)/);
+  if (t) tcNextTool = parseInt(t[1]);
+  if (!tcIsChange(sent.line)) return;
+  tcGate = { sent, tool: tcNextTool, name: tcToolName(tcNextTool, sent.note || sent.line), answered: false };
+  tcMessages = [];
+  if (tc) { tc = null; tcRender(); }
+}
+
+function tcOnAnswer(sent, raw) {
+  if (!sent) return;
+  if (raw === 'ok' && /^\$F=/i.test(sent.line)) tcStartSd();   // M6 can come before the first SD: report
+  const setting = raw === 'ok' && sent.line.match(/^\$(341|346)=(\d+)/);
+  if (setting) tcSetup[setting[1] === '341' ? 'mode' : 'options'] = parseInt(setting[2]);
+  if (tcGate && sent === tcGate.sent) {
+    // The next status report tells if the change is over or waits in Tool state
+    if (raw === 'ok') { tcGate.answered = true; rtSend('?'); }
+    else tcFail('The tool change failed', tcFailureText(raw));
+    return;
+  }
+  if (tcGate && raw !== 'ok' && !tcManual()) { tcClear(); return; }   // a line before M6 stopped the job
+  if (tcManual() && !sent.quiet) tcOnManualAnswer(sent.line.replace(/\s/g, '').toUpperCase(), raw);
+}
+
+// Buttons, typed commands and the position display all end up here
+function tcOnManualAnswer(line, raw) {
+  if (raw !== 'ok') {
+    tc.note = line === '$TPW' ? 'The probe did not make contact. Move the tool closer or check the probe, then try again.' : raw + ' from ' + line;
+    cmdSend('', null, { quiet: true });   // clear the error, or grblHAL refuses the rest of the job
+    if (line !== '$TPW') tc.lostNumber = true;   // grblHAL forgets the new tool number on a G-code or jog error
+  } else if (line === '$TPW') {
+    if (!tc.needsMove) { tc.measured = true; tc.note = ''; }
+  } else if (line === '$TLR') {
+    tcReferenceStale = false;
+  } else if (/^G10L20P0.*Z/.test(line) && !tc.needsMove) {
+    tc.zeroed = true; tc.note = '';
+    // Z now fits this tool, but its length was never compared with the reference
+    if (!tc.measured) tcReferenceStale = true;
+  }
+  tcRender();
+}
+
+function tcOnStatus(parts) {
+  const state = parts[0].split(':')[0], fields = {};
+  parts.slice(1).forEach(p => { const i = p.indexOf(':'); if (i > 0) fields[p.slice(0, i)] = p.slice(i + 1); });
+  const full = 'FW' in fields;
+  tcLastReport = Date.now();
+  if ('H' in fields) {
+    const h = fields.H.split(',');
+    tcHomed = { all: h[0] === '1', mask: h.length > 1 ? parseInt(h[1]) : null };
+  } else if (full) tcHomed = null;
+  if ('TLR' in fields) {
+    tcHasReference = fields.TLR === '1';
+    if (!tcHasReference) tcReferenceStale = false;
+  }
+  if ('A' in fields) tcSpindleOn = /[SC]/.test(fields.A);
+  if ('SD' in fields && tcSdStopped) {
+    // grblHAL can't be stopped inside a tool change macro of an SD program. It keeps
+    // the file open and reads no more commands, also after a reset
+    if (Date.now() - tcSdStopped > 1500) tcFailStuck();
+  } else if ('SD' in fields) {
+    if (!tcSdJob) tcStartSd();
+    if (tcSdLinesOff && !macRun) tcShowSdProgress(parseFloat(fields.SD));
+  }
+  else if (!full) tcSdStopped = 0;
+  if (full) tcReportWaiters.splice(0).forEach(resolve => resolve());
+
+  const over = ['Idle', 'Run', 'Check'].includes(state);
+  if (state !== 'Tool') tcStopping = false;
+  if (tcManual()) {
+    if (over) { tcFinish(); return; }
+    const pos = fields.MPos || fields.WPos;
+    tc.still = state === 'Tool' && pos === tc.pos ? tc.still + 1 : 0;
+    // A cycle start button on the machine also starts the move to touch-off
+    if (tc.needsMove && state === 'Tool' && tc.state === 'Tool' && pos !== tc.pos) tc.needsMove = false;
+    tc.pos = pos; tc.state = state;
+    if (tc.still > 30) tc.resuming = false;   // nothing happened, so let the operator try again
+  } else if (state === 'Tool') {
+    if (!tcStopping) tcBeginManual();
+  } else if (tcGate && tcGate.answered) {
+    if (over) { tcFinish(); return; }
+  } else if (tcGate && sentQueue[0] === tcGate.sent) {
+    const expected = tcSetup.atc && tcGate.tool !== currentToolNumber;
+    if (!tc && (expected || (state === 'Hold' && !paused))) tc = { kind: 'macro' };
+    if (tc) tc.state = state;
+  } else if (tcSdJob && !tcGate && (!tc || tc.sd)) {
+    // The program is on the controller, so its M6 cannot be seen. A pause can.
+    // Macro buttons use HOLD and RUN for their own pauses
+    tc = state === 'Hold' && (tcSdChange || !macRun) ? { kind: 'macro', sd: true, state } : null;
+  }
+  tcRender();
+  if (tcMacroRan && state === 'Idle' && !running && !tcSdJob) tcOnJobEnd();
+}
+
+function tcStartSd() { tcSdJob = true; tcSdLinesOff = false; tcSdChange = false; tcMessages = []; }
+
+function tcBeginManual() {
+  tc = { kind: 'manual', tool: tcGate ? tcGate.tool : null, name: tcGate ? tcGate.name : '', state: 'Tool', still: 0, pos: null,
+         loading: true, needsMove: false, measured: false, zeroed: false, reference: false, busy: '', resuming: false, note: '' };
+  const change = tc;
+  paused = false;
+  rtSend('\xA3');   // tool change acknowledged: grblHAL reads commands again
+  updateRunButtons();
+  // $341 can't be read in Tool state. It was read on connect and before the job
+  tcFullReport().then(() => {
+    if (tc !== change) return;
+    // "Change tool at G30" makes the first cycle start a move to the touch-off position
+    tc.needsMove = [1, 2].includes(tcSetup.mode) && !!(tcSetup.options & 2) && !!tcHomed && tcHomed.all;
+    tc.loading = false;
+    tcRender();
+  });
+}
+
+function tcFinish() {
+  if (tcManual()) {
+    sentQueue.length = 0; rxInFlight = 0;   // commands left unread are dropped by grblHAL
+    // With the old number, a later M6 back to that tool would be skipped.
+    // M61 does nothing for a tool that is already selected, so select another first
+    if (tc.lostNumber && tc.tool !== null)
+      ['T' + (tc.tool ? 0 : 1), 'M61 Q' + tc.tool].forEach(line => { log('tx', line); cmdSend(line); });
+  }
+  else if (tcSetup.atc) tcMacroRan = true;
+  tc = null; tcGate = null;
+  tcRender();
+  updateRunButtons();
+  pumpQueue();
+  if (!running) tcOnJobEnd();
+}
+
+function tcOnMessage(text) {
+  text = text.trim();
+  if (text === 'Stop') { tcOnReset('The controller stopped.'); return; }
+  if (text === 'Pgm End') { tcSdJob = false; tcOnJobEnd(); }
+  if (tcSdJob && tcSetup.atc) {
+    if (text.startsWith('ATC: tool change complete')) { tcSdChange = false; tcMessages = []; return; }
+    if (text.startsWith('ATC:')) { tcSdLinesOff = true; tcSdChange = true; tcMacroRan = true; }
+    if (/^Warning: error \d+ in macro/.test(text)) { tcFail('The tool change failed', tcFailureText(text)); return; }
+  }
+  if (!text) return;
+  tcMessages.push(text.replace(/^(ATC|Info): */, '').replace(/(\d)\.0+\b/g, '$1'));
+  if (tcMessages.length > 20) tcMessages.shift();
+  if (tcManual()) {
+    if (text.includes('cycle start to position for touch-off')) tc.needsMove = true;
+    if (text.includes('Perform a probe with $TPW first')) { tc.resuming = false; tc.note = 'grblHAL is waiting for a touch-off before it continues.'; }
+  }
+  tcRender();
+}
+
+function tcFailureText(raw) {
+  const reason = tcMessages.find(m => /^Err(or)?:/.test(m)) || [...tcMessages].reverse().find(m => /^Warning:/.test(m));
+  return (reason ? reason.replace(/^\w+: */, '') + ' (' + raw + ')' : raw) + '.';
+}
+
+// Ends the job and leaves a message that the operator has to close
+function tcFail(title, text) {
+  const macro = tcSetup.atc;
+  tcClear();
+  tc = { kind: 'failed', title, lines: [text] };
+  if (macro) tc.lines.push('Moves already queued may still finish. Check the spindle, the drawbar and the carousel, and which tool is loaded, before you go on.');
+  else tc.lines.push('Check which tool is loaded, and its length, before you go on.');
+  running = false; paused = false;
+  log('alarm', title + ': ' + text);
+  updateRunButtons();
+  tcRender();
+  cmdSend('', null, { quiet: true });
+}
+
+function tcFailStuck() {
+  tcFail('Restart the controller', 'It still has the SD card program open and takes no more commands. RESET does not clear this, so switch the controller off and on.');
+  tcSdStopped = Infinity;   // say it once
+}
+
+function tcOnAlarm(raw) {
+  if (tcSdJob) tcSdStopped = Date.now();
+  tcSdJob = false;
+  if (tcActive()) tcFail('The tool change failed', raw === 'ALARM:5' ? 'The probe did not make contact (ALARM:5).' : raw + '.');
+}
+
+// The controller dropped everything it had, so nothing in flight gets an answer
+function tcOnReset(text) {
+  const changing = tcActive() || (tc && tc.kind === 'macro');
+  if (tcSdJob) tcSdStopped = Date.now();
+  tcSdJob = false;
+  macEnd('was stopped by the controller');
+  sentQueue.length = 0; rxInFlight = 0;
+  if (!running && !changing) return;
+  running = false; paused = false;
+  if (changing) tcFail('The tool change was stopped', [text, ...tcMessages.filter(m => /^Warning:/.test(m)).map(m => m.slice(8).trim() + '.')].join(' '));
+  else log('alarm', text + ' The job has ended.');
+  updateRunButtons();
+}
+
+// STOP and RESET in FlexiSender
+function tcOnStop() {
+  if (tcSdJob) tcSdStopped = Date.now();
+  const macro = tcSetup.atc && (!!tcGate || (tc && tc.kind === 'macro'));
+  tcClear();
+  tcStopping = true;
+  if (macro) tc = { kind: 'failed', title: 'The tool change was stopped', lines: ['Check the spindle, the drawbar and the carousel, and which tool is loaded, before you go on.'] };
+  tcRender();
+}
+
+function tcClear() {
+  tc = null; tcGate = null; tcSdJob = false; tcSdLinesOff = false; tcSdChange = false;
+  tcRender();
+}
+
+function tcOnJobEnd() {
+  if (!tcMacroRan || !ttEntries.length || controllerBusy()) return;
+  tcMacroRan = false;
+  loadToolTable();   // the macro may have stored a new tool length
+}
+
+// Macros report their own line numbers, which mean nothing to the toolpath
+function tcSkipLine(ln) {
+  if ((tcGate && tcSetup.atc) || (tc && tc.kind === 'macro')) { tcMacroLine = ln; return true; }
+  if (tcSdJob && tcSdLinesOff) return true;
+  if (ln === tcMacroLine) return true;
+  tcMacroLine = null;
+  return false;
+}
+
+function tcShowSdProgress(pct) {
+  if (isNaN(pct)) return;
+  document.getElementById('progressFill').style.width = pct.toFixed(1) + '%';
+  document.getElementById('progressText').textContent = pct.toFixed(0) + '% of SD file';
+}
+
+// ── Panel buttons ─────────────────────────────────────────────────────────────
+// Sends one command of a manual change. Resolves to true on ok
+function tcSend(line) {
+  log('tx', line);
+  return new Promise(resolve => cmdSend(line, raw => resolve(raw === 'ok')));
+}
+
+async function tcRunSteps(busy, lines) {
+  const change = tc;
+  change.busy = busy; change.note = '';
+  tcRender();
+  let ok = true;
+  for (const line of lines) {
+    ok = await tcSend(line) && tc === change && !change.needsMove;
+    if (!ok) break;
+  }
+  change.busy = '';
+  return ok;
+}
+
+async function tcTouchOff() { await tcRunSteps('Probing…', ['$TPW']); tcRender(); }
+
+// G49: the reference tool itself has no length offset
+async function tcUseAsReference() {
+  if (await tcRunSteps('Probing…', ['$TPW', '$TLR', 'G49'])) { tc.reference = true; tc.zeroed = false; }
+  tcRender();
+}
+
+function tcZeroZ() { zeroAxis('Z'); }
+
+function tcMoveToTouchOff() {
+  tc.needsMove = false; tc.still = 0;
+  rtSend('~');
+  tcRender();
+}
+
+function tcContinue() {
+  if (tcManual()) { tc.resuming = true; tc.still = 0; }
+  paused = false;
+  rtSend('~');
+  updateRunButtons();
+  tcRender();
+}
+
+function tcStop() { if (running) stopJob(); else sendReset(); }
+function tcClose() { tc = null; tcRender(); }
+
+// ── Panel ─────────────────────────────────────────────────────────────────────
+function tcRender() {
+  const panel = document.getElementById('tcPanel');
+  const view = tc && !(tc.kind === 'check' && !tc.warnings) ? tcView() : null;
+  panel.classList.toggle('show', !!view);
+  if (!view) return;
+  panel.classList.toggle('bad', tc.kind === 'failed');
+  document.getElementById('tcJog').classList.toggle('show', !!view.jog);
+
+  const quiet = tcActive() && Date.now() - tcLastReport > 1500;
+  const list = (cls, items) => (items || []).filter(Boolean).map(t => `<div class="${cls}">${esc(t)}</div>`).join('');
+  tcSetHtml('tcBody', `<div class="tc-title">${esc(view.title)}</div>` + list('tc-sub', [view.sub]) +
+    (view.steps ? `<ol class="tc-steps">${view.steps.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : '') +
+    list('tc-warn', view.warnings) +
+    list('tc-note', [...(view.notes || []), quiet && 'Waiting for the controller. The position shown may be out of date.']));
+  tcSetHtml('tcButtons', view.buttons.map(([label, action, enabled, cls]) =>
+    `<button class="tb-btn ${cls || ''}" onclick="${action}()"${enabled ? '' : ' disabled'}>${label}</button>`).join(''));
+}
+
+// Status reports arrive ten times a second. Leave the buttons alone unless they change
+function tcSetHtml(id, html) {
+  const el = document.getElementById(id);
+  if (el._html !== html) { el._html = html; el.innerHTML = html; }
+}
+
+function tcView() {
+  if (tc.kind === 'check') return {
+    title: 'Before you start', sub: 'This program changes tools with M6.', warnings: tc.warnings,
+    buttons: [['CANCEL', 'tcClose', true], ['START ANYWAY', 'tcStartAnyway', true, 'success']] };
+  if (tc.kind === 'failed') return { title: tc.title, notes: tc.lines, buttons: [['CLOSE', 'tcClose', true, 'wide']] };
+  return tc.kind === 'macro' ? tcMacroView() : tcManualView();
+}
+
+function tcStartAnyway() { tc = null; tcRender(); startJob(true); }
+
+function tcMacroView() {
+  const held = tc.state === 'Hold';
+  const asks = tcMessages.filter(m => /cycle start|install|remove/i.test(m)).slice(-2);
+  const latest = tcMessages.slice(-1);
+  // Messages are printed ahead of the moves before them, so wait for Hold
+  return {
+    title: tcGate && tcGate.tool !== null ? 'Changing to T' + tcGate.tool : tcSetup.atc && asks.length ? 'Tool change' : 'Program paused',
+    sub: tcGate ? tcGate.name : '',
+    notes: held ? (paused ? ['On hold.'] : asks.length ? asks : latest.length ? latest : ['Waiting for a cycle start.'])
+                : ['The controller is changing the tool. Jogging and commands are off until it is done.', ...latest],
+    buttons: [['CONTINUE', 'tcContinue', held, 'success'], ['STOP', 'tcStop', true, 'danger']] };
+}
+
+function tcManualView() {
+  const { mode } = tcSetup, guarded = mode === 1 || mode === 2;
+  const free = !tc.loading && !tc.busy && !tc.resuming && tc.state === 'Tool' && tc.still > 2;
+  const hasReference = tcHasReference && !tcReferenceStale;
+  const view = {
+    title: tc.tool !== null ? 'Tool change: fit T' + tc.tool : 'Tool change',
+    sub: [tc.name && tc.name + '.', 'T' + currentToolNumber + ' was loaded before.'].filter(Boolean).join(' '),
+    jog: !tc.loading, notes: [tc.busy, tc.note], warnings: [], buttons: [] };
+  const stop = ['STOP', 'tcStop', true, 'danger'];
+  const go = enabled => ['CONTINUE', 'tcContinue', free && enabled, 'success'];
+
+  if (tcSpindleOn && !tc.resuming) view.warnings.push('The spindle is on. Stop it before you touch the tool' + (mode === 0 ? ', and start it again before you continue. This mode does neither.' : '.'));
+  if (tc.lostNumber && tc.tool === null) view.warnings.push('After that error the controller keeps the old tool number. Check it before the next tool change.');
+  if (tc.loading) { view.buttons = [stop]; return view; }
+  if (tc.resuming) view.notes = [mode === 3 ? 'Measuring the tool, then resuming.' : 'Moving back, then resuming.'];
+
+  if (guarded && tc.needsMove) {
+    view.steps = ['Fit the tool.', 'Move to the touch-off position.'];
+    view.buttons = [['MOVE TO TOUCH OFF', 'tcMoveToTouchOff', free, 'success'], stop];
+  } else if (guarded && tc.reference && !tc.zeroed) {
+    view.steps = ['This tool is now the length reference.', 'Remove the touch plate.', 'Jog this tool down to Z zero on the work, then zero Z.'];
+    view.buttons = [['ZERO Z', 'tcZeroZ', free, 'wide primary'], go(false), stop];
+  } else if (guarded) {
+    const over = mode === 2 ? 'over the toolsetter' : 'over the touch plate';
+    view.steps = hasReference || tc.measured || tc.zeroed
+      ? ['Fit the tool, and jog it ' + over + ' if needed.', 'Touch off. Or jog to Z zero on the work and zero Z.', 'Clear the touch plate, then continue.']
+      : ['Fit the tool, and jog it ' + over + '.', 'There is no length reference yet. Use this tool as the reference, or jog to Z zero on the work and zero Z.', 'Continue.'];
+    view.buttons = [
+      hasReference ? ['TOUCH OFF', 'tcTouchOff', free, tc.measured ? '' : 'primary'] : ['USE AS REFERENCE', 'tcUseAsReference', free, tc.zeroed ? '' : 'primary'],
+      ['ZERO Z', 'tcZeroZ', free], go(tc.measured || tc.zeroed), stop];
+  } else if (mode === 3) {
+    view.steps = ['Fit the tool.', 'Continue. The controller measures it at the toolsetter and resumes the job.'];
+    view.buttons = [go(true), stop];
+  } else {
+    view.steps = ['Fit the tool.', 'If its length is different, jog to Z zero on the work and zero Z.', 'Jog clear of the work, then continue. The job resumes from where the tool is.'];
+    view.buttons = [['ZERO Z', 'tcZeroZ', free, 'wide'], go(true), stop];
+  }
+  return view;
+}
+
+setInterval(() => { if (tcActive()) tcRender(); }, 500);
+
 
 // sendCmd: for UI-triggered commands (macros, jog, console input).
 // Goes through the same byte-tracking path as job lines so the RX
@@ -3217,7 +3772,9 @@ function updateRunButtons() {
 // Returns whether the command was sent. done: see cmdSend().
 function sendCmd(cmd, done) {
   if (!connected) { log('err', 'Not connected'); return false; }
-  if (controllerBusy()) { log('err', controllerBusy() + '. Not sent: ' + cmd); return false; }
+  // A manual tool change needs jogging and touch-off, so those go through
+  if (controllerBusy() && !tcManual()) { log('err', controllerBusy() + '. Not sent: ' + cmd); return false; }
+  if (tcManual() && tcIsMove(cmd)) { log('err', 'Only jogging can move the machine during a tool change. Not sent: ' + cmd); return false; }
   cmdSend(cmd, done);
   log('tx', cmd);
   return true;
@@ -3230,6 +3787,7 @@ function sendReset() {
   rxInFlight = 0; sentQueue.length = 0; lineHead = 0;
   macEnd('was stopped');
   probeAbort('Stopped');
+  tcOnStop();
   log('info', 'Soft reset');
   updateRunButtons();
 }
@@ -3253,7 +3811,9 @@ function sendManual() {
   if (!cmd) return;
   const m = manualCmd = { cmd, lines: 0, type: '', text: '', open: true };
   m.done = raw => {
-    if (raw !== 'ok') cmdSend('');   // grblHAL refuses G-code after an error until it gets an empty line
+    // grblHAL refuses G-code after an error until it gets an empty line. A manual
+    // tool change sends that itself, see tcOnManualAnswer().
+    if (raw !== 'ok' && !tcManual()) cmdSend('', null, { quiet: true });
     if (m !== manualCmd) return;
     if (!m.lines) log('ok', 'ok');
     m.open = false;
@@ -3418,7 +3978,7 @@ function isInputFocused() {
 }
 
 document.addEventListener('keydown', e => {
-  if (!connected || running) return;
+  if (!connected || (running && !tcManual())) return;
   if (isInputFocused()) return;
   const dir = KB_JOG_MAP[e.key];
   if (!dir || macBusy()) return;
@@ -3910,13 +4470,14 @@ function modLoadState() {
   catch(_) { return {}; }
 }
 
-// Where each tile belongs: { x, y, snapX, snapY, w, h }.
+// Where each tile belongs: { x, y, snapX, snapY, w, h, setW, setH }.
 // A snapped side follows an edge of the 3D viewer ('left', 'right', 'top', 'bottom')
 // or another tile: 'before:id' / 'after:id' sit against it, 'start:id' / 'end:id'
 // line up with its left/top or right/bottom side. x/y are the user's own position
 // and are never overwritten by a resize, so a tile that had to move to stay on
 // screen goes back when there is room again. w/h are the last size on screen, so
-// tiles attached to a tile that is switched off stay where they are.
+// tiles attached to a tile that is switched off stay where they are. setW/setH are
+// the size the user dragged the tile to; without them the size preset applies.
 const modPos = {};
 // Tile ids, most recently moved or opened first. Earlier tiles keep their place
 // and later ones move aside.
@@ -3938,8 +4499,8 @@ function modOverlaps(a, b) {
 }
 
 // The tiles this one is attached to
-function modAnchors(id) {
-  return [modPos[id].snapX, modPos[id].snapY].map(s => s.split(':')[1]).filter(a => modPos[a]);
+function modAnchors(id, positions = modPos) {
+  return [positions[id].snapX, positions[id].snapY].map(s => s.split(':')[1]).filter(a => positions[a]);
 }
 
 function modDependsOn(id, other, seen = new Set()) {
@@ -4008,6 +4569,7 @@ function modAreaSize() { return { w: modArea().clientWidth, h: modArea().clientH
 // folded down to its title bar; clicking that opens it and folds another instead.
 // When there is no room even for that, open tiles are folded too, last in order first.
 function modLayout() {
+  if (_modResize) return;
   const area = modAreaSize();
   // Nothing has a size while the RUN tab is hidden; the observer calls back once
   // it is shown. A drag ends with a layout of its own.
@@ -4020,12 +4582,12 @@ function modLayout() {
   const typing = shown.find(id => modCard(id).contains(document.activeElement));
   const order  = typing ? [typing, ...shown.filter(id => id !== typing)] : shown;
   const folded = new Set();
-  let result = modArrange(order, folded, area);
+  let result = modArrange(order, folded, area, modPos);
   while (!result.fits) {
     const last = order.filter(id => !result.folded.has(id)).pop();
     if (!last) break;
     folded.add(last);
-    result = modArrange(order, folded, area);
+    result = modArrange(order, folded, area, modPos);
   }
 
   shown.forEach(id => {
@@ -4036,9 +4598,10 @@ function modLayout() {
   });
 }
 
-// Work out a place for each tile in order, with those in mustFold as title bars
-function modArrange(order, mustFold, area) {
-  const placed = {}, solid = [], folded = new Set(mustFold);
+// Work out a place for each tile in order, with those in mustFold as title bars.
+// moved holds the tiles that had to give up their own place.
+function modArrange(order, mustFold, area, positions) {
+  const placed = {}, solid = [], folded = new Set(mustFold), moved = new Set();
   let fits = true;
   const target = (snap, own, max, size, axis) => {
     if (snap === 'left'  || snap === 'top')    return 0;
@@ -4054,8 +4617,8 @@ function modArrange(order, mustFold, area) {
   };
   const place = id => {
     if (placed[id]) return;
-    modAnchors(id).forEach(place);
-    const pos = modPos[id], w = pos.w || 0, h = pos.h || 0;
+    modAnchors(id, positions).forEach(place);
+    const pos = positions[id], w = pos.w || 0, h = pos.h || 0;
     const at = height => ({
       x: target(pos.snapX, pos.x, Math.max(0, area.w - w), w, 'x'),
       y: target(pos.snapY, pos.y, Math.max(0, area.h - height), height, 'y'),
@@ -4070,13 +4633,14 @@ function modArrange(order, mustFold, area) {
         free = modNearestFree(rect.x, rect.y, w, rect.h, solid, area);
       }
       if (!free) fits = false;
+      if (!free || free.x !== rect.x || free.y !== rect.y) moved.add(id);
       rect = free || rect;
       solid.push(rect);
     }
     placed[id] = rect;
   };
   order.forEach(place);
-  return { placed, folded, fits };
+  return { placed, folded, fits, moved };
 }
 
 function modToFront(id) { modOrder = [id, ...modOrder.filter(o => o !== id)]; }
@@ -4116,9 +4680,9 @@ function setModSize(id, size, evt) {
   const card    = document.getElementById('mod-' + id);
   const cfgCard = document.getElementById('modcfg-' + id);
   if (!card) return;
-  const w = MOD_SIZES[size] || MOD_SIZES.normal;
-  card.style.width    = w + 'px';
   card.dataset.modSize = size;
+  modPos[id].setW = modPos[id].setH = undefined; // a preset replaces a dragged size
+  modApplySize(id);
   // Update button states in config card
   if (cfgCard) {
     cfgCard.querySelectorAll('.mod-size-btn').forEach(btn => {
@@ -4158,11 +4722,11 @@ function modInitPositions() {
     const y       = s.y       !== undefined ? s.y       : def.y;
     const enabled = s.enabled !== undefined ? s.enabled : def.enabled;
     const size    = s.size    || def.size;
-    modPos[m.id] = { x, y, snapX: s.snapX || '', snapY: s.snapY || '', w: s.w, h: s.h };
+    modPos[m.id] = { x, y, snapX: s.snapX || '', snapY: s.snapY || '', w: s.w, h: s.h, setW: s.setW, setH: s.setH };
     card.style.left  = x + 'px';
     card.style.top   = y + 'px';
-    card.style.width = (MOD_SIZES[size] || MOD_SIZES.normal) + 'px';
     card.dataset.modSize = size;
+    modApplySize(m.id);
     card.classList.toggle('mod-hidden', !enabled);
     if (cfgCard) {
       cfgCard.classList.toggle('enabled', enabled);
@@ -4177,6 +4741,7 @@ function modInitPositions() {
       modLayout();
       modSaveState();
     });
+    modAddResizeZones(card);
     modArea().appendChild(card); // tiles live inside the viewer, clear of the bars above and below it
     modResizeObserver.observe(card);
   });
@@ -4238,8 +4803,11 @@ function modDragEnd() {
   const { card, moved } = _modDrag;
   card.style.zIndex = 110;
   _modDrag = null;
-  if (!moved) return;
-  const id = card.id.slice('mod-'.length);
+  if (moved) modCommit(card.id.slice('mod-'.length));
+}
+
+// Keep a tile where the user just put it
+function modCommit(id) {
   // The tiles it now hangs on may themselves be out of their own place for lack of
   // room. They stay where the user sees them.
   const adopted = new Set();
@@ -4277,6 +4845,151 @@ document.addEventListener('mousemove', e => {
 });
 
 document.addEventListener('mouseup', modDragEnd);
+
+// ── Resize ────────────────────────────────────────────────────────────────────
+// Tiles that use any height they are given. The others are never taller than
+// their content, and scroll when they are made shorter.
+const MOD_FILL_HEIGHT = ['console', 'tooltable'];
+const MOD_MIN_WIDTH = 180;
+const MOD_RESIZE_SNAP = 10; // px at which a dragged side snaps to an edge or another tile
+let _modResize = null;
+
+function modApplySize(id) {
+  const card = modCard(id), { setW, setH } = modPos[id];
+  const fill = MOD_FILL_HEIGHT.includes(id);
+  card.style.width     = (setW || MOD_SIZES[card.dataset.modSize] || MOD_SIZES.normal) + 'px';
+  card.style.height    = setH && fill  ? setH + 'px' : '';
+  card.style.maxHeight = setH && !fill ? `min(100%, ${setH}px)` : '';
+}
+
+function modAddResizeZones(card) {
+  ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se'].forEach(edge => {
+    const zone = document.createElement('div');
+    zone.className = 'mod-resize';
+    zone.dataset.edge = edge;
+    zone.addEventListener('pointerdown', e => modResizeStart(e, card.id.slice('mod-'.length), edge));
+    zone.addEventListener('pointermove', modResizeMove);
+    zone.addEventListener('pointerup', modResizeEnd);
+    zone.addEventListener('pointercancel', modResizeEnd);
+    card.appendChild(zone);
+  });
+}
+
+function modResizeStart(e, id, edge) {
+  if (modLocked || e.button !== 0 || _modResize) return;
+  const card = modCard(id), area = modAreaSize(), rect = modRect(id);
+  const order  = [id, ...modOrder.filter(o => o !== id && modShown(o))];
+  const folded = new Set(order.filter(o => modCard(o).classList.contains('mod-folded')));
+  const rects  = Object.fromEntries(order.map(o => [o, modRect(o)]));
+
+  // Everything holds still during a resize, except the tiles attached to this one
+  const positions = {};
+  const hold = o => { positions[o] = { ...rects[o], h: modPos[o].h, snapX: '', snapY: '' }; };
+  order.forEach(o => {
+    hold(o);
+    if (o !== id && modDependsOn(o, id)) Object.assign(positions[o], { snapX: modPos[o].snapX, snapY: modPos[o].snapY });
+  });
+  const start = modArrange(order, folded, area, positions);
+  order.forEach(o => {
+    if (Math.abs(start.placed[o].x - rects[o].x) > 1 || Math.abs(start.placed[o].y - rects[o].y) > 1) hold(o);
+  });
+
+  // A log that shows its last line keeps showing it
+  const log = document.getElementById('consoleOut');
+  const logAtEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 5;
+
+  // The narrowest and shortest the content allows
+  card.style.width = 'min-content';
+  const minW = Math.min(rect.w, Math.max(MOD_MIN_WIDTH, card.offsetWidth + 10));
+  modApplySize(id);
+  const minH = Math.min(rect.h, id === 'console' ? 150 : 90);
+
+  _modResize = { id, edge, order, folded, positions, area, rect, minW, minH, startX: e.clientX, startY: e.clientY,
+                 setW: modPos[id].setW, setH: modPos[id].setH, logAtEnd, moved: false };
+  e.target.setPointerCapture(e.pointerId);
+  e.preventDefault();
+}
+
+// Give the tile a size and see if everything still has its place
+function modTrySize(setW, setH) {
+  const { id, edge, order, folded, positions, area, rect } = _modResize;
+  Object.assign(modPos[id], { setW, setH });
+  modApplySize(id);
+  const w = modCard(id).offsetWidth, h = modCard(id).offsetHeight;
+  // The side opposite the dragged one stays put. A new width can change the
+  // height too; a tile that sits on something then grows upwards.
+  const keepBottom = edge.includes('n') || (!edge.includes('s') && /^(bottom|before|end)/.test(modPos[id].snapY));
+  Object.assign(positions[id], {
+    x: edge.includes('w') ? rect.x + rect.w - w : rect.x,
+    y: keepBottom         ? rect.y + rect.h - h : rect.y,
+    w, h,
+  });
+  const p = positions[id];
+  if (p.x < 0 || p.y < 0 || p.x + w > area.w || p.y + h > area.h) return false;
+  const result = modArrange(order, folded, area, positions);
+  if (!result.fits || result.moved.size || result.folded.size !== folded.size) return false;
+  _modResize.placed = result.placed;
+  return true;
+}
+
+// The dragged side at a viewer edge or another tile's side, when it is close to one
+function modSnapSide(at, axis) {
+  const { order, positions, area, rect, id } = _modResize;
+  const [size, cross, crossSize] = axis === 'x' ? ['w', 'y', 'h'] : ['h', 'x', 'w'];
+  const near = order.filter(o => o !== id && !modAnchors(o, positions).length).map(o => modRect(o))
+    .filter(o => o[cross] <= rect[cross] + rect[crossSize] + MOD_SNAP_DIST && rect[cross] <= o[cross] + o[crossSize] + MOD_SNAP_DIST);
+  return [0, area[size], ...near.flatMap(o => [o[axis], o[axis] + o[size]])]
+    .filter(v => Math.abs(v - at) <= MOD_RESIZE_SNAP)
+    .sort((a, b) => Math.abs(a - at) - Math.abs(b - at))[0] ?? at;
+}
+
+function modResizeMove(e) {
+  const z = _modResize;
+  if (!z || (!z.moved && e.clientX === z.startX && e.clientY === z.startY)) return;
+  z.moved = true;
+  const { edge, rect } = z, dx = e.clientX - z.startX, dy = e.clientY - z.startY;
+
+  // Go to the wanted size, or as close to it as the other tiles leave room for
+  const approach = (from, to, attempt) => {
+    if (to === from || attempt(to)) return to;
+    let good = from, bad = to;
+    while (Math.abs(bad - good) > 1) {
+      const mid = Math.round((good + bad) / 2);
+      if (attempt(mid)) good = mid; else bad = mid;
+    }
+    return good;
+  };
+  if (/[we]/.test(edge)) {
+    const side = modSnapSide(edge.includes('w') ? rect.x + dx : rect.x + rect.w + dx, 'x');
+    const want = Math.max(z.minW, Math.round(edge.includes('w') ? rect.x + rect.w - side : side - rect.x));
+    z.setW = approach(z.setW || rect.w, want, w => modTrySize(w, z.setH));
+  }
+  if (/[ns]/.test(edge)) {
+    const side = modSnapSide(edge.includes('n') ? rect.y + dy : rect.y + rect.h + dy, 'y');
+    const want = Math.max(z.minH, Math.round(edge.includes('n') ? rect.y + rect.h - side : side - rect.y));
+    z.setH = approach(z.setH || rect.h, want, h => modTrySize(z.setW, h));
+  }
+  modTrySize(z.setW, z.setH);
+  if (z.logAtEnd) document.getElementById('consoleOut').scrollTop = 1e9;
+  if (!z.placed) return;
+  z.order.forEach(o => {
+    modCard(o).style.left = z.placed[o].x + 'px';
+    modCard(o).style.top  = z.placed[o].y + 'px';
+  });
+}
+
+function modResizeEnd() {
+  if (!_modResize) return;
+  const { id, moved } = _modResize;
+  _modResize = null;
+  if (!moved) return;
+  // Dragged taller than its content: follow the content again
+  if (!MOD_FILL_HEIGHT.includes(id) && modCard(id).offsetHeight < modPos[id].setH) {
+    modPos[id].setH = undefined;
+    modApplySize(id);
+  }
+  modCommit(id);
+}
 
 // ── Touch drag ────────────────────────────────────────────────────────────────
 function modTouchStart(e, modId) {
@@ -4335,7 +5048,7 @@ function vpApply() {
 
 function loadSettings() {
   if (!connected) { log('info', 'Connect first'); return; }
-  if (controllerBusy()) { log('err', controllerBusy()); return; }
+  if (running || controllerBusy()) { log('info', (controllerBusy() || 'A job is running') + '. Read this again when it is over'); return; }
   settingsGroups = {}; settingsDefs = {}; settingsValues = {};
   settingsDirty = {}; activeGroupId = null; settingsLoaded = false;
   document.getElementById('settingsStatus').textContent = 'Reading groups\u2026';
@@ -5354,7 +6067,7 @@ function loadToolTable() {
     renderModTT();
     return;
   }
-  if (controllerBusy()) { log('err', controllerBusy()); return; }
+  if (running || controllerBusy()) { log('info', (controllerBusy() || 'A job is running') + '. Read this again when it is over'); return; }
   ttSetStatus('Loading tool table…');
   ttEntries  = [];
   _ttLines   = [];
@@ -6736,7 +7449,7 @@ let prbBuild = 0, prbNewOpt = null;   // from $I+
 function prbEl(id) { return document.getElementById(id); }
 function probeBusy() { return prbRun !== null; }
 // Says what keeps the controller from taking other commands, or ''
-function controllerBusy() { return probeBusy() ? 'Probing is running' : prbFileBusy ? 'Files are being transferred' : macBusy() ? 'A macro is running' : ''; }
+function controllerBusy() { return probeBusy() ? 'Probing is running' : prbFileBusy ? 'Files are being transferred' : tcActive() ? 'A tool change is in progress' : macBusy() ? 'A macro is running' : ''; }
 
 function prbLoadState() {
   PRB_PARAMS.forEach(p => { if (p.key) prbValues[p.key] = String(p.def); });
@@ -7332,7 +8045,7 @@ function macState() { return document.getElementById('stateText').textContent; }
 function macHeld() { return macState().startsWith('HOLD'); }
 // During a manual tool change the controller takes commands, also inside a macro
 function macBusy() { return !!macRun && macState() !== 'TOOL'; }
-function macReady() { return connected && !running && !macRun && !macSdActive && !controllerBusy() && macState() === 'IDLE'; }
+function macReady() { return connected && !running && !macRun && !macSdActive && !tcReading && !controllerBusy() && macState() === 'IDLE'; }
 
 function macStart(i) {
   let problem = controllerBusy() || (macSdActive ? 'A program is running from the SD card' : '') || macProblem(macCardText(i));
