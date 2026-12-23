@@ -6222,10 +6222,10 @@ function prbEdge(name, axis, dir, top) {
   return { name, help: top ? PRB_HELP.edgeTop : PRB_HELP.edgeSide, macro: 'probe_edge', args: () => [axis, dir, top], svg: PRB_DRAW.edge(axis, dir, top) };
 }
 function prbAngle(name, axis, dir) {
-  return { name, help: PRB_HELP.angle, macro: 'probe_angle', args: () => [axis, dir], svg: PRB_DRAW.angle(axis, dir), angle: true };
+  return { name, help: PRB_HELP.angle, macro: 'probe_angle', args: () => [axis, dir], svg: PRB_DRAW.angle(axis, dir) };
 }
 function prbCornerAngle(name, sx, sy) {
-  return { name, help: PRB_HELP.cornerAngle, macro: 'probe_corner_angle', args: () => [sx, sy], svg: PRB_DRAW.cornerAngle(sx, sy), angle: true };
+  return { name, help: PRB_HELP.cornerAngle, macro: 'probe_corner_angle', args: () => [sx, sy], svg: PRB_DRAW.cornerAngle(sx, sy) };
 }
 const PRB_Z = { name: 'Z surface', help: 'Start above the surface, within the max Z distance. Sets Z.', macro: 'probe_z', args: () => [], svg: PRB_DRAW.z() };
 const prbOut = prbCorners('outside', 'probe_outside_corner'), prbIn = prbCorners('inside', 'probe_inside_corner');
@@ -6268,7 +6268,6 @@ const PRB_PAGES = [
 // ── State ─────────────────────────────────────────────────────────────────────
 let prbValues = {};          // parameters and hints by key, as typed
 let prbMode = 0;             // 0 = set work zero, 1 = measure only
-let prbRotate = false;       // edge angle also rotates the WCS
 let prbPage = 'outside';
 let prbItem = PRB_PAGES[0].items[6];
 let prbRun = null;           // { reject } while a routine runs
@@ -6288,11 +6287,10 @@ function prbLoadState() {
     const s = JSON.parse(localStorage.getItem('fs-probing') || '{}');
     Object.assign(prbValues, s.values);
     prbMode = s.mode === 1 ? 1 : 0;
-    prbRotate = !!s.rotate;
   } catch(_) {}
 }
 function prbSaveState() {
-  try { localStorage.setItem('fs-probing', JSON.stringify({ values: prbValues, mode: prbMode, rotate: prbRotate })); } catch(_) {}
+  try { localStorage.setItem('fs-probing', JSON.stringify({ values: prbValues, mode: prbMode })); } catch(_) {}
 }
 
 // ── Rendering ─────────────────────────────────────────────────────────────────
@@ -6341,9 +6339,7 @@ function prbSelect(i) {
 function prbRenderItem() {
   prbEl('prbSelName').textContent = prbItem.name;
   prbEl('prbSelHelp').textContent = prbItem.help;
-  prbEl('prbHints').innerHTML = (prbItem.hints || []).map(k => prbInput(k, PRB_HINTS[k].label)).join('') +
-    (prbItem.angle ? `<label style="display:flex;gap:8px;font-size:12px;color:var(--text2)"><input type="checkbox" ${prbRotate ? 'checked' : ''} onchange="prbRotate=this.checked;prbSaveState()">` +
-      '<span>Also rotate the work coordinates to follow the stock. This sets X, Y and Z, and needs firmware built with rotation enabled.</span></label>' : '');
+  prbEl('prbHints').innerHTML = (prbItem.hints || []).map(k => prbInput(k, PRB_HINTS[k].label)).join('');
   prbRenderButtons();
 }
 
@@ -6439,7 +6435,6 @@ function prbErrorText(e, macro) {
   if (prbLastError) return prbLastError;
   if (e.message === 'ALARM:4') return 'ALARM:4. The probe was already triggered at the start of a move. The XY or Z clearance may be too small.';
   if (/^error:(39|60|64|84)$/.test(e.message)) return `${e.message}. ${macro}.macro could not be opened. Install the scripts on the SCRIPTS page and check that the card is mounted.`;
-  if (e.message === 'error:20' && prbItem.angle && prbRotate) return 'error:20. Rotating the work coordinates needs firmware built with ROTATION_ENABLE.';
   return e.message;
 }
 
@@ -6451,7 +6446,9 @@ async function prbStartRoutine() {
     prbCheckReady();
     if (prbTriggered) throw new Error('The probe is already triggered');
     lines = PRB_PARAMS.filter(p => p.key).map(p => `#${p.num}=${prbNumber(p.key, p.check, p.label)}`);
-    lines.push('#3030=' + prbMode, '#3031=' + (item.angle && prbRotate ? 1 : 0));
+    // #3031=1 would make the angle scripts rotate the WCS. Off for now, because
+    // grblHAL loses its position after a G10 on a rotated WCS.
+    lines.push('#3030=' + prbMode, '#3031=0');
     const hints = {};
     (item.hints || []).forEach(k => { hints[k] = prbNumber(k, 'pos', PRB_HINTS[k].label); });
     lines.push(`o<${item.macro}> call` + item.args(hints).map(a => ` [${a}]`).join(''));
