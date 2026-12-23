@@ -64,6 +64,10 @@
   body.conn-websocket #wsUrl            { display: block; }
   .serial-unsupported-bar { display: none; background: rgba(239,68,68,0.15); border-bottom: 1px solid rgba(239,68,68,0.4); color: var(--red); font-family: var(--cond); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; padding: 6px 16px; flex-shrink: 0; }
   body.serial-unsupported .serial-unsupported-bar { display: block; }
+
+  /* SCREEN MAY SLEEP NOTICE: floats over the page, so that nothing moves when a job starts */
+  .wake-notice { display: none; position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 440; width: max-content; max-width: min(620px, calc(100vw - 32px)); align-items: center; gap: 14px; padding: 12px 14px; background: var(--surface); border: 2px solid var(--yellow); border-radius: var(--radius); font-size: 15px; line-height: 1.4; }
+  .wake-notice.show { display: flex; }
   .status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); flex-shrink: 0; box-shadow: 0 0 0 2px rgba(239,68,68,0.25); }
   .status-dot.connected { background: var(--green); box-shadow: 0 0 0 2px rgba(34,197,94,0.25); }
   .status-dot.connecting { background: var(--yellow); box-shadow: 0 0 0 2px rgba(245,158,11,0.25); animation: pulse 1s infinite; }
@@ -1130,6 +1134,12 @@
 
 <!-- SERIAL NOT SUPPORTED WARNING -->
 <div class="serial-unsupported-bar">⚠ Web Serial API not supported in this browser — use Chrome or Edge for USB/Serial connections</div>
+
+<!-- SCREEN MAY SLEEP NOTICE -->
+<div class="wake-notice" id="wakeNotice" role="status">
+  <span id="wakeText"></span>
+  <button class="tb-btn" onclick="wakeDismiss()">OK</button>
+</div>
 
 <!-- SD CARD DROPDOWN PANEL -->
 <div class="sd-panel" id="sdPanel">
@@ -2937,6 +2947,7 @@ function onClose() {
   const fb = document.getElementById('limitsFrameBtn');
   if (fb) fb.disabled = true;
   probeOnClose();
+  wakeSync();
 }
 
 // Receive buffer shared by both WS and Serial paths
@@ -3144,6 +3155,7 @@ function parseStatus(s) {
   document.getElementById('vpStats').innerHTML =
     `X: ${machineX.toFixed(3)}&nbsp;&nbsp;Y: ${machineY.toFixed(3)}&nbsp;&nbsp;Z: ${machineZ.toFixed(3)}<br>` +
     `RX: ${rxInFlight}/${RX_BUFFER_SIZE}B&nbsp;&nbsp;QUEUE: ${sentQueue.length}`;
+  wakeSync();
 }
 
 function fmtPos(v) { return (parseFloat(v) || 0).toFixed(3); }
@@ -3183,6 +3195,72 @@ function setStatus(s) {
 function updateBufDisplay() {
   document.getElementById('bufVal').textContent = 'RX: ' + rxInFlight + '/' + RX_BUFFER_SIZE + 'B';
 }
+
+// ═══════════════════════════════════════════════
+// SCREEN WAKE LOCK — keeps the screen on while the machine works or waits
+// ═══════════════════════════════════════════════
+let wakeLock = null;         // the browser's lock while it is held
+let wakeAsking = false;
+let wakeProblem = '';        // why the screen may sleep during this run
+let wakeLogged = '', wakeDismissed = false;
+
+// Hold, Door and Tool count too: the job is waiting for the operator. The flags
+// cover moments that read Idle, such as a dwell or the gap between two probe moves.
+function wakeNeeded() {
+  if (!connected) return false;
+  const state = macState().split(':')[0];
+  return running || !!macRun || macSdActive || probeBusy() || ['RUN', 'HOLD', 'DOOR', 'TOOL', 'HOME'].includes(state);
+}
+
+// Takes or releases the lock to match what the machine is doing. Called on every status report
+async function wakeSync() {
+  if (wakeAsking) return;
+  if (!wakeNeeded()) {
+    if (wakeLock) wakeLock.release().catch(() => {});
+    wakeLock = null;
+    wakeSetProblem('');
+    return;
+  }
+  // A hidden page can't hold the lock. It is taken again when the page is back
+  if (wakeLock || wakeProblem || document.hidden) return;
+  if (!navigator.wakeLock) {
+    wakeSetProblem(window.isSecureContext
+      ? 'this browser has no way to keep it on.'
+      : 'browsers only keep it on for pages opened over https or from localhost.');
+    return;
+  }
+  wakeAsking = true;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    wakeLock = lock;
+    // The browser drops the lock when the page is hidden or the battery is low
+    lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+    if (lock.released) wakeLock = null;
+  } catch(e) {
+    if (!document.hidden) wakeSetProblem('the browser refused to keep it on. Battery saver can cause this.');
+  }
+  wakeAsking = false;
+}
+
+function wakeSetProblem(reason) {
+  if (reason === wakeProblem) return;
+  wakeProblem = reason;
+  const text = 'The screen may turn off during this job: ' + reason + ' Turn off sleep in the device settings.';
+  if (reason) document.getElementById('wakeText').textContent = text;
+  document.getElementById('wakeNotice').classList.toggle('show', !!reason && !wakeDismissed);
+  if (reason && reason !== wakeLogged) { wakeLogged = reason; log('err', text); }
+}
+
+function wakeDismiss() {
+  wakeDismissed = true;      // until the page is loaded again
+  document.getElementById('wakeNotice').classList.remove('show');
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  wakeSetProblem('');        // ask again, the reason may be gone
+  wakeSync();
+});
 
 // ═══════════════════════════════════════════════
 // JOB CONTROL — character-counting pump

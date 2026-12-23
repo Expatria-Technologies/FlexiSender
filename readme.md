@@ -23,6 +23,12 @@ FlexiSender uses **IOSender-compatible character-counting (aggressive) buffering
 - Real-time commands (`?`, `!`, `~`, `\x18`) bypass the buffer and are never counted
 - Stream halts on error with the offending line clearly identified in the console
 
+### Screen Stays On During Jobs
+The screen is kept on while the machine runs, is on hold, or waits for a tool change or a door. This covers streamed jobs, SD card runs, macros, probing and homing. Once the machine is done, the screen can sleep again.
+
+- Browsers only allow this for pages opened over `https://` or from `localhost`. If it isn't available, FlexiSender says so when a job starts. Turn off sleep in the device settings in that case
+- It works only while FlexiSender is the page on screen. Keep it there during a streamed job
+
 ### Run Page Modules
 The RUN page is built from floating module tiles laid over the 3D viewport. Turn each module on or off on the **MODULES** tab and pick its size (normal, large, XL, XXL). On the RUN page, drag a tile by its title bar to move it. Drag an edge or corner to resize it. The size presets set the text size, and picking one undoes a dragged size. Tiles stay inside the 3D viewer. A tile dragged close to an edge of the viewer or to another tile snaps to it and stays there when the window is resized. Tiles never cover each other: when the viewer is too small for all of them, the ones moved longest ago fold down to their title bar, and a click on the title bar opens a folded tile. Click the padlock next to the file name to lock every tile in place. The layout is saved in the browser.
 
