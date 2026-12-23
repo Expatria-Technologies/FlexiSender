@@ -84,7 +84,7 @@ The routines are grblHAL macros (`probe_*.macro`) that run on the controller. In
 - Needs grblHAL build 20241116 or later with `NGC_EXPRESSIONS_ENABLE`, and an SD card or littlefs as the root file system
 - Uploads use YMODEM over the open WebSocket or USB connection, so nothing else has to run on the computer. The firmware needs `SDCARD_ENABLE` set to 2 (`YM` in the `[NEWOPT:]` line of `$I+`). Without it, use **SAVE A COPY** and put the scripts on the card yourself
 - Every upload is read back and compared. If an upload is interrupted, the script on the controller may be left empty and has to be uploaded again
-- Rotating the work coordinates to follow the stock needs firmware built with `ROTATION_ENABLE`
+- Edge angles are measured and shown, but the work coordinates are not rotated to follow the stock. That option is off until problems with WCS rotation in grblHAL are sorted out
 - Distances and feed rates are in mm
 - Parameters are passed in `#3013`–`#3032`, with Probe Basic's numbers where it has the same setting
 - **Try new or edited scripts in the air first, with a hand on the stop button.** The scripts have been tested on the grblHAL simulator, but not yet on a real machine
