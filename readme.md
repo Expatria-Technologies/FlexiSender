@@ -74,6 +74,19 @@ Descriptions support `\n` newlines as GrblHAL encodes them - multi-line descript
 - **TOOL TABLE**: the controller's tool library with offsets, pockets and the active tool
 - **CAMERA**: a live camera view with a configurable crosshair, camera-to-spindle offset measurement, moves between the camera and spindle positions, and zeroing the WCS under the camera
 
+### Probing Tab
+Touch probe routines laid out like [Probe Basic](https://github.com/kcjengr/probe_basic): outside and inside corners, single edges, bosses and pockets, ridges and valleys, edge angle (alone or combined with a corner) and probe calibration. Pick a routine, start with the tip where the green dot is, and choose whether to set the work zero or only measure.
+
+The routines are grblHAL macros (`probe_*.macro`) that run on the controller. Install them once on the **SCRIPTS** page, where you can also edit them and upload your changes. The script text ships inside `flexisender.html`, so **LOAD DEFAULT** always brings the original back.
+
+- Needs grblHAL build 20241116 or later with `NGC_EXPRESSIONS_ENABLE`, and an SD card or littlefs as the root file system
+- Uploads use YMODEM over the open WebSocket or USB connection, so nothing else has to run on the computer. The firmware needs `SDCARD_ENABLE` set to 2 (`YM` in the `[NEWOPT:]` line of `$I+`). Without it, use **SAVE A COPY** and put the scripts on the card yourself
+- Every upload is read back and compared. If an upload is interrupted, the script on the controller may be left empty and has to be uploaded again
+- Rotating the work coordinates to follow the stock needs firmware built with `ROTATION_ENABLE`
+- Distances and feed rates are in mm
+- Parameters are passed in `#3013`–`#3032`, with Probe Basic's numbers where it has the same setting
+- **Try new or edited scripts in the air first, with a hand on the stop button.** The scripts have been tested on the grblHAL simulator, but not yet on a real machine
+
 ### Options
 - Connection type and settings (WebSocket or serial)
 - 3D viewport extents and grid

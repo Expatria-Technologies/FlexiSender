@@ -738,6 +738,59 @@
   .tab-panel { display: none; flex: 1; overflow: hidden; }
   .tab-panel.active { display: flex; flex: 1; overflow: hidden; }
 
+  /* PROBING TAB */
+  .prb-outer { display: flex; flex: 1; overflow: hidden; background: var(--bg); }
+  .prb-side { width: 236px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; padding: 14px; }
+  .prb-side.right { width: 290px; border-right: none; border-left: 1px solid var(--border); }
+  .prb-title { font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); margin: 14px 0 8px; }
+  .prb-title:first-child { margin-top: 0; }
+  .prb-param { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .prb-param label { flex: 1; font-size: 12px; color: var(--text2); }
+  .prb-param input { width: 78px; padding: 5px 8px; text-align: right; }
+  .prb-param input.bad { border-color: var(--red); }
+  .prb-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+  .prb-pages { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .prb-page-btn, .prb-seg button { background: var(--surface3); border: 1px solid var(--border2); color: var(--text2); font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: 0.5px; text-transform: uppercase; padding: 7px 12px; cursor: pointer; border-radius: var(--radius-sm); }
+  .prb-page-btn:hover, .prb-seg button:hover { color: var(--text); }
+  .prb-page-btn.active, .prb-seg button.active { background: rgba(229,92,0,0.22); border-color: var(--accent2); color: var(--accent); }
+  .prb-seg { display: flex; gap: 6px; }
+  .prb-seg button { flex: 1; }
+  .prb-page { flex: 1; overflow-y: auto; padding: 16px; }
+  .prb-note { font-size: 12px; color: var(--text2); line-height: 1.5; margin-bottom: 12px; max-width: 620px; }
+  .prb-warn { padding: 8px 16px; background: rgba(245,158,11,0.15); border-bottom: 1px solid rgba(245,158,11,0.4); color: var(--yellow); font-size: 12px; line-height: 1.5; flex-shrink: 0; display: none; }
+  .prb-grid { display: grid; grid-template-columns: repeat(3, minmax(96px, 150px)); gap: 10px; }
+  .prb-tile { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px; cursor: pointer; color: var(--text2); font-family: var(--cond); font-weight: 600; font-size: 12px; text-align: center; }
+  .prb-tile:hover { border-color: var(--border2); color: var(--text); }
+  .prb-tile.active { border-color: var(--accent); background: var(--surface2); color: var(--accent); }
+  .prb-tile svg { display: block; width: 100%; height: auto; margin-bottom: 4px; }
+  .prb-tile .stock { fill: var(--text3); stroke: var(--text2); stroke-width: 1.5; }
+  .prb-tile .void { fill: var(--bg); stroke: var(--text2); stroke-width: 1.5; }
+  .prb-tile .move { stroke: var(--accent); stroke-width: 3.5; fill: none; }
+  .prb-tile .head { fill: var(--accent); }
+  .prb-tile .start { fill: var(--green); stroke: var(--bg); stroke-width: 1.5; }
+  .prb-sel-name { font-family: var(--cond); font-weight: 700; font-size: 17px; margin-bottom: 6px; }
+  .prb-side .tb-btn { width: 100%; padding: 10px 14px; margin-top: 8px; }
+  .prb-side .tb-btn:disabled, .prb-scripts .tb-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .prb-status { font-family: var(--mono); font-size: 12px; line-height: 1.5; margin-top: 10px; color: var(--text2); overflow-wrap: anywhere; }
+  .prb-status.ok { color: var(--green); }
+  .prb-status.err { color: var(--red); }
+  .prb-status.run { color: var(--yellow); }
+  .prb-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+  .prb-row span:first-child { color: var(--text2); font-family: var(--sans); font-size: 12px; }
+  .prb-led { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--text3); margin-right: 8px; vertical-align: -1px; }
+  .prb-led.on { background: var(--red); }
+  .prb-scripts { display: flex; flex-direction: column; height: 100%; min-height: 420px; gap: 10px; }
+  .prb-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+  .prb-files { display: flex; flex: 1; gap: 10px; min-height: 0; }
+  .prb-list { width: 235px; flex-shrink: 0; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+  .prb-file { padding: 7px 10px; cursor: pointer; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 12px; }
+  .prb-file:hover { background: var(--surface2); }
+  .prb-file.active { background: rgba(229,92,0,0.22); }
+  .prb-file small { display: block; font-family: var(--sans); font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .prb-edit { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .prb-edit textarea { flex: 1; resize: none; white-space: pre; font-family: var(--mono); font-size: 13px; line-height: 1.5; background: var(--surface); color: var(--text); border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 10px; outline: none; }
+  .prb-edit textarea:focus { border-color: var(--accent); }
+
   /* SETTINGS PANEL */
   .settings-outer { display: flex; flex: 1; overflow: hidden; background: var(--bg); }
   .settings-groups { width: 210px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; padding: 8px; }
@@ -1031,6 +1084,7 @@
   <button class="tab-btn active" id="tab-run" onclick="switchTab('run')">RUN</button>
   <button class="tab-btn" id="tab-settings" onclick="switchTab('settings')">SETTINGS: GRBL</button>
   <button class="tab-btn" id="tab-camera" onclick="switchTab('camera')">CAMERA</button>
+  <button class="tab-btn" id="tab-probing" onclick="switchTab('probing')">PROBING</button>
   <button class="tab-btn" id="tab-tooltable" onclick="switchTab('tooltable')">TOOL TABLE</button>
   <button class="tab-btn" id="tab-modules" onclick="switchTab('modules')">MODULES</button>
   <button class="tab-btn" id="tab-options" onclick="switchTab('options')">⚙ OPTIONS</button>
@@ -1822,6 +1876,62 @@
   </div>
 </div><!-- /tab-panel-camera -->
 
+<!-- TAB: PROBING -->
+<div class="tab-panel" id="tabpanel-probing" style="flex-direction:column;overflow:hidden;">
+  <div class="prb-warn" id="prbWarn"></div>
+  <div class="prb-outer">
+    <div class="prb-side" id="prbParams"></div>
+    <div class="prb-main">
+      <div class="prb-pages" id="prbPages"></div>
+      <div class="prb-page">
+        <div id="prbTiles">
+          <div class="prb-note" id="prbNote"></div>
+          <div class="prb-grid" id="prbGrid"></div>
+        </div>
+
+        <div class="prb-scripts" id="prbScripts" style="display:none">
+          <div class="prb-bar">
+            <button class="tb-btn" id="prbRefreshBtn" onclick="prbListFiles()">⟳ REFRESH</button>
+            <button class="tb-btn primary" id="prbInstallBtn" onclick="prbInstallMissing()">INSTALL MISSING SCRIPTS</button>
+          </div>
+          <div class="prb-status" id="prbFileStatus" style="margin-top:0"></div>
+          <div class="prb-files">
+            <div class="prb-list" id="prbFileList"></div>
+            <div class="prb-edit">
+              <textarea id="prbEditor" spellcheck="false" oninput="prbEdited()" aria-label="Script text"></textarea>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="tb-btn success" id="prbSaveBtn" onclick="prbSaveFile()">UPLOAD TO CONTROLLER</button>
+                <button class="tb-btn" id="prbDefaultBtn" onclick="prbLoadDefault()">LOAD DEFAULT</button>
+                <button class="tb-btn" onclick="document.getElementById('prbOpenInput').click()">OPEN LOCAL FILE</button>
+                <button class="tb-btn" id="prbDownloadBtn" onclick="prbDownload()">SAVE A COPY</button>
+                <input type="file" id="prbOpenInput" accept=".macro" style="display:none" onchange="prbOpenLocal(this)">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="prb-side right">
+      <div class="prb-title">Selected routine</div>
+      <div class="prb-sel-name" id="prbSelName"></div>
+      <div class="prb-note" id="prbSelHelp"></div>
+      <div id="prbHints"></div>
+      <div class="opt-field-label" style="margin-top:8px">After probing</div>
+      <div class="prb-seg">
+        <button id="prbModeSet" onclick="prbSetMode(0)">Set work zero</button>
+        <button id="prbModeMeasure" onclick="prbSetMode(1)">Measure only</button>
+      </div>
+      <button class="tb-btn success" id="prbStart" onclick="prbStartRoutine()">▶ START PROBING</button>
+      <button class="tb-btn danger" id="prbStop" onclick="prbStop()" disabled>■ STOP</button>
+      <div class="prb-status" id="prbStatus"></div>
+      <div class="prb-title">Probe input</div>
+      <div><span class="prb-led" id="prbLed"></span><span id="prbLedText">Not connected</span></div>
+      <div class="prb-title">Results</div>
+      <div id="prbResults"></div>
+    </div>
+  </div>
+</div><!-- /tab-panel-probing -->
+
 <!-- TAB: OPTIONS -->
 <div class="tab-panel" id="tabpanel-options" style="flex-direction:column;overflow:hidden;background:var(--bg);">
   <div class="options-page">
@@ -2565,6 +2675,7 @@ function connectWs() {
   log('info', 'Connecting to ' + url + '…');
   try {
     ws = new WebSocket(url);
+    ws.binaryType = 'arraybuffer';
     ws.onopen    = onOpen;
     ws.onmessage = onMessage;
     ws.onclose   = onClose;
@@ -2575,7 +2686,13 @@ function connectWs() {
 function disconnectWs() { if (ws) ws.close(); }
 
 function onMessage(evt) {
-  _rxBuf += evt.data;
+  rxFeed(typeof evt.data === 'string' ? evt.data : new TextDecoder().decode(evt.data));
+}
+
+// Input from either connection. A file transfer takes all of it while it runs
+function rxFeed(text) {
+  if (link) { linkInput(text); return; }
+  _rxBuf += text;
   let nl;
   while ((nl = _rxBuf.indexOf('\n')) !== -1) {
     const line = _rxBuf.slice(0, nl).replace(/\r$/, '').trim();
@@ -2629,13 +2746,7 @@ async function serialReadLoop() {
       const { value, done } = await serialReader.read();
       if (done) break;
       // value is Uint8Array — decode and feed into the same rx buffer
-      _rxBuf += new TextDecoder().decode(value);
-      let nl;
-      while ((nl = _rxBuf.indexOf('\n')) !== -1) {
-        const line = _rxBuf.slice(0, nl).replace(/\r$/, '').trim();
-        _rxBuf = _rxBuf.slice(nl + 1);
-        if (line) parseResponse(line);
-      }
+      rxFeed(new TextDecoder().decode(value));
     }
   } catch(e) {
     if (e.name !== 'AbortError') log('err', 'Serial read error: ' + e.message);
@@ -2682,24 +2793,34 @@ function onClose() {
   updateRunButtons();
   const fb = document.getElementById('limitsFrameBtn');
   if (fb) fb.disabled = true;
+  probeOnClose();
 }
 
 // Receive buffer shared by both WS and Serial paths
 let _rxBuf = '';
+let link = null;               // open file transfer session, see linkSession()
 
 // ── Send helpers ──────────────────────────────────────────────────────────────
 
 // rtSend: real-time byte(s) — no newline, not tracked in byte counter
 function rtSend(char) {
+  if (link) linkRealtime(char);
+  else linkSend(char);
+}
+
+// linkSend: text or bytes, straight to the open connection
+function linkSend(data) {
   if (connMode === 'serial') {
-    if (serialWriter) serialWriter.write(new TextEncoder().encode(char)).catch(() => {});
+    if (serialWriter) serialWriter.write(typeof data === 'string' ? _enc.encode(data) : data).catch(() => {});
   } else {
-    if (ws && ws.readyState === WebSocket.OPEN) ws.send(char);
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(data);
   }
 }
 
 // cmdSend: tracked G-code / $ command, terminated with \n
-function cmdSend(line) {
+// done: optional, called with the 'ok' or 'error:N' that answers this line
+function cmdSend(line, done) {
+  if (link) { log('err', controllerBusy() + '. Not sent: ' + line); return; }
   const frame = line + '\n';
   const bytes = byteLen(frame);
   if (connMode === 'serial') {
@@ -2710,7 +2831,7 @@ function cmdSend(line) {
     ws.send(frame);
   }
   rxInFlight += bytes;
-  sentQueue.push({ line, bytes });
+  sentQueue.push({ line, bytes, done });
 }
 
 // ── Response parser ───────────────────────────────────────────────────────────
@@ -2738,6 +2859,7 @@ function parseResponse(raw) {
     } else {
       if (pendingSettingWrite) { onSettingWriteOk(); }
     }
+    if (sent && sent.done) sent.done(raw);
     pumpQueue();
     updateBufDisplay();
     return;
@@ -2757,8 +2879,11 @@ function parseResponse(raw) {
     log('alarm', raw);
     setMachineState('ALARM');
     running = false; updateRunButtons();
+    probeAbort(raw);
     return;
   }
+
+  if (raw.startsWith('[')) probeOnMessage(raw);
 
   // [OPT:V,15,128] — parse actual RX buffer size from build info
   if (raw.startsWith('[OPT:')) {
@@ -2854,6 +2979,7 @@ function parseStatus(s) {
     }
   }
   if (posKey) updatePosition(posKey, posVals);
+  probeOnStatus(parts);
   document.getElementById('vpStats').innerHTML =
     `X: ${machineX.toFixed(3)}&nbsp;&nbsp;Y: ${machineY.toFixed(3)}&nbsp;&nbsp;Z: ${machineZ.toFixed(3)}<br>` +
     `RX: ${rxInFlight}/${RX_BUFFER_SIZE}B&nbsp;&nbsp;QUEUE: ${sentQueue.length}`;
@@ -2903,6 +3029,7 @@ function updateBufDisplay() {
 function startJob() {
   if (!connected) { log('err', 'Not connected'); return; }
   if (gcodeLines.length === 0) { log('err', 'No file loaded'); return; }
+  if (controllerBusy()) { log('err', controllerBusy()); return; }
   if (running && !paused) return;
   if (paused) {
     paused = false;
@@ -2989,6 +3116,7 @@ function updateRunButtons() {
 // a job (or for safe real-time-style commands like $I, $X, $H).
 function sendCmd(cmd) {
   if (!connected) { log('err', 'Not connected'); return; }
+  if (controllerBusy()) { log('err', controllerBusy() + '. Not sent: ' + cmd); return; }
   cmdSend(cmd);
   log('tx', cmd);
 }
@@ -2998,6 +3126,7 @@ function sendReset() {
   rtSend('\x18');
   running = false; paused = false;
   rxInFlight = 0; sentQueue.length = 0; lineHead = 0;
+  probeAbort('Stopped');
   log('info', 'Soft reset');
   updateRunButtons();
 }
@@ -3865,6 +3994,7 @@ function vpApply() {
 
 function loadSettings() {
   if (!connected) { log('info', 'Connect first'); return; }
+  if (controllerBusy()) { log('err', controllerBusy()); return; }
   settingsGroups = {}; settingsDefs = {}; settingsValues = {};
   settingsDirty = {}; activeGroupId = null; settingsLoaded = false;
   document.getElementById('settingsStatus').textContent = 'Reading groups\u2026';
@@ -4883,6 +5013,7 @@ function loadToolTable() {
     renderModTT();
     return;
   }
+  if (controllerBusy()) { log('err', controllerBusy()); return; }
   ttSetStatus('Loading tool table…');
   ttEntries  = [];
   _ttLines   = [];
@@ -4928,6 +5059,790 @@ function toolTableIntercept(raw) {
   }
   return false;
 }
+</script>
+<!-- PROBING SCRIPTS: the defaults that the PROBING tab installs on the controller -->
+<script type="text/plain" class="probe-macro" data-name="probe_angle">
+(Probe two points along an outer edge to find its angle)
+(#1 = axis to probe in: 0 X, 1 Y)
+(#2 = direction to probe in: 1 or -1)
+(Start over the stock, within the step off width of the edge. The second)
+(point is the edge width away, in the plus direction of the other axis)
+(The angle is counter-clockwise, and 0 when the edge is square to the machine)
+o<probe_angle> sub
+  M73
+  G21 G90 G94
+  #<axis> = #1
+  #<dir> = #2
+
+  o100 if [#3024 LE 0]
+    (ABORT,Edge width must be greater than 0)
+  o100 endif
+
+  (Rotation from an earlier run is cleared before measuring)
+  o110 if [#3030 EQ 0 AND #3031 EQ 1]
+    G10 L2 P[#5220] R0
+  o110 endif
+  o<probe_begin> call
+
+  G4 P0
+  #<x> = #5420
+  #<y> = #5421
+
+  o<probe_touch> call [2] [-1] [#3020]
+  #<z> = #<_value>
+  (PRINT,PROBE:Z=#<z>)
+  #<zclear> = [#<z> + #3021]
+  #<zdeep> = [#<z> - #3040 - #3022]
+  #<step> = [#3023 + #3040 / 2]
+
+  o120 if [#<axis> EQ 0]
+    #<x> = [#<x> - #<dir> * #<step>]
+  o120 else
+    #<y> = [#<y> - #<dir> * #<step>]
+  o120 endif
+  o<probe_goto> call [#<x>] [#<y>] [#<zclear>] [#3017]
+  o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3016]
+  o<probe_touch> call [#<axis>] [#<dir>] [#3018 + #3023]
+  #<first> = #<_value>
+
+  (Back away by the max XY distance, then along the edge at depth. The room)
+  (is needed when the stock is turned so that the edge comes closer)
+  o130 if [#<axis> EQ 0]
+    #<x> = [#<first> - #<dir> * #3018]
+    o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3017]
+    o<probe_goto> call [#<x>] [#<y> + #3024] [#<zdeep>] [#3017]
+  o130 else
+    #<y> = [#<first> - #<dir> * #3018]
+    o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3017]
+    o<probe_goto> call [#<x> + #3024] [#<y>] [#<zdeep>] [#3017]
+  o130 endif
+  o<probe_touch> call [#<axis>] [#<dir>] [2 * #3018]
+  #<delta> = [#<_value> - #<first>]
+  G4 P0
+  o<probe_goto> call [#5420] [#5421] [#<zclear>] [#3017]
+
+  #<angle> = [ATAN[#<delta>]/[#3024]]
+  (The tip touches square to the edge, not along the axis)
+  #<edge> = [#<first> + #<dir> * #3041 / COS[#<angle>]]
+
+  o140 if [#<axis> EQ 0]
+    #<angle> = [0 - #<angle>]
+    #<x> = #<edge>
+    (PRINT,PROBE:X=#<edge>)
+  o140 else
+    #<y> = #<edge>
+    (PRINT,PROBE:Y=#<edge>)
+  o140 endif
+  (PRINT,PROBE:EDGE_DELTA=#<delta>)
+  (PRINT,PROBE:EDGE_ANGLE=#<angle>)
+
+  o<probe_goto> call [#<x>] [#<y>] [#<zclear>] [#3017]
+
+  o200 if [#3030 EQ 0]
+    o210 if [#3031 EQ 1]
+      (Origin on the first point, with the axes turned to follow the edge)
+      G10 L2 P[#5220] X[#<x> + #[5201 + 20 * #5220]] Y[#<y> + #[5202 + 20 * #5220]] Z[#<z> + #[5203 + 20 * #5220]] R[#<angle>]
+    o210 elseif [#<axis> EQ 0]
+      G10 L2 P[#5220] X[#<x> + #[5201 + 20 * #5220]] Z[#<z> + #[5203 + 20 * #5220]]
+    o210 else
+      G10 L2 P[#5220] Y[#<y> + #[5202 + 20 * #5220]] Z[#<z> + #[5203 + 20 * #5220]]
+    o210 endif
+  o200 endif
+
+o<probe_angle> endsub
+</script>
+<script type="text/plain" class="probe-macro" data-name="probe_axis_move">
+(Move one axis to an absolute position in the active WCS)
+(#1 = axis: 0 X, 1 Y, 2 Z)
+(#2 = target)
+(#3 = feed rate)
+(#4 = 1 to stop on contact, 0 for a plain feed move)
+o<probe_axis_move> sub
+
+  G90
+  o100 if [#4 EQ 1]
+    o110 if [#1 EQ 0]
+      G38.3 X[#2] F[#3]
+    o110 elseif [#1 EQ 1]
+      G38.3 Y[#2] F[#3]
+    o110 else
+      G38.3 Z[#2] F[#3]
+    o110 endif
+  o100 else
+    o120 if [#1 EQ 0]
+      G1 X[#2] F[#3]
+    o120 elseif [#1 EQ 1]
+      G1 Y[#2] F[#3]
+    o120 else
+      G1 Z[#2] F[#3]
+    o120 endif
+  o100 endif
+
+o<probe_axis_move> endsub
+</script>
+<script type="text/plain" class="probe-macro" data-name="probe_begin">
+(Shared checks, called first by every probing routine)
+(Returns the effective tip radius: tip radius less the calibration offset)
+o<probe_begin> sub
+
+  o100 if [#3014 GT 0 AND #5400 NE #3014]
+    (ABORT,Probe tool is not in the spindle. Loaded tool: #5400)
+  o100 endif
+
+  (The probed position is not corrected for WCS rotation)
+  o110 if [#[5210 + 20 * #5220] NE 0]
+    (ABORT,The active WCS is rotated. Clear the rotation before probing)
+  o110 endif
+
+  o120 if [#3016 LE 0 OR #3017 LE 0 OR #3019 LE 0 OR #3021 LE 0]
+    (ABORT,Feed rates and clearances must be greater than 0)
+  o120 endif
+
+  (Tip diameter from the PROBING tab, or from the tool table when that is 0)
+  #<tip_diameter> = #3013
+  o130 if [#<tip_diameter> LE 0]
+    #<tip_diameter> = #5410
+  o130 endif
+  o140 if [#<tip_diameter> LE 0]
+    (ABORT,Tip diameter is not set)
+  o140 endif
+
+  #3040 = #<tip_diameter>
+  #3041 = [#<tip_diameter> / 2 - #3032]
+
+o<probe_begin> endsub [#3041]
+</script>
+<script type="text/plain" class="probe-macro" data-name="probe_boss">
+(Find the centre and size of a boss or ridge, and set X0 Y0 Z0)
+(#1 = expected X width, 0 to skip X)
+(#2 = expected Y width, 0 to skip Y)
+(#3 = 1 for a round boss)
+(Start over the centre, within the maximum Z distance)
+o<probe_boss> sub
+  M73
+  G21 G90 G94
+  #<wx> = #1
+  #<wy> = #2
+  #<round> = #3
+  o<probe_begin> call
+
+  o<probe_touch> call [2] [-1] [#3020]
+  #<z> = #<_value>
+  (PRINT,PROBE:Z=#<z>)
+
+  o<probe_centre> call [0] [#<wx>] [#<wy>] [#<round>] [#<z> + #3021] [#<z> - #3040 - #3022]
+
+  o100 if [#3030 EQ 0]
+    G10 L2 P[#5220] Z[#<z> + #[5203 + 20 * #5220]]
+  o100 endif
+
+o<probe_boss> endsub
+</script>
+<script type="text/plain" class="probe-macro" data-name="probe_calibrate">
+(Measure a feature of known size to find the calibration offset)
+(#1 = 0 for a boss, 1 for a pocket)
+(#2 = true X width)
+(#3 = true Y width)
+(#4 = 1 for a round feature)
+(Start as for probe_boss, or for probe_pocket over the left wall)
+(The work offsets are not changed)
+o<probe_calibrate> sub
+  #<mode> = #3030
+  #3030 = 1
+  #3032 = 0
+
+  o100 if [#1 EQ 1]
+    o<probe_pocket> call [#2] [#3] [#4] [0]
+  o100 else
+    o<probe_boss> call [#2] [#3] [#4]
+  o100 endif
+  #3030 = #<mode>
+
+  (A probe that trips late reads bosses small and pockets large)
+  #<error> = [[#1001 - #2 + #1003 - #3] / 2]
+  o110 if [#1 EQ 1]
+    #3032 = [#<error> / 2]
+  o110 else
+    #3032 = [0 - #<error> / 2]
+  o110 endif
+  (PRINT,PROBE:CAL_OFFSET=#3032)
+
+o<probe_calibrate> endsub
+</script>
+<script type="text/plain" class="probe-macro" data-name="probe_centre">
+(Shared by probe_boss and probe_pocket: probe X, then Y, and set X0 Y0)
+(#1 = 0 outside, 1 inside)
+(#2 = expected X width, 0 to skip X)
+(#3 = expected Y width, 0 to skip Y)
+(#4 = 1 for a round feature, which probes X again through the true centre)
+(#5 = clearance plane Z)
+(#6 = probing depth Z)
+o<probe_centre> sub
+
+  #<xwidth> = 0
+  #<ywidth> = 0
+
+  o100 if [#2 GT 0]
+    o<probe_span> call [0] [#1] [#2] [#5] [#6]
+    #<x> = #<_value>
+    #<xwidth> = #3042
+  o100 endif
+  o110 if [#3 GT 0]
+    o<probe_span> call [1] [#1] [#3] [#5] [#6]
+    #<y> = #<_value>
+    #<ywidth> = #3042
+  o110 endif
+  o120 if [#4 EQ 1]
+    o<probe_span> call [0] [#1] [#2] [#5] [#6]
+    #<x> = #<_value>
+    #<xwidth> = #3042
+  o120 endif
+
+  o200 if [#2 GT 0]
+    (PRINT,PROBE:X_CENTRE=#<x>)
+    (PRINT,PROBE:X_WIDTH=#<xwidth>)
+  o200 endif
+  o210 if [#3 GT 0]
+    (PRINT,PROBE:Y_CENTRE=#<y>)
+    (PRINT,PROBE:Y_WIDTH=#<ywidth>)
+  o210 endif
+  o220 if [#4 EQ 1]
+    #<diameter> = [[#<xwidth> + #<ywidth>] / 2]
+    (PRINT,PROBE:DIAMETER=#<diameter>)
+  o220 endif
+
+  #1001 = #<xwidth>
+  #1003 = #<ywidth>
+
+  o300 if [#3030 EQ 0]
+    o310 if [#2 GT 0]
+      G10 L2 P[#5220] X[#<x> + #[5201 + 20 * #5220]]
+    o310 endif
+    o320 if [#3 GT 0]
+      G10 L2 P[#5220] Y[#<y> + #[5202 + 20 * #5220]]
+    o320 endif
+  o300 endif
+
+o<probe_centre> endsub
+</script>
+<script type="text/plain" class="probe-macro" data-name="probe_corner_angle">
+(Probe the top and an outside corner of turned stock, and find its angle)
+(#1 = -1 for a left corner, 1 for a right corner)
+(#2 = -1 for a front corner, 1 for a back corner)
+(One face is touched once. The other is touched twice, the edge width apart,)
+(to find the angle: the front or back face at the front left and back right)
+(corners, and the left or right face at the other two)
+(Start over the stock, within the step off width of both edges)
+(The angle is counter-clockwise, and 0 when the stock is square to the machine)
+o<probe_corner_angle> sub
+  M73
+  G21 G90 G94
+  #<sx> = #1
+  #<sy> = #2
+
+  o100 if [#3024 LE 0]
+    (ABORT,Edge width must be greater than 0)
+  o100 endif
+
+  (Rotation from an earlier run is cleared before measuring)
+  o110 if [#3030 EQ 0 AND #3031 EQ 1]
+    G10 L2 P[#5220] R0
+  o110 endif
+  o<probe_begin> call
+
+  G4 P0
+  #<x> = #5420
+  #<y> = #5421
+  #<step> = [#3023 + #3040 / 2]
+
+  o<probe_touch> call [2] [-1] [#3020]
+  #<z> = #<_value>
+  (PRINT,PROBE:Z=#<z>)
+  #<zclear> = [#<z> + #3021]
+  #<zdeep> = [#<z> - #3040 - #3022]
+
+  (a = axis across the face that gives the angle, b = axis along it)
+  o120 if [#<sx> EQ #<sy>]
+    #<a> = 1
+    #<sa> = #<sy>
+    #<sb> = #<sx>
+  o120 else
+    #<a> = 0
+    #<sa> = #<sx>
+    #<sb> = #<sy>
+  o120 endif
+
+  (One touch on the other face. a_one and b_one are the tip centre)
+  o130 if [#<a> EQ 1]
+    o<probe_goto> call [#<x> + #<sx> * #<step>] [#<y>] [#<zclear>] [#3017]
+    o<probe_goto> call [#<x> + #<sx> * #<step>] [#<y>] [#<zdeep>] [#3016]
+    #<a_one> = #<y>
+    #<b_start> = #<x>
+  o130 else
+    o<probe_goto> call [#<x>] [#<y> + #<sy> * #<step>] [#<zclear>] [#3017]
+    o<probe_goto> call [#<x>] [#<y> + #<sy> * #<step>] [#<zdeep>] [#3016]
+    #<a_one> = #<x>
+    #<b_start> = #<y>
+  o130 endif
+  o<probe_touch> call [1 - #<a>] [0 - #<sb>] [#3018 + #3023]
+  #<b_one> = #<_value>
+  G4 P0
+  o<probe_goto> call [#5420] [#5421] [#<zclear>] [#3017]
+
+  (Two touches on the face that gives the angle, the second away from the corner)
+  o140 if [#<a> EQ 1]
+    #<y> = [#<y> + #<sy> * #<step>]
+  o140 else
+    #<x> = [#<x> + #<sx> * #<step>]
+  o140 endif
+  o<probe_goto> call [#<x>] [#<y>] [#<zclear>] [#3017]
+  o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3016]
+  o<probe_touch> call [#<a>] [0 - #<sa>] [#3018 + #3023]
+  #<first> = #<_value>
+
+  (Back away by the max XY distance, then along the face at depth. The room)
+  (is needed when the stock is turned so that the face comes closer)
+  o150 if [#<a> EQ 1]
+    #<y> = [#<first> + #<sa> * #3018]
+    o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3017]
+    o<probe_goto> call [#<x> - #<sb> * #3024] [#<y>] [#<zdeep>] [#3017]
+  o150 else
+    #<x> = [#<first> + #<sa> * #3018]
+    o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3017]
+    o<probe_goto> call [#<x>] [#<y> - #<sb> * #3024] [#<zdeep>] [#3017]
+  o150 endif
+  o<probe_touch> call [#<a>] [0 - #<sa>] [2 * #3018]
+  #<delta> = [[#<first> - #<_value>] * #<sb>]
+  G4 P0
+  o<probe_goto> call [#5420] [#5421] [#<zclear>] [#3017]
+
+  (The tip touches square to a face, not along the axis)
+  #<slope> = [#<delta> / #3024]
+  #<radius> = [#3041 / COS[ATAN[#<slope>]/[1]]]
+  #<a_face> = [#<first> - #<sa> * #<radius>]
+  #<b_face> = [#<b_one> - #<sb> * #<radius>]
+
+  (The corner is where the two faces cross. They are square to each other)
+  #<b_edge> = [#<b_face> - #<slope> * [#<a_face> - #<slope> * #<b_start> - #<a_one>]]
+  #<b_edge> = [#<b_edge> / [1 + #<slope> * #<slope>]]
+  #<a_edge> = [#<a_face> + #<slope> * [#<b_edge> - #<b_start>]]
+
+  #<angle> = [ATAN[#<slope>]/[1]]
+  o160 if [#<a> EQ 1]
+    #<x> = #<b_edge>
+    #<y> = #<a_edge>
+  o160 else
+    #<x> = #<a_edge>
+    #<y> = #<b_edge>
+    #<angle> = [0 - #<angle>]
+  o160 endif
+  (PRINT,PROBE:X=#<x>)
+  (PRINT,PROBE:Y=#<y>)
+  (PRINT,PROBE:EDGE_DELTA=#<delta>)
+  (PRINT,PROBE:EDGE_ANGLE=#<angle>)
+
+  o<probe_goto> call [#<x>] [#<y>] [#<zclear>] [#3017]
+
+  o200 if [#3030 EQ 0]
+    o210 if [#3031 EQ 1]
+      (Origin on the corner, with the axes turned to follow the stock)
+      G10 L2 P[#5220] X[#<x> + #[5201 + 20 * #5220]] Y[#<y> + #[5202 + 20 * #5220]] Z[#<z> + #[5203 + 20 * #5220]] R[#<angle>]
+    o210 else
+      G10 L2 P[#5220] X[#<x> + #[5201 + 20 * #5220]] Y[#<y> + #[5202 + 20 * #5220]] Z[#<z> + #[5203 + 20 * #5220]]
+    o210 endif
+  o200 endif
+
+o<probe_corner_angle> endsub
+</script>
+<script type="text/plain" class="probe-macro" data-name="probe_edge">
+(Probe one vertical face and set X0 or Y0 on it)
+(#1 = axis: 0 X, 1 Y)
+(#2 = direction to probe in: 1 or -1)
+(#3 = 1 to find the top first and set Z0 as well. Start over the stock)
+(     within the step off width of the edge)
+(     0 to probe sideways from the current position)
+o<probe_edge> sub
+  M73
+  G21 G90 G94
+  #<axis> = #1
+  #<dir> = #2
+  #<top> = #3
+  o<probe_begin> call
+
+  G4 P0
+  #<x> = #5420
+  #<y> = #5421
+
+  o100 if [#<top> EQ 1]
+    o<probe_touch> call [2] [-1] [#3020]
+    #<z> = #<_value>
+    (PRINT,PROBE:Z=#<z>)
+    #<zclear> = [#<z> + #3021]
+    #<zdeep> = [#<z> - #3040 - #3022]
+
+    o110 if [#<axis> EQ 0]
+      #<x> = [#<x> - #<dir> * [#3023 + #3040 / 2]]
+    o110 else
+      #<y> = [#<y> - #<dir> * [#3023 + #3040 / 2]]
+    o110 endif
+    o<probe_goto> call [#<x>] [#<y>] [#<zclear>] [#3017]
+    o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3016]
+  o100 endif
+
+  o<probe_touch> call [#<axis>] [#<dir>] [#3018 + #<top> * #3023]
+  #<edge> = [#<_value> + #<dir> * #3041]
+
+  o200 if [#<axis> EQ 0]
+    (PRINT,PROBE:X=#<edge>)
+    #<x> = #<edge>
+  o200 else
+    (PRINT,PROBE:Y=#<edge>)
+    #<y> = #<edge>
+  o200 endif
+
+  o210 if [#<top> EQ 1]
+    G4 P0
+    o<probe_goto> call [#5420] [#5421] [#<zclear>] [#3017]
+    o<probe_goto> call [#<x>] [#<y>] [#<zclear>] [#3017]
+  o210 endif
+
+  o300 if [#3030 EQ 0]
+    o310 if [#<axis> EQ 0]
+      G10 L2 P[#5220] X[#<edge> + #[5201 + 20 * #5220]]
+    o310 else
+      G10 L2 P[#5220] Y[#<edge> + #[5202 + 20 * #5220]]
+    o310 endif
+    o320 if [#<top> EQ 1]
+      G10 L2 P[#5220] Z[#<z> + #[5203 + 20 * #5220]]
+    o320 endif
+  o300 endif
+
+o<probe_edge> endsub
+</script>
+<script type="text/plain" class="probe-macro" data-name="probe_goto">
+(Protected move to an absolute position in the active WCS)
+(If the probe touches something on the way, it backs up and aborts)
+(#1 = X, #2 = Y, #3 = Z, #4 = feed rate)
+o<probe_goto> sub
+
+  (Wait for motion to end, so that the position read is the real one)
+  G4 P0
+  #<x> = #5420
+  #<y> = #5421
+  #<z> = #5422
+
+  o100 if [ABS[#1 - #<x>] GT 0.005 OR ABS[#2 - #<y>] GT 0.005 OR ABS[#3 - #<z>] GT 0.005]
+    G90
+    G38.3 X[#1] Y[#2] Z[#3] F[#4]
+    o110 if [#5070 EQ 1]
+      G1 X[#<x>] Y[#<y>] Z[#<z>] F[#3016]
+      G4 P0
+      (ABORT,Unexpected contact during a positioning move)
+    o110 endif
+  o100 endif
+
+o<probe_goto> endsub
+</script>
+<script type="text/plain" class="probe-macro" data-name="probe_inside_corner">
+(Probe the top and two inner walls at a pocket corner, and set X0 Y0 Z0 there)
+(#1 = -1 for a left corner, 1 for a right corner)
+(#2 = -1 for a front corner, 1 for a back corner)
+(Start over the stock at the corner. The step off width must carry the tip)
+(clear into the pocket)
+o<probe_inside_corner> sub
+  M73
+  G21 G90 G94
+  #<sx> = #1
+  #<sy> = #2
+  o<probe_begin> call
+
+  G4 P0
+  #<step> = [#3023 + #3040 / 2]
+  #<x> = [#5420 - #<sx> * #<step>]
+  #<y> = [#5421 - #<sy> * #<step>]
+
+  o<probe_touch> call [2] [-1] [#3020]
+  #<z> = #<_value>
+  (PRINT,PROBE:Z=#<z>)
+  #<zclear> = [#<z> + #3021]
+  #<zdeep> = [#<z> - #3040 - #3022]
+
+  o<probe_goto> call [#<x>] [#<y>] [#<zclear>] [#3017]
+  o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3016]
+
+  o<probe_touch> call [0] [#<sx>] [#3018 + #3023]
+  #<xedge> = [#<_value> + #<sx> * #3041]
+  (PRINT,PROBE:X=#<xedge>)
+  o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3017]
+
+  o<probe_touch> call [1] [#<sy>] [#3018 + #3023]
+  #<yedge> = [#<_value> + #<sy> * #3041]
+  (PRINT,PROBE:Y=#<yedge>)
+  o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3017]
+
+  o<probe_goto> call [#<x>] [#<y>] [#<zclear>] [#3017]
+  o<probe_goto> call [#<xedge>] [#<yedge>] [#<zclear>] [#3017]
+
+  o100 if [#3030 EQ 0]
+    G10 L2 P[#5220] X[#<xedge> + #[5201 + 20 * #5220]] Y[#<yedge> + #[5202 + 20 * #5220]] Z[#<z> + #[5203 + 20 * #5220]]
+  o100 endif
+
+o<probe_inside_corner> endsub
+</script>
+<script type="text/plain" class="probe-macro" data-name="probe_outside_corner">
+(Probe the top and two outer faces at a corner, and set X0 Y0 Z0 there)
+(#1 = -1 for a left corner, 1 for a right corner)
+(#2 = -1 for a front corner, 1 for a back corner)
+(Start over the stock, within the step off width of both edges)
+o<probe_outside_corner> sub
+  M73
+  G21 G90 G94
+  #<sx> = #1
+  #<sy> = #2
+  o<probe_begin> call
+
+  G4 P0
+  #<x> = #5420
+  #<y> = #5421
+  #<step> = [#3023 + #3040 / 2]
+
+  o<probe_touch> call [2] [-1] [#3020]
+  #<z> = #<_value>
+  (PRINT,PROBE:Z=#<z>)
+  #<zclear> = [#<z> + #3021]
+  #<zdeep> = [#<z> - #3040 - #3022]
+
+  (X face)
+  o<probe_goto> call [#<x> + #<sx> * #<step>] [#<y>] [#<zclear>] [#3017]
+  o<probe_goto> call [#<x> + #<sx> * #<step>] [#<y>] [#<zdeep>] [#3016]
+  o<probe_touch> call [0] [0 - #<sx>] [#3018 + #3023]
+  #<xedge> = [#<_value> - #<sx> * #3041]
+  (PRINT,PROBE:X=#<xedge>)
+  G4 P0
+  o<probe_goto> call [#5420] [#5421] [#<zclear>] [#3017]
+
+  (Y face)
+  o<probe_goto> call [#<x>] [#<y> + #<sy> * #<step>] [#<zclear>] [#3017]
+  o<probe_goto> call [#<x>] [#<y> + #<sy> * #<step>] [#<zdeep>] [#3016]
+  o<probe_touch> call [1] [0 - #<sy>] [#3018 + #3023]
+  #<yedge> = [#<_value> - #<sy> * #3041]
+  (PRINT,PROBE:Y=#<yedge>)
+  G4 P0
+  o<probe_goto> call [#5420] [#5421] [#<zclear>] [#3017]
+
+  o<probe_goto> call [#<xedge>] [#<yedge>] [#<zclear>] [#3017]
+
+  o100 if [#3030 EQ 0]
+    G10 L2 P[#5220] X[#<xedge> + #[5201 + 20 * #5220]] Y[#<yedge> + #[5202 + 20 * #5220]] Z[#<z> + #[5203 + 20 * #5220]]
+  o100 endif
+
+o<probe_outside_corner> endsub
+</script>
+<script type="text/plain" class="probe-macro" data-name="probe_pocket">
+(Find the centre and size of a pocket or valley, and set X0 Y0)
+(#1 = expected X width, 0 to skip X)
+(#2 = expected Y width, 0 to skip Y)
+(#3 = 1 for a round pocket)
+(#4 = 1 to start in the pocket near the centre, at probing depth)
+(     0 to start over the wall: the left wall, or the front wall when)
+(     X is skipped. This finds the top and sets Z0 as well)
+o<probe_pocket> sub
+  M73
+  G21 G90 G94
+  #<wx> = #1
+  #<wy> = #2
+  #<round> = #3
+  #<inside> = #4
+  o<probe_begin> call
+
+  G4 P0
+  #<x> = #5420
+  #<y> = #5421
+  #<zclear> = #5422
+  #<zdeep> = #5422
+
+  o100 if [#<inside> EQ 0]
+    o<probe_touch> call [2] [-1] [#3020]
+    #<z> = #<_value>
+    (PRINT,PROBE:Z=#<z>)
+    #<zclear> = [#<z> + #3021]
+    #<zdeep> = [#<z> - #3040 - #3022]
+
+    (Step into the pocket, find the first wall, then go to the middle)
+    #<step> = [#3023 + #3040 / 2]
+    o110 if [#<wx> GT 0]
+      #<x> = [#<x> + #<step>]
+    o110 else
+      #<y> = [#<y> + #<step>]
+    o110 endif
+    o<probe_goto> call [#<x>] [#<y>] [#<zclear>] [#3017]
+    o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3016]
+    o120 if [#<wx> GT 0]
+      o<probe_touch> call [0] [-1] [#3018 + #3023]
+      #<x> = [#<_value> - #3041 + #<wx> / 2]
+    o120 else
+      o<probe_touch> call [1] [-1] [#3018 + #3023]
+      #<y> = [#<_value> - #3041 + #<wy> / 2]
+    o120 endif
+    o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3017]
+  o100 endif
+
+  o<probe_centre> call [1] [#<wx>] [#<wy>] [#<round>] [#<zclear>] [#<zdeep>]
+
+  o200 if [#<inside> EQ 0]
+    G4 P0
+    o<probe_goto> call [#5420] [#5421] [#<zclear>] [#3017]
+    o210 if [#3030 EQ 0]
+      G10 L2 P[#5220] Z[#<z> + #[5203 + 20 * #5220]]
+    o210 endif
+  o200 endif
+
+o<probe_pocket> endsub
+</script>
+<script type="text/plain" class="probe-macro" data-name="probe_span">
+(Probe both sides of a feature along one axis and move to its centre)
+(#1 = axis: 0 X, 1 Y)
+(#2 = 0 outside, for a boss or ridge. 1 inside, for a pocket or valley)
+(#3 = expected width)
+(#4 = clearance plane Z)
+(#5 = probing depth Z)
+(Start near the centre: outside at the clearance plane, inside at depth)
+(Returns the centre. The width is left in #3042)
+o<probe_span> sub
+
+  #<axis> = #1
+  #<inside> = #2
+  #<zclear> = #4
+  #<zdeep> = #5
+
+  G4 P0
+  #<x> = #5420
+  #<y> = #5421
+  #<home> = #[5420 + #<axis>]
+
+  o100 if [#<inside> EQ 1]
+    (Travel at the traverse rate until the step off width from the wall)
+    #<reach> = [#3 / 2 - #3040 / 2 - #3023]
+    o110 if [#<reach> LT 0]
+      #<reach> = 0
+    o110 endif
+    #<distance> = [#3 / 2 - #<reach> + #3018]
+  o100 else
+    #<reach> = [#3 / 2 + #3040 / 2 + #3023]
+    #<distance> = [#3023 + #3018]
+  o100 endif
+
+  #<side> = -1
+  o200 while [#<side> LE 1]
+
+    #<target> = [#<home> + #<side> * #<reach>]
+    o210 if [#<axis> EQ 0]
+      #<x> = #<target>
+    o210 else
+      #<y> = #<target>
+    o210 endif
+
+    o220 if [#<inside> EQ 1]
+      o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3017]
+      o<probe_touch> call [#<axis>] [#<side>] [#<distance>]
+      #<hit> = #<_value>
+    o220 else
+      o<probe_goto> call [#<x>] [#<y>] [#<zclear>] [#3017]
+      o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3016]
+      o<probe_touch> call [#<axis>] [0 - #<side>] [#<distance>]
+      #<hit> = #<_value>
+      (Straight up from the backed off position)
+      G4 P0
+      o<probe_goto> call [#5420] [#5421] [#<zclear>] [#3017]
+    o220 endif
+
+    o230 if [#<side> LT 0]
+      #<low> = #<hit>
+    o230 else
+      #<high> = #<hit>
+    o230 endif
+
+    #<side> = [#<side> + 2]
+  o200 endwhile
+
+  #<centre> = [[#<low> + #<high>] / 2]
+  o300 if [#<axis> EQ 0]
+    #<x> = #<centre>
+  o300 else
+    #<y> = #<centre>
+  o300 endif
+
+  o310 if [#<inside> EQ 1]
+    #3042 = [#<high> - #<low> + 2 * #3041]
+    o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3017]
+  o310 else
+    #3042 = [#<high> - #<low> - 2 * #3041]
+    o<probe_goto> call [#<x>] [#<y>] [#<zclear>] [#3017]
+  o310 endif
+
+o<probe_span> endsub [#<centre>]
+</script>
+<script type="text/plain" class="probe-macro" data-name="probe_touch">
+(Touch a surface along one axis: fast, back off, then slow)
+(#1 = axis: 0 X, 1 Y, 2 Z)
+(#2 = direction: 1 or -1)
+(#3 = maximum distance)
+(Returns the contact position of the tip in the active WCS. For X and Y this)
+(is the tip centre. The probe is left backed off from the surface)
+o<probe_touch> sub
+
+  #<axis> = #1
+  #<dir> = #2
+
+  #<clearance> = #3019
+  o100 if [#<axis> EQ 2]
+    #<clearance> = #3021
+  o100 endif
+
+  G4 P0
+  #<start> = #[5420 + #<axis>]
+
+  (Fast touch)
+  o<probe_axis_move> call [#<axis>] [#<start> + #<dir> * #3] [#3016] [1]
+  o110 if [#5070 EQ 0]
+    o<probe_axis_move> call [#<axis>] [#<start>] [#3017] [0]
+    G4 P0
+    (ABORT,No contact within the maximum distance)
+  o110 endif
+
+  (#5061 to #5063 leave out the tool length and G92 offsets)
+  #<contact> = [#[5061 + #<axis>] - #[5401 + #<axis>] - #[5211 + #<axis>]]
+  o<probe_axis_move> call [#<axis>] [#<contact> - #<dir> * #<clearance>] [#3017] [0]
+
+  (Slow touch, skipped when the slow feed rate is 0)
+  o120 if [#3015 GT 0]
+    o<probe_axis_move> call [#<axis>] [#<contact> + #<dir> * #<clearance>] [#3015] [1]
+    o130 if [#5070 EQ 0]
+      (ABORT,Slow probe made no contact)
+    o130 endif
+    #<contact> = [#[5061 + #<axis>] - #[5401 + #<axis>] - #[5211 + #<axis>]]
+    o<probe_axis_move> call [#<axis>] [#<contact> - #<dir> * #<clearance>] [#3017] [0]
+  o120 endif
+
+o<probe_touch> endsub [#<contact>]
+</script>
+<script type="text/plain" class="probe-macro" data-name="probe_z">
+(Probe down to a surface and set Z0 on it)
+(Start above the surface, within the maximum Z distance)
+o<probe_z> sub
+  M73
+  G21 G90 G94
+  o<probe_begin> call
+
+  o<probe_touch> call [2] [-1] [#3020]
+  #<z> = #<_value>
+  (PRINT,PROBE:Z=#<z>)
+
+  o100 if [#3030 EQ 0]
+    G10 L2 P[#5220] Z[#<z> + #[5203 + 20 * #5220]]
+  o100 endif
+
+o<probe_z> endsub
 </script>
 <script>
 // ── Touch Keyboard ────────────────────────────────────────────────────────────
@@ -5101,6 +6016,7 @@ function optLoadColors() {
 // Tabs that can be locked (options itself cannot be locked — it's the control panel)
 const OPT_LOCKABLE_TABS = [
   { id: 'settings',  label: 'SETTINGS: GRBL' },
+  { id: 'probing',   label: 'PROBING' },
   { id: 'tooltable', label: 'TOOL TABLE' },
 ];
 
@@ -5184,6 +6100,724 @@ window.addEventListener('load', () => {
   optLoadTabLocks();
   optBuildTabLockList();
 });
+
+// ═══════════════════════════════════════════════
+// PROBING
+// The routines are grblHAL macros on the controller's file system, called with
+// o<name> call. Parameters are passed in numbered variables, with the same
+// numbers that Probe Basic uses where it has an equivalent.
+// Macros report results as [MSG:PROBE:NAME=value].
+// ═══════════════════════════════════════════════
+const PRB_MIN_BUILD = 20241116;   // first grblHAL build with named o-calls to files
+
+// check: 'pos' must be above 0, 'min0' must be 0 or more
+const PRB_PARAMS = [
+  { group: 'Probe' },
+  { key: 'tip',      num: 3013, label: 'Tip diameter (mm)', def: 2,    check: 'min0', title: '0 uses the diameter from the tool table' },
+  { key: 'tool',     num: 3014, label: 'Tool number',       def: 0,    check: 'min0', title: 'Probing is refused when another tool is loaded. 0 skips the check' },
+  { key: 'cal',      num: 3032, label: 'Calibration offset (mm)', def: 0, title: 'Set by the calibration routines' },
+  { group: 'Feed rates (mm/min)' },
+  { key: 'slow',     num: 3015, label: 'Slow probe',        def: 25,   check: 'min0', title: '0 skips the second, slow touch' },
+  { key: 'fast',     num: 3016, label: 'Fast probe',        def: 150,  check: 'pos' },
+  { key: 'traverse', num: 3017, label: 'Traverse',          def: 800,  check: 'pos' },
+  { group: 'Distances (mm)' },
+  { key: 'maxxy',    num: 3018, label: 'Max XY distance',   def: 10,   check: 'pos', title: 'How far to search sideways for a face, past where it is expected' },
+  { key: 'clrxy',    num: 3019, label: 'XY clearance',      def: 2,    check: 'pos', title: 'Back off distance before the slow touch' },
+  { key: 'maxz',     num: 3020, label: 'Max Z distance',    def: 15,   check: 'pos', title: 'How far to search down for the top' },
+  { key: 'clrz',     num: 3021, label: 'Z clearance',       def: 3,    check: 'pos', title: 'Height above the top for moves across the stock' },
+  { key: 'depth',    num: 3022, label: 'Extra probe depth', def: 0,    check: 'min0', title: 'Faces are probed one tip diameter below the top, plus this' },
+  { key: 'step',     num: 3023, label: 'Step off width',    def: 8,    check: 'pos', title: 'How far to move sideways past an edge before going down' },
+  { key: 'edge',     num: 3024, label: 'Edge width',        def: 30,   check: 'pos', title: 'Distance between the two points of an edge angle' },
+];
+
+// Expected or known sizes, shown beside the routine that needs them
+const PRB_HINTS = {
+  dia:    { label: 'Expected diameter (mm)', def: 25 },
+  xw:     { label: 'Expected X width (mm)',  def: 50 },
+  yw:     { label: 'Expected Y width (mm)',  def: 50 },
+  caldia: { label: 'True diameter (mm)',     def: 25 },
+  calx:   { label: 'True X width (mm)',      def: 50 },
+  caly:   { label: 'True Y width (mm)',      def: 50 },
+};
+
+const PRB_RESULTS = {
+  X: 'X edge', Y: 'Y edge', Z: 'Z surface',
+  X_CENTRE: 'X centre', Y_CENTRE: 'Y centre', X_WIDTH: 'X width', Y_WIDTH: 'Y width',
+  DIAMETER: 'Diameter', EDGE_ANGLE: 'Edge angle (°)', EDGE_DELTA: 'Edge delta', CAL_OFFSET: 'Calibration offset',
+};
+
+// ── Tile drawings ─────────────────────────────────────────────────────────────
+// 100 × 100, seen from above with Y+ up. Green dot = where to start.
+function prbSvg(body) { return '<svg viewBox="0 0 100 100" aria-hidden="true">' + body + '</svg>'; }
+function prbRect(x, y, w, h, cls) { return `<rect class="${cls || 'stock'}" x="${x}" y="${y}" width="${w}" height="${h}"/>`; }
+function prbCirc(x, y, r, cls) { return `<circle class="${cls}" cx="${x}" cy="${y}" r="${r}"/>`; }
+function prbDot(x, y) { return prbCirc(x, y, 5, 'start'); }
+function prbArrow(x1, y1, x2, y2) {
+  const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+  const bx = x2 - ux * 9, by = y2 - uy * 9;
+  return `<path class="move" d="M${x1} ${y1}L${bx} ${by}"/>` +
+    `<path class="head" d="M${x2} ${y2}L${bx - uy * 5.5} ${by + ux * 5.5}L${bx + uy * 5.5} ${by - ux * 5.5}Z"/>`;
+}
+const PRB_DRAW = {
+  z:       () => prbRect(12, 12, 76, 76) + prbDot(50, 50) + prbCirc(50, 50, 13, 'move'),
+  outside: (sx, sy) => prbRect(sx < 0 ? 42 : 8, sy < 0 ? 8 : 42, 50, 50) +
+    prbArrow(50 + sx * 42, 50 + sy * 10, 50 + sx * 9, 50 + sy * 10) +
+    prbArrow(50 - sx * 12, 50 - sy * 42, 50 - sx * 12, 50 - sy * 9) + prbDot(50 - sx * 12, 50 + sy * 10),
+  inside:  (sx, sy) => prbRect(8, 8, 84, 84) + prbRect(sx < 0 ? 34 : 8, sy < 0 ? 8 : 34, 58, 58, 'void') +
+    prbArrow(50 - sx * 18, 50 + sy * 2, 50 + sx * 15, 50 + sy * 2) +
+    prbArrow(50 - sx * 18, 50 + sy * 18, 50 - sx * 18, 50 - sy * 15) + prbDot(50 + sx * 26, 50 - sy * 26),
+  edge:    (axis, dir, top) => {
+    const s = dir > 0 ? 1 : -1;
+    if (axis === 0) return prbRect(s > 0 ? 46 : 8, 12, 46, 76) + prbArrow(50 - s * 42, 50, 50 - s * 5, 50) + prbDot(top ? 50 + s * 12 : 50 - s * 38, 50);
+    return prbRect(12, s > 0 ? 8 : 46, 76, 46) + prbArrow(50, 50 + s * 42, 50, 50 + s * 5) + prbDot(50, top ? 50 - s * 12 : 50 + s * 38);
+  },
+  boss:    round => (round ? prbCirc(50, 50, 25, 'stock') : prbRect(24, 28, 52, 44)) +
+    prbArrow(3, 50, 23, 50) + prbArrow(97, 50, 77, 50) +
+    (round ? prbArrow(50, 3, 50, 24) + prbArrow(50, 97, 50, 76) : prbArrow(50, 4, 50, 27) + prbArrow(50, 96, 50, 73)) + prbDot(50, 50),
+  pocket:  (round, centre) => prbRect(4, 4, 92, 92) + (round ? prbCirc(50, 50, 33, 'void') : prbRect(17, 22, 66, 56, 'void')) +
+    prbArrow(42, 50, 19, 50) + prbArrow(58, 50, 81, 50) +
+    (round ? prbArrow(50, 42, 50, 19) + prbArrow(50, 58, 50, 81) : prbArrow(50, 42, 50, 24) + prbArrow(50, 58, 50, 76)) +
+    (centre ? prbDot(50, 50) : prbDot(10, 50)),
+  ridge:   axis => axis === 0
+    ? prbRect(34, 8, 32, 84) + prbArrow(6, 50, 33, 50) + prbArrow(94, 50, 67, 50) + prbDot(50, 50)
+    : prbRect(8, 34, 84, 32) + prbArrow(50, 6, 50, 33) + prbArrow(50, 94, 50, 67) + prbDot(50, 50),
+  valley:  (axis, centre) => axis === 0
+    ? prbRect(4, 8, 18, 84) + prbRect(78, 8, 18, 84) + prbArrow(42, 50, 24, 50) + prbArrow(58, 50, 76, 50) + prbDot(centre ? 50 : 13, 50)
+    : prbRect(8, 4, 84, 18) + prbRect(8, 78, 84, 18) + prbArrow(50, 42, 50, 24) + prbArrow(50, 58, 50, 76) + prbDot(50, centre ? 50 : 87),
+  angle:   (axis, dir) => {
+    // Drawn for a left edge, then turned to the side that is probed
+    const turn = axis === 0 ? (dir > 0 ? 0 : 180) : (dir > 0 ? 270 : 90);
+    // The first point is always at the lower or left end
+    const y = axis === 0 ? (dir > 0 ? 72 : 28) : (dir > 0 ? 28 : 72);
+    return `<g transform="rotate(${turn} 50 50)"><path class="stock" d="M44 8L92 8L92 92L34 92Z"/>` +
+      prbArrow(6, 28, 40, 28) + prbArrow(6, 72, 35, 72) + prbDot(50, y) + '</g>';
+  },
+  cornerAngle: (sx, sy) => {
+    // Drawn for the front left corner, then turned to the corner that is probed
+    const turn = sx === sy ? (sx < 0 ? 0 : 180) : (sx < 0 ? 90 : 270);
+    return `<g transform="rotate(${turn} 50 50)"><rect class="stock" x="36" y="64" width="56" height="52" transform="rotate(-6 36 64) translate(0 -52)"/>` +
+      prbArrow(4, 42, 32, 42) + prbArrow(48, 96, 48, 65) + prbArrow(80, 96, 80, 62) + prbDot(48, 48) + '</g>';
+  },
+};
+
+const PRB_HELP = {
+  outside: 'Start over the stock, within the step off width of both edges and the max Z distance of the top. Sets X, Y and Z.',
+  inside:  'Start over the stock at the corner, within the max Z distance of the top. The step off width must carry the tip clear into the pocket. Sets X, Y and Z.',
+  edgeTop: 'Start over the stock, within the step off width of the edge and the max Z distance of the top. Sets this axis and Z.',
+  edgeSide: 'Start beside the wall, already at probing depth and within the max XY distance. Moves sideways only. Sets this axis.',
+  boss:    'Start over the centre, within the max Z distance of the top. Sets the centre and Z.',
+  wallX:   'Start over the left wall, level with the middle and within the max Z distance of the top. The step off width must carry the tip clear into the pocket. Sets the centre and Z.',
+  wallY:   'Start over the front wall, within the max Z distance of the top. The step off width must carry the tip clear into the valley. Sets the centre and Z.',
+  centre:  'Start in the opening near the centre, already at probing depth. Sets the centre only.',
+  angle:   'Start over the stock, within the step off width of the edge. The second point is the edge width away, towards Y+ or X+. Sets this axis and Z.',
+  cornerAngle: 'Start over the stock, within the step off width of both edges. Touches one face once and the other twice, the edge width apart, so it finds the true corner of turned stock. Sets X, Y and Z.',
+  cal:     'Uses a feature of known size to find the calibration offset. The work zero is not changed.',
+};
+
+function prbCorners(kind, macro) {
+  const names = { '-1,1': 'Back left', '1,1': 'Back right', '-1,-1': 'Front left', '1,-1': 'Front right' };
+  return ([sx, sy]) => ({ name: names[sx + ',' + sy], help: PRB_HELP[kind], macro, args: () => [sx, sy], svg: PRB_DRAW[kind](sx, sy) });
+}
+function prbEdge(name, axis, dir, top) {
+  return { name, help: top ? PRB_HELP.edgeTop : PRB_HELP.edgeSide, macro: 'probe_edge', args: () => [axis, dir, top], svg: PRB_DRAW.edge(axis, dir, top) };
+}
+function prbAngle(name, axis, dir) {
+  return { name, help: PRB_HELP.angle, macro: 'probe_angle', args: () => [axis, dir], svg: PRB_DRAW.angle(axis, dir), angle: true };
+}
+function prbCornerAngle(name, sx, sy) {
+  return { name, help: PRB_HELP.cornerAngle, macro: 'probe_corner_angle', args: () => [sx, sy], svg: PRB_DRAW.cornerAngle(sx, sy), angle: true };
+}
+const PRB_Z = { name: 'Z surface', help: 'Start above the surface, within the max Z distance. Sets Z.', macro: 'probe_z', args: () => [], svg: PRB_DRAW.z() };
+const prbOut = prbCorners('outside', 'probe_outside_corner'), prbIn = prbCorners('inside', 'probe_inside_corner');
+
+const PRB_PAGES = [
+  { id: 'outside', name: 'Outside corners', note: 'Find the top, then the outer faces of the stock. The green dot is where to start.', items: [
+    prbOut([-1, 1]), prbEdge('Back edge', 1, -1, 1), prbOut([1, 1]),
+    prbEdge('Left edge', 0, 1, 1), PRB_Z, prbEdge('Right edge', 0, -1, 1),
+    prbOut([-1, -1]), prbEdge('Front edge', 1, 1, 1), prbOut([1, -1]) ] },
+  { id: 'inside', name: 'Inside corners', note: 'Find the inner walls of a pocket. The single walls are probed from beside the wall at the current height.', items: [
+    prbIn([-1, 1]), prbEdge('Probe Y+', 1, 1, 0), prbIn([1, 1]),
+    prbEdge('Probe X−', 0, -1, 0), PRB_Z, prbEdge('Probe X+', 0, 1, 0),
+    prbIn([-1, -1]), prbEdge('Probe Y−', 1, -1, 0), prbIn([1, -1]) ] },
+  { id: 'boss', name: 'Boss & pocket', note: 'Find the centre and size.', items: [
+    { name: 'Round boss', help: PRB_HELP.boss, macro: 'probe_boss', hints: ['dia'], args: h => [h.dia, h.dia, 1], svg: PRB_DRAW.boss(true) },
+    { name: 'Round pocket, from wall', help: PRB_HELP.wallX, macro: 'probe_pocket', hints: ['dia'], args: h => [h.dia, h.dia, 1, 0], svg: PRB_DRAW.pocket(true, false) },
+    { name: 'Round pocket, from centre', help: PRB_HELP.centre, macro: 'probe_pocket', hints: ['dia'], args: h => [h.dia, h.dia, 1, 1], svg: PRB_DRAW.pocket(true, true) },
+    { name: 'Rectangular boss', help: PRB_HELP.boss, macro: 'probe_boss', hints: ['xw', 'yw'], args: h => [h.xw, h.yw, 0], svg: PRB_DRAW.boss(false) },
+    { name: 'Rect. pocket, from wall', help: PRB_HELP.wallX, macro: 'probe_pocket', hints: ['xw', 'yw'], args: h => [h.xw, h.yw, 0, 0], svg: PRB_DRAW.pocket(false, false) },
+    { name: 'Rect. pocket, from centre', help: PRB_HELP.centre, macro: 'probe_pocket', hints: ['xw', 'yw'], args: h => [h.xw, h.yw, 0, 1], svg: PRB_DRAW.pocket(false, true) } ] },
+  { id: 'ridge', name: 'Ridge & valley', note: 'Find the centre and width along one axis.', items: [
+    { name: 'Ridge X', help: PRB_HELP.boss, macro: 'probe_boss', hints: ['xw'], args: h => [h.xw, 0, 0], svg: PRB_DRAW.ridge(0) },
+    { name: 'Valley X, from wall', help: PRB_HELP.wallX, macro: 'probe_pocket', hints: ['xw'], args: h => [h.xw, 0, 0, 0], svg: PRB_DRAW.valley(0, false) },
+    { name: 'Valley X, from centre', help: PRB_HELP.centre, macro: 'probe_pocket', hints: ['xw'], args: h => [h.xw, 0, 0, 1], svg: PRB_DRAW.valley(0, true) },
+    { name: 'Ridge Y', help: PRB_HELP.boss, macro: 'probe_boss', hints: ['yw'], args: h => [0, h.yw, 0], svg: PRB_DRAW.ridge(1) },
+    { name: 'Valley Y, from wall', help: PRB_HELP.wallY, macro: 'probe_pocket', hints: ['yw'], args: h => [0, h.yw, 0, 0], svg: PRB_DRAW.valley(1, false) },
+    { name: 'Valley Y, from centre', help: PRB_HELP.centre, macro: 'probe_pocket', hints: ['yw'], args: h => [0, h.yw, 0, 1], svg: PRB_DRAW.valley(1, true) } ] },
+  { id: 'angle', name: 'Edge angle', note: 'Find how far the stock is turned, from two points on an outer edge. The corners also find the true corner. Keep the max XY distance around the stock clear.', items: [
+    prbCornerAngle('Back left + angle', -1, 1), prbAngle('Back edge', 1, -1), prbCornerAngle('Back right + angle', 1, 1),
+    prbAngle('Left edge', 0, 1), null, prbAngle('Right edge', 0, -1),
+    prbCornerAngle('Front left + angle', -1, -1), prbAngle('Front edge', 1, 1), prbCornerAngle('Front right + angle', 1, -1) ] },
+  { id: 'cal', name: 'Calibration', note: 'Measure something of known size, such as a ring gauge or a 1-2-3 block. The result goes into the calibration offset on the left.', items: [
+    { name: 'Round boss', help: PRB_HELP.boss.replace(/ Sets.*/, ' ') + PRB_HELP.cal, macro: 'probe_calibrate', hints: ['caldia'], args: h => [0, h.caldia, h.caldia, 1], svg: PRB_DRAW.boss(true) },
+    { name: 'Round pocket', help: PRB_HELP.wallX.replace(/ Sets.*/, ' ') + PRB_HELP.cal, macro: 'probe_calibrate', hints: ['caldia'], args: h => [1, h.caldia, h.caldia, 1], svg: PRB_DRAW.pocket(true, false) }, null,
+    { name: 'Rectangular boss', help: PRB_HELP.boss.replace(/ Sets.*/, ' ') + PRB_HELP.cal, macro: 'probe_calibrate', hints: ['calx', 'caly'], args: h => [0, h.calx, h.caly, 0], svg: PRB_DRAW.boss(false) },
+    { name: 'Rectangular pocket', help: PRB_HELP.wallX.replace(/ Sets.*/, ' ') + PRB_HELP.cal, macro: 'probe_calibrate', hints: ['calx', 'caly'], args: h => [1, h.calx, h.caly, 0], svg: PRB_DRAW.pocket(false, false) } ] },
+  { id: 'scripts', name: 'Scripts' },
+];
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let prbValues = {};          // parameters and hints by key, as typed
+let prbMode = 0;             // 0 = set work zero, 1 = measure only
+let prbRotate = false;       // edge angle also rotates the WCS
+let prbPage = 'outside';
+let prbItem = PRB_PAGES[0].items[6];
+let prbRun = null;           // { reject } while a routine runs
+let prbLastError = '';       // latest error message from the controller
+let prbTriggered = false;
+let prbBuild = 0, prbNewOpt = null;   // from $I+
+
+function prbEl(id) { return document.getElementById(id); }
+function probeBusy() { return prbRun !== null; }
+// Says what keeps the controller from taking other commands, or ''
+function controllerBusy() { return probeBusy() ? 'Probing is running' : prbFileBusy ? 'Scripts are being transferred' : ''; }
+
+function prbLoadState() {
+  PRB_PARAMS.forEach(p => { if (p.key) prbValues[p.key] = String(p.def); });
+  Object.keys(PRB_HINTS).forEach(k => { prbValues[k] = String(PRB_HINTS[k].def); });
+  try {
+    const s = JSON.parse(localStorage.getItem('fs-probing') || '{}');
+    Object.assign(prbValues, s.values);
+    prbMode = s.mode === 1 ? 1 : 0;
+    prbRotate = !!s.rotate;
+  } catch(_) {}
+}
+function prbSaveState() {
+  try { localStorage.setItem('fs-probing', JSON.stringify({ values: prbValues, mode: prbMode, rotate: prbRotate })); } catch(_) {}
+}
+
+// ── Rendering ─────────────────────────────────────────────────────────────────
+function prbInput(key, label, title) {
+  return `<div class="prb-param" title="${title || ''}"><label for="prb-${key}">${label}</label>` +
+    `<input class="opt-input" id="prb-${key}" type="text" inputmode="decimal" value="${esc(prbValues[key]).replace(/"/g, '&quot;')}" oninput="prbSetValue('${key}',this)"></div>`;
+}
+function prbSetValue(key, input) {
+  prbValues[key] = input.value;
+  input.classList.remove('bad');
+  prbSaveState();
+}
+
+function prbRender() {
+  prbEl('prbParams').innerHTML = PRB_PARAMS.map(p =>
+    p.group ? `<div class="prb-title">${p.group}</div>` : prbInput(p.key, p.label, p.title)).join('');
+  prbShowPage(prbPage);
+  prbShowResults({});
+}
+
+function prbShowPage(id) {
+  prbPage = id;
+  const page = PRB_PAGES.find(p => p.id === id);
+  prbEl('prbPages').innerHTML = PRB_PAGES.map(p =>
+    `<button class="prb-page-btn${p.id === id ? ' active' : ''}" onclick="prbShowPage('${p.id}')">${esc(p.name)}</button>`).join('');
+  prbEl('prbTiles').style.display   = page.items ? '' : 'none';
+  prbEl('prbScripts').style.display = page.items ? 'none' : '';
+  if (page.items) {
+    if (!page.items.includes(prbItem) && !probeBusy()) prbItem = page.items[0];
+    prbEl('prbNote').textContent = page.note;
+    prbEl('prbGrid').innerHTML = page.items.map((it, i) => it
+      ? `<button class="prb-tile${it === prbItem ? ' active' : ''}" onclick="prbSelect(${i})">${prbSvg(it.svg)}${esc(it.name)}</button>` : '<span></span>').join('');
+  } else {
+    prbRenderFiles();
+    if (!prbFiles && connected) prbListFiles();
+  }
+  prbRenderItem();
+}
+
+function prbSelect(i) {
+  if (probeBusy()) return;
+  prbItem = PRB_PAGES.find(p => p.id === prbPage).items[i];
+  prbShowPage(prbPage);
+}
+
+function prbRenderItem() {
+  prbEl('prbSelName').textContent = prbItem.name;
+  prbEl('prbSelHelp').textContent = prbItem.help;
+  prbEl('prbHints').innerHTML = (prbItem.hints || []).map(k => prbInput(k, PRB_HINTS[k].label)).join('') +
+    (prbItem.angle ? `<label style="display:flex;gap:8px;font-size:12px;color:var(--text2)"><input type="checkbox" ${prbRotate ? 'checked' : ''} onchange="prbRotate=this.checked;prbSaveState()">` +
+      '<span>Also rotate the work coordinates to follow the stock. This sets X, Y and Z, and needs firmware built with rotation enabled.</span></label>' : '');
+  prbRenderButtons();
+}
+
+function prbRenderButtons() {
+  const busy = probeBusy(), cal = prbItem.macro === 'probe_calibrate';
+  prbEl('prbModeSet').classList.toggle('active', prbMode === 0 && !cal);
+  prbEl('prbModeMeasure').classList.toggle('active', prbMode === 1 || cal);
+  prbEl('prbStart').disabled = busy || prbFileBusy || prbPage === 'scripts';
+  prbEl('prbStop').disabled = !busy;
+}
+
+function prbSetMode(m) { prbMode = m; prbSaveState(); prbRenderButtons(); }
+
+function prbStatus(text, cls) {
+  const el = prbEl('prbStatus');
+  el.textContent = text;
+  el.className = 'prb-status ' + (cls || '');
+}
+
+function prbShowResults(results) {
+  const names = Object.keys(results);
+  prbEl('prbResults').innerHTML = names.length
+    ? names.map(n => `<div class="prb-row"><span>${PRB_RESULTS[n] || esc(n)}</span><span>${results[n]}</span></div>`).join('') +
+      '<div class="prb-note" style="margin-top:8px">Positions are in the work coordinates from before the run.</div>'
+    : '<div class="prb-note">None yet</div>';
+}
+
+// ── Input from the controller ─────────────────────────────────────────────────
+function probeOnStatus(parts) {
+  const pn = parts.find(p => p.startsWith('Pn:'));
+  prbTriggered = !!pn && pn.slice(3).includes('P');
+  prbEl('prbLed').classList.toggle('on', prbTriggered);
+  prbEl('prbLedText').textContent = prbTriggered ? 'Triggered' : 'Not triggered';
+}
+
+function probeOnMessage(raw) {
+  let m;
+  if ((m = raw.match(/^\[VER:[^\]]*?(\d{8})/))) { prbBuild = parseInt(m[1]); prbShowWarning(); }
+  if ((m = raw.match(/^\[NEWOPT:(.*)\]$/))) { prbNewOpt = m[1].split(','); prbShowWarning(); }
+  if (!prbRun) return;
+  if ((m = raw.match(/^\[MSG:PROBE:(\w+)=(-?[\d.]+)\]$/))) {
+    prbRun.results[m[1]] = m[2];
+    prbShowResults(prbRun.results);
+  } else if ((m = raw.match(/^\[MSG:Err(?:or)?:\s*(.*)\]$/))) prbLastError = m[1];
+}
+
+function prbShowWarning() {
+  let text = '';
+  if (connected && prbBuild && prbBuild < PRB_MIN_BUILD)
+    text = `This controller runs grblHAL build ${prbBuild}. The probing scripts need build ${PRB_MIN_BUILD} or later.`;
+  else if (connected && prbNewOpt && !prbNewOpt.includes('EXPR'))
+    text = 'This firmware was built without expression support (NGC_EXPRESSIONS_ENABLE). The probing scripts cannot run without it.';
+  prbEl('prbWarn').textContent = text;
+  prbEl('prbWarn').style.display = text ? 'block' : 'none';
+}
+
+// Ends a running routine from outside: reset, alarm or lost connection
+function probeAbort(reason) {
+  if (!prbRun) return;
+  sentQueue.length = 0; rxInFlight = 0;   // the lines in flight will not be answered
+  prbRun.reject(new Error(reason));
+}
+function probeOnClose() {
+  probeAbort('Connection lost');
+  linkFail('Connection lost');
+  prbNewOpt = null; prbBuild = 0;
+  prbFiles = null; prbText = {};   // the next connection may be to another controller
+  prbRenderFiles();
+  prbShowWarning();
+  prbEl('prbLed').classList.remove('on');
+  prbEl('prbLedText').textContent = 'Not connected';
+}
+
+// ── Running a routine ─────────────────────────────────────────────────────────
+// Reads a number typed by the user, and marks the field when it is not usable
+function prbNumber(key, check, label) {
+  const text = prbValues[key].trim(), v = Number(text);
+  const ok = text !== '' && Number.isFinite(v) && !(check === 'pos' && v <= 0) && !(check === 'min0' && v < 0);
+  const input = prbEl('prb-' + key);
+  if (input) input.classList.toggle('bad', !ok);
+  if (!ok) throw new Error(`${label.replace(/ \(.*/, '')} is not valid`);
+  return +v.toFixed(4);
+}
+
+// Sends one line and waits for its ok
+function prbSend(run, line) {
+  return Promise.race([run.stopped, new Promise((resolve, reject) => {
+    cmdSend(line, raw => raw === 'ok' ? resolve() : reject(new Error(raw)));
+  })]);
+}
+
+function prbErrorText(e, macro) {
+  if (prbLastError) return prbLastError;
+  if (e.message === 'ALARM:4') return 'ALARM:4. The probe was already triggered at the start of a move. The XY or Z clearance may be too small.';
+  if (/^error:(39|60|64|84)$/.test(e.message)) return `${e.message}. ${macro}.macro could not be opened. Install the scripts on the SCRIPTS page and check that the card is mounted.`;
+  if (e.message === 'error:20' && prbItem.angle && prbRotate) return 'error:20. Rotating the work coordinates needs firmware built with ROTATION_ENABLE.';
+  return e.message;
+}
+
+async function prbStartRoutine() {
+  if (controllerBusy()) return;
+  const item = prbItem;
+  let lines;
+  try {
+    prbCheckReady();
+    if (prbTriggered) throw new Error('The probe is already triggered');
+    lines = PRB_PARAMS.filter(p => p.key).map(p => `#${p.num}=${prbNumber(p.key, p.check, p.label)}`);
+    lines.push('#3030=' + prbMode, '#3031=' + (item.angle && prbRotate ? 1 : 0));
+    const hints = {};
+    (item.hints || []).forEach(k => { hints[k] = prbNumber(k, 'pos', PRB_HINTS[k].label); });
+    lines.push(`o<${item.macro}> call` + item.args(hints).map(a => ` [${a}]`).join(''));
+  } catch(e) { prbStatus(e.message, 'err'); return; }
+
+  const run = { results: {} };
+  run.stopped = new Promise((_, reject) => { run.reject = reject; });
+  prbRun = run; prbLastError = '';
+  prbShowResults({});
+  prbRenderButtons();
+  prbStatus('Probing: ' + item.name + '…', 'run');
+  log('tx', lines[lines.length - 1]);
+  try {
+    // grblHAL refuses G-code after an error until it gets an empty line
+    await prbSend(run, '');
+    for (const line of lines) await prbSend(run, line);
+    if (run.results.CAL_OFFSET !== undefined) {
+      prbValues.cal = run.results.CAL_OFFSET;
+      prbEl('prb-cal').value = prbValues.cal;
+      prbSaveState();
+    }
+    prbStatus('Done: ' + item.name, 'ok');
+  } catch(e) {
+    const text = prbErrorText(e, item.macro);
+    prbStatus(text, 'err');
+    log('err', 'Probing: ' + text);
+    if (/^error:/.test(e.message)) cmdSend('');   // so that the next command is accepted
+  }
+  prbRun = null;
+  prbRenderButtons();
+}
+
+function prbStop() {
+  if (!probeBusy()) return;
+  rtSend('!');
+  setTimeout(sendReset, 150);
+}
+
+// ── Scripts: defaults ─────────────────────────────────────────────────────────
+const PRB_DEFAULTS = {};     // file name → text
+document.querySelectorAll('script.probe-macro').forEach(s => {
+  PRB_DEFAULTS[s.dataset.name + '.macro'] = s.textContent.replace(/^\n/, '');
+});
+
+let prbFiles = null;         // names on the controller, null until listed
+let prbText = {};            // file name → text on the controller, when known
+let prbDrafts = {};          // file name → edited text not uploaded yet
+let prbFile = 'probe_begin.macro';
+let prbFileBusy = false;
+
+// ── Scripts: file transfer over the open connection ───────────────────────────
+// Files go to the controller with YMODEM, on the same WebSocket or USB link as
+// everything else. While a link session is open it gets all input, and nothing
+// else is sent.
+const YM_SOH = 0x01, YM_STX = 0x02, YM_EOT = 0x04, YM_CAN = 0x18;
+const YM_ACK_CHAR = '\x06', YM_CAN_CHAR = '\x18';
+
+const linkSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function linkSession(job) {
+  clearInterval(statusInterval);
+  await linkSleep(200);          // lets the last status report arrive
+  if (!connected) throw new Error('Not connected');
+  if (sentQueue.length) { setPollRate(POLL_NORM); throw new Error('The controller is busy. Try again in a moment'); }
+  link = { buf: '', check: null, fail: '', ymodem: false, urgent: '' };
+  try { return await job(); }
+  finally {
+    const urgent = link.urgent;
+    link = null;
+    _rxBuf = '';
+    if (connected) {
+      if (urgent) rtSend(urgent);
+      setPollRate(POLL_NORM);
+    }
+  }
+}
+
+function linkInput(text) {
+  link.buf += text;
+  if (link.check) link.check();
+}
+
+function linkFail(reason) {
+  if (!link) return;
+  link.fail = reason;
+  if (link.check) link.check();
+}
+
+// Called for real-time commands while a session is open. Only stops matter then
+function linkRealtime(char) {
+  if (char !== '\x18' && char !== '!') return;
+  // Inside a YMODEM transfer the controller would take the character as data,
+  // so it is sent when the transfer has been cancelled
+  if (link.ymodem) link.urgent = char === '\x18' || link.urgent === '\x18' ? '\x18' : char;
+  else linkSend(char);
+  linkFail('Stopped');
+}
+
+// Waits until the input matches. Rejects after ms without any input.
+// Returns the match, with the text before it in .before
+function linkWait(regex, ms) {
+  return new Promise((resolve, reject) => {
+    const l = link;
+    let timer;
+    const end = (fn, value) => { clearTimeout(timer); l.check = null; fn(value); };
+    const check = () => {
+      clearTimeout(timer);
+      if (l.fail) { end(reject, new Error(l.fail)); return; }
+      const m = regex.exec(l.buf);
+      if (m) {
+        m.before = l.buf.slice(0, m.index);
+        l.buf = l.buf.slice(m.index + m[0].length);
+        end(resolve, m);
+        return;
+      }
+      timer = setTimeout(() => end(reject, new Error('The controller did not answer')), ms);
+    };
+    l.check = check;
+    check();
+  });
+}
+
+// Sends a $ command and returns the text it printed
+async function linkCommand(line) {
+  link.buf = '';
+  linkSend(line + '\n');
+  const m = await linkWait(/(?:^|\n)(ok|error:\d+)\r?\n/, 5000);
+  if (m[1] !== 'ok') throw new Error(m[1]);
+  return m.before.replace(/\r/g, '');
+}
+
+function ymodemPacket(num, body, size) {
+  const p = new Uint8Array(size + 5);
+  p[0] = size === 128 ? YM_SOH : YM_STX;
+  p[1] = num & 0xFF;
+  p[2] = p[1] ^ 0xFF;
+  p.set(body, 3);
+  let crc = 0;                   // CRC-16/XMODEM over the padded body
+  for (let i = 3; i < size + 3; i++) {
+    crc ^= p[i] << 8;
+    for (let b = 0; b < 8; b++) crc = (crc & 0x8000 ? (crc << 1) ^ 0x1021 : crc << 1) & 0xFFFF;
+  }
+  p[size + 3] = crc >> 8;
+  p[size + 4] = crc & 0xFF;
+  return p;
+}
+
+// Sends bytes and returns true when the controller accepted them, false when it wants them again
+async function ymodemExchange(bytes, ms) {
+  link.buf = '';
+  linkSend(bytes);
+  const c = (await linkWait(/[\x06\x15\x18]/, ms))[0];
+  if (c === YM_CAN_CHAR) throw Object.assign(new Error('The controller could not write the file'), { ended: true });
+  if (c === YM_ACK_CHAR) return true;
+  // The NAK may be an old one, with the answer to these bytes right behind it
+  try { await linkWait(/\x06/, 150); return true; }
+  catch(e) { if (link.fail) throw e; return false; }
+}
+
+async function ymodemSend(path, data) {
+  const MAX_TRIES = 6;
+  const start = _enc.encode(path + '\0' + data.length);
+  if (start.length > 127) throw new Error('The file name is too long');
+  // The controller asks for more with a C after the first packet and after the end
+  const waitForC = () => linkWait(/C/, 500).catch(e => { if (link.fail) throw e; });
+  const retry = async (bytes, ms) => {
+    for (let i = 0; i < MAX_TRIES; i++) if (await ymodemExchange(bytes, ms)) return;
+    throw new Error('The controller kept rejecting the transfer');
+  };
+  link.ymodem = true;
+  try {
+    await retry(ymodemPacket(0, start, 128), 8000);   // opening the file can take a while
+    await waitForC();
+    let size = 1024, rejected = 0;
+    for (let pos = 0, num = 1; pos < data.length;) {
+      if (await ymodemExchange(ymodemPacket(num, data.subarray(pos, pos + size), size), 5000)) {
+        pos += size; num++; rejected = 0;
+      } else if (++rejected === MAX_TRIES) throw new Error('The controller kept rejecting the transfer');
+      else if (rejected === 2) size = 128;   // older builds have too little buffer for 1024 bytes over a network
+    }
+    await retry(new Uint8Array([YM_EOT]), 5000);
+    await waitForC();
+  } catch(e) {
+    if (connected && !e.ended) {
+      // The controller sends a NAK each second when it waits for a packet, and only then
+      // takes a cancel. Outside a transfer the same character would be a soft reset.
+      link.fail = '';
+      try { await linkWait(/\x15/, 2500); linkSend(new Uint8Array([YM_CAN, YM_CAN])); await linkSleep(100); } catch(_) {}
+    }
+    throw new Error(`${e.message}. The copy of ${path.slice(1)} on the controller may now be empty, so upload it again.`);
+  }
+  link.ymodem = false;
+}
+
+// Throws when the controller is not free for a routine or a transfer
+function prbCheckReady() {
+  if (!connected) throw new Error('Not connected');
+  if (running || sentQueue.length || esPhase !== 'idle' || ttPhase !== 'idle') throw new Error('The controller is busy. Try again in a moment');
+  if (prbEl('stateText').textContent !== 'IDLE') throw new Error('The machine must be idle');
+}
+
+function prbFileStatus(text, cls) {
+  const el = prbEl('prbFileStatus');
+  el.textContent = text;
+  el.className = 'prb-status ' + (cls || '');
+}
+
+// Runs one file job at a time, and shows how it ended
+async function prbFileJob(text, job) {
+  if (controllerBusy()) return;
+  prbFileBusy = true;
+  prbFileStatus(text, 'run');
+  prbRenderFiles();
+  prbRenderButtons();
+  try {
+    for (let i = 0; i < 20 && sentQueue.length; i++) await linkSleep(50);   // a command may still be waiting for its ok
+    prbCheckReady();
+    prbFileStatus(await linkSession(job), 'ok');
+  }
+  catch(e) {
+    prbFileStatus(e.message, 'err');
+    log('err', 'Scripts: ' + e.message);
+  }
+  prbFileBusy = false;
+  prbRenderFiles();
+  prbRenderButtons();
+}
+
+// Names of the scripts in the root folder, where grblHAL looks for them
+async function prbReadNames() {
+  let text;
+  try { text = await linkCommand('$F+'); }
+  catch(e) {
+    if (!e.message.startsWith('error:')) throw e;
+    try { await linkCommand('$FM'); text = await linkCommand('$F+'); }   // the card may not be mounted yet
+    catch(e2) { throw new Error(`The files on the controller could not be listed (${e2.message}). Check the SD card.`); }
+  }
+  // An interrupted upload leaves an empty file. Count ours as missing, so that they get installed again
+  return [...text.matchAll(/^\[FILE:\/?([^\/|]+\.macro)\|SIZE:(\d+)/gmi)]
+    .filter(m => !(m[2] === '0' && m[1] in PRB_DEFAULTS)).map(m => m[1]);
+}
+
+const prbReadText = name => linkCommand('$F<=/' + name);
+
+function prbListFiles() {
+  return prbFileJob('Reading the scripts…', async () => {
+    const files = await prbReadNames(), text = {};
+    for (const f of files) if (f in PRB_DEFAULTS) text[f] = await prbReadText(f);
+    prbFiles = files; prbText = text;
+    const missing = Object.keys(PRB_DEFAULTS).filter(f => !files.includes(f)).length;
+    return missing ? `${missing} of ${Object.keys(PRB_DEFAULTS).length} probing scripts are not installed` : 'All probing scripts are installed';
+  });
+}
+
+function prbCheckUpload() {
+  if (!prbNewOpt) throw new Error('The firmware options are not known yet. Try again in a moment');
+  if (!prbNewOpt.includes('YM')) throw new Error('This firmware cannot receive files, because it was built without YMODEM (SDCARD_ENABLE 2). You can use SAVE A COPY and put the scripts on the SD card yourself.');
+}
+
+async function prbUpload(name, text) {
+  if (/[?~!]/.test(name) || name.length > 40) throw new Error(name + ' is not a name that grblHAL accepts');
+  const bad = text.split('\n').findIndex(l => /[^\t\r\x20-\x7e]/.test(l));
+  if (bad >= 0) throw new Error(`${name} was not uploaded. Line ${bad + 1} has a character that is not plain ASCII.`);
+  if (text && !text.endsWith('\n')) text += '\n';
+  await ymodemSend('/' + name, _enc.encode(text));
+  if (await prbReadText(name) !== text.replace(/\r/g, '')) throw new Error(name + ' was uploaded, but reads back differently. Upload it again.');
+  prbText[name] = text;
+  if (prbFiles && !prbFiles.includes(name)) prbFiles.push(name);
+}
+
+function prbInstallMissing() {
+  return prbFileJob('Installing…', async () => {
+    prbCheckUpload();
+    const files = await prbReadNames();
+    const missing = Object.keys(PRB_DEFAULTS).filter(f => !files.includes(f));
+    for (const [i, f] of missing.entries()) {
+      prbFileStatus(`Uploading ${f} (${i + 1} of ${missing.length})…`, 'run');
+      await prbUpload(f, PRB_DEFAULTS[f]);
+    }
+    return missing.length ? `${missing.length} scripts installed and checked` : 'Nothing to install. Scripts already on the controller were left as they are.';
+  });
+}
+
+function prbSaveFile() {
+  const name = prbFile, text = prbCurrentText(name);
+  return prbFileJob('Uploading ' + name + '…', async () => {
+    prbCheckUpload();
+    await prbUpload(name, text);
+    if (prbDrafts[name] === text) delete prbDrafts[name];
+    return name + ' uploaded and checked';
+  });
+}
+
+// True for a script on the controller that has not been read yet
+function prbUnread(name) { return !!prbFiles && prbFiles.includes(name) && !(name in prbText) && !(name in prbDrafts); }
+
+function prbSelectFile(name) {
+  prbFile = name;
+  prbRenderFiles();
+  if (prbUnread(name)) prbFileJob('Reading ' + name + '…', async () => {
+    prbText[name] = await prbReadText(name);
+    return name + ' read from the controller';
+  });
+}
+
+// ── Scripts: editor ───────────────────────────────────────────────────────────
+function prbCurrentText(name) { return prbDrafts[name] ?? prbText[name] ?? PRB_DEFAULTS[name] ?? ''; }
+
+function prbRenderFiles() {
+  const names = [...new Set([...Object.keys(PRB_DEFAULTS), ...(prbFiles || []), ...Object.keys(prbDrafts)])].sort();
+  const list = prbEl('prbFileList');
+  list.innerHTML = '';
+  names.forEach(name => {
+    const state = [];
+    if (prbFiles) {
+      if (!prbFiles.includes(name)) state.push('Not installed');
+      else if (!(name in PRB_DEFAULTS)) state.push('Your own script');
+      else state.push(prbText[name] === PRB_DEFAULTS[name] ? 'Installed' : 'Installed, differs from default');
+    } else state.push('Default');
+    if (name in prbDrafts) state.push('edited, not uploaded');
+    const div = document.createElement('div');
+    div.className = 'prb-file' + (name === prbFile ? ' active' : '');
+    div.textContent = name;
+    const small = document.createElement('small');
+    small.textContent = state.join(' · ');
+    div.appendChild(small);
+    div.onclick = () => prbSelectFile(name);
+    list.appendChild(div);
+  });
+  const ed = prbEl('prbEditor'), text = prbCurrentText(prbFile);
+  if (ed.value !== text) ed.value = text;
+  ['prbRefreshBtn', 'prbInstallBtn', 'prbSaveBtn'].forEach(id => { prbEl(id).disabled = prbFileBusy; });
+  if (prbUnread(prbFile)) prbEl('prbSaveBtn').disabled = true;
+  ed.readOnly = prbFileBusy || prbUnread(prbFile);
+  prbEl('prbDefaultBtn').disabled = !(prbFile in PRB_DEFAULTS);
+}
+
+function prbSetDraft(name, text) {
+  // Without a listing, the default is the best guess at what is on the controller
+  if (text === (prbText[name] ?? PRB_DEFAULTS[name])) delete prbDrafts[name];
+  else prbDrafts[name] = text;
+}
+function prbEdited() { prbSetDraft(prbFile, prbEl('prbEditor').value); prbRenderFiles(); }
+function prbLoadDefault() { prbSetDraft(prbFile, PRB_DEFAULTS[prbFile]); prbRenderFiles(); }
+
+async function prbOpenLocal(input) {
+  const file = input.files[0];
+  if (!file) return;
+  prbSetDraft(file.name, (await file.text()).replace(/\r\n/g, '\n'));
+  prbFile = file.name;
+  input.value = '';
+  prbRenderFiles();
+}
+
+function prbDownload() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([prbCurrentText(prbFile)], { type: 'text/plain' }));
+  a.download = prbFile;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+window.addEventListener('beforeunload', e => { if (Object.keys(prbDrafts).length) e.preventDefault(); });
+
+prbLoadState();
+prbRender();
 </script>
 </body>
 </html>
