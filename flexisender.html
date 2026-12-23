@@ -179,7 +179,7 @@
   .state-badge.tool  { background: var(--teal); color: #fff; }
 
   /* TOOL CHANGE PANEL: stays on top of every tab, clear of the toolbar */
-  .tc-panel { display: none; position: fixed; top: 112px; right: 24px; z-index: 450; width: 340px; max-height: calc(100vh - 136px); overflow-y: auto; background: var(--surface); border: 2px solid var(--teal); border-radius: var(--radius); padding: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+  .tc-panel { display: none; position: fixed; top: 140px; right: 24px; z-index: 450; width: 340px; max-height: calc(100vh - 164px); overflow-y: auto; background: var(--surface); border: 2px solid var(--teal); border-radius: var(--radius); padding: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
   .tc-panel.show { display: block; }
   .tc-panel.bad  { border-color: var(--red); }
   .tc-title { font-family: var(--cond); font-weight: 700; font-size: 20px; letter-spacing: 0.5px; }
@@ -188,7 +188,7 @@
   .tc-note, .tc-warn { margin-top: 12px; padding: 8px 10px; border-radius: var(--radius-sm); line-height: 1.45; background: var(--surface3); }
   .tc-warn  { background: rgba(239,68,68,0.15); color: var(--red); }
   .tc-btns  { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
-  .tc-btns .tb-btn { padding: 12px 8px; font-size: 14px; white-space: normal; }
+  .tc-btns .tb-btn { padding: 12px 8px; white-space: normal; }
   .tc-btns .tb-btn.wide { grid-column: 1 / -1; }
   .tc-btns .tb-btn:disabled { opacity: 0.35; cursor: default; }
   .tc-jog   { display: none; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 14px; }
