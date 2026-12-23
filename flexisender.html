@@ -2953,7 +2953,8 @@ function onClose() {
 // Receive buffer shared by both WS and Serial paths
 let _rxBuf = '';
 let link = null;               // open file transfer session, see linkSession()
-let macRun = null;             // { slot, title, ended, reason } while a macro runs, see macStart()
+let macRun = null;             // { slot, title, ended, idle, reason } while a macro runs, see macStart()
+let macSdActive = false;       // the controller is reading a file from the card
 
 // ── Send helpers ──────────────────────────────────────────────────────────────
 
@@ -3267,7 +3268,7 @@ document.addEventListener('visibilitychange', () => {
 // ═══════════════════════════════════════════════
 function startJob(checked) {
   if (!connected) { log('err', 'Not connected'); return; }
-  if (macRun) { macResume(); return; }
+  if (busyWithoutJob()) { macResume(); return; }
   if (gcodeLines.length === 0) { log('err', 'No file loaded'); return; }
   if (!running && controllerBusy()) { log('err', controllerBusy()); return; }
   if (running && !paused) return;
@@ -3334,7 +3335,7 @@ function _pumpQueue() {
 }
 
 function pauseJob() {
-  if (macRun) { macHold(); return; }
+  if (busyWithoutJob()) { macHold(); return; }
   if (!running) return;
   paused = !paused;
   rtSend(paused ? '!' : '~');
@@ -3343,7 +3344,7 @@ function pauseJob() {
 }
 
 function stopJob() {
-  if (macRun) { macStop(); return; }
+  if (busyWithoutJob()) { macStop(); return; }
   if (!running && !paused) return;
   running = false; paused = false;
   rtSend('!');
@@ -3354,12 +3355,19 @@ function stopJob() {
   updateRunButtons();
 }
 
+// True while the controller works on something that is not being streamed: a macro,
+// a file from the card, or moves left in its buffer after the last line was sent.
+// HOLD and STOP have to work then too.
+function busyWithoutJob() {
+  return connected && !running && (!!macRun || macSdActive || /^(RUN|HOLD)/.test(document.getElementById('stateText').textContent));
+}
+
 function updateRunButtons() {
   ['btnStart'].forEach(id => { document.getElementById(id).disabled = running && !paused || tcManual(); });
   ['btnPause'].forEach(id => { document.getElementById(id).disabled = !running || tcManual(); });
   ['btnStop'].forEach(id => { document.getElementById(id).disabled = !running && !paused; });
 
-  if (macRun) {
+  if (busyWithoutJob()) {
     document.getElementById('btnStart').disabled = !macHeld();
     document.getElementById('btnPause').disabled = tcManual();
     document.getElementById('btnStop').disabled = false;
@@ -8021,7 +8029,7 @@ let macCard = null;          // per slot { name, text }, or null without a file.
 let macRead = false;         // the card was read, or could not be, since connecting
 let macDrafts = {};          // slot → edited text not uploaded yet
 let macSel = 0;
-let macSdActive = false;     // the controller is running a file from the card
+let macWasActive = false;    // busyWithoutJob() at the last report
 
 // Slot of a file name, or -1. The card may keep names in capitals
 function macSlot(file) {
@@ -8057,7 +8065,7 @@ function macStart(i) {
   if (!problem) try { prbCheckReady(); } catch(e) { problem = e.message; }
   if (problem) { macError(problem); return; }
   const { name, text } = macCard[i], line = '$F=/' + name;
-  const run = macRun = { slot: i, title: macTitle(text) || name, ended: false, reason: '' };
+  const run = macRun = { slot: i, title: macTitle(text) || name, ended: false, idle: 0, reason: '' };
   macError('');
   log('tx', line);
   log('info', 'Macro started: ' + run.title);
@@ -8104,7 +8112,7 @@ function macOnLine(raw) {
     return true;
   }
   if ((m = raw.match(/^\[MSG:Err(?:or)?:\s*(.*)\]$/))) macRun.reason = m[1];
-  else if (raw === '[MSG:Pgm End]') { macRun.ended = true; rtSend('?'); }
+  else if (raw === '[MSG:Pgm End]') { macRun.ended = true; macRun.idle = 0; rtSend('?'); }
   else if (raw.startsWith('ALARM:')) macEnd('stopped with ' + raw);
   else if (raw.startsWith('Grbl')) macEnd('was stopped by a reset');
   return false;
@@ -8115,10 +8123,14 @@ function macOnStatus(parts) {
     macSdActive = parts.some(p => p.startsWith('SD:'));
     if (macRun && macRun.ended) {
       if (macSdActive) macRun.ended = false;     // that was the controller's check before the real run
-      else macEnd('');
+      // The file has been read, but its last moves may still run, or be about to start
+      else if (macState() !== 'IDLE') macRun.idle = 0;
+      else if (++macRun.idle === 2) macEnd('');
     }
   }
-  if (macRun) updateRunButtons();
+  const active = busyWithoutJob();
+  if (active || macWasActive) updateRunButtons();
+  macWasActive = active;
   macUpdateButtons();
   if (!macRead && prbNewOpt && macReady() && !sentQueue.length && esPhase === 'idle' && ttPhase === 'idle') macLoad(true);
 }
