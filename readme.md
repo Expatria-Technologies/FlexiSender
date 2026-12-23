@@ -54,7 +54,9 @@ The position display always shows work coordinates in the active WCS. The zero b
 ### 3D Toolpath Visualizer
 - **Cyan** = cutting moves (G1), **red** = rapids (G0), **green** = executed path
 - Canned drilling cycles (G81–G89) are drawn as real moves: rapid to the R plane, feed to Z depth, then retract to R (G99) or the initial Z (G98). Peck cycles are drawn as a single plunge, and boring cycles (G85/G89) retract at feed.
-- Animated tool marker tracks the live work position from status reports
+- The grid and outline are the machine's travel in machine coordinates. The toolpath is drawn where the active work offset puts it (G54 to G59.3, G92 and tool length), so you can see if the job fits. It moves when you zero an axis or change the WCS. A program that switches between WCSs has each section at its own offset. This is only right once the machine is homed
+- The height is drawn from the program's work zero, so the job sits on the grid. The Z travel is not shown
+- Animated tool marker tracks the live machine position from status reports
 - Orbit (left-drag), pan (right-drag), zoom (scroll)
 - ISO / TOP / FRONT / SIDE preset views, plus **FIT** to auto-frame the loaded file
 - Toolpath parsed directly in the browser - no server-side processing

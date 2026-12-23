@@ -2071,7 +2071,7 @@
         <div class="options-card-icon">🗺️</div>
         <div class="options-card-body">
           <div class="options-card-title">3D Viewport Extents</div>
-          <div class="options-card-desc">The machine's travel in machine coordinates, drawn as the grid. FlexiSender reads it from the controller ($130 and $131, with the homing settings). Type other values to override it on this device.</div>
+          <div class="options-card-desc">The machine's travel in machine coordinates, drawn as the grid. The job is drawn where the work offset puts it in the travel, which is only right once the machine is homed. FlexiSender reads it from the controller ($130 and $131, with the homing settings). Type other values to override it on this device.</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
             <div>
               <div class="opt-field-label" style="color:#ff6b6b">X Minimum (mm)</div>
@@ -2279,6 +2279,8 @@ let gridHelper = null;
 let _vpBoundary = null;
 let _vpOriginAxes = [];
 
+// The view is in machine coordinates. Only the height is drawn from the program's work
+// zero, so that the job sits on the grid and not at the bottom of the Z travel.
 // Default extents (mm, machine coords — 0,0 is home, workspace is negative)
 let vpXMin = -300, vpXMax = 0;
 let vpYMin = -300, vpYMax = 0;
@@ -2357,6 +2359,7 @@ function rebuildViewportGrid() {
   // Re-centre camera on workspace
   target.set(cx, 0, cz);
   spherical.radius = Math.max(sizeX, sizeZ) * 1.4;
+  viewFitted = false;
   updateCamera();
 }
 
@@ -2393,7 +2396,9 @@ let showToolhead = true;
 
 // Toolpath lines
 let rapidLines = null, cutLines = null, executedLines = null;
-let toolpathSegments = []; // [{from, to, isRapid}]
+const pathGroup = new THREE.Group();   // holds the lines, placed at the program's work zero
+scene.add(pathGroup);
+let toolpathSegments = []; // [{from, to, isRapid}], from the program's work zero
 let toolpathLineEnds = new Map(); // G-code line number → segments drawn up to the end of that line
 let totalMoves = 0, totalRapids = 0;
 
@@ -2407,6 +2412,7 @@ let isOrbiting = false, isPanning = false;
 let lastMouse = {x:0,y:0};
 let spherical = {theta: -0.8, phi: 0.7, radius: 180};
 let target = new THREE.Vector3(0, 0, 0);
+let viewFitted = false;  // the view still shows the job as FIT framed it, so it follows the job
 
 function updateCamera() {
   camera.position.x = target.x + spherical.radius * Math.sin(spherical.phi) * Math.sin(spherical.theta);
@@ -2440,10 +2446,12 @@ window.addEventListener('mousemove', e => {
     const panSpeed = spherical.radius * 0.001;
     target.addScaledVector(right, -dx * panSpeed);
     target.y += dy * panSpeed;
+    viewFitted = false;
   }
   updateCamera();
 });
 canvas.addEventListener('wheel', e => {
+  viewFitted = false;
   spherical.radius = Math.max(1, Math.min(2000, spherical.radius * (1 + e.deltaY * 0.001)));
   updateCamera();
   e.preventDefault();
@@ -2492,6 +2500,7 @@ canvas.addEventListener('touchmove', e => {
     const panSpeed = spherical.radius * 0.001;
     target.addScaledVector(right, -dx * panSpeed);
     target.y += dy * panSpeed;
+    viewFitted = false;
 
     // Pinch zoom
     const distNow  = _touchDist(touches[0], touches[1]);
@@ -2524,10 +2533,12 @@ function fitView() {
   if (toolpathSegments.length === 0) return;
   const box = new THREE.Box3();
   toolpathSegments.forEach(s => { box.expandByPoint(s.from); box.expandByPoint(s.to); });
+  box.translate(pathGroup.position);
   const center = new THREE.Vector3(); box.getCenter(center);
   const size = new THREE.Vector3(); box.getSize(size);
   target.copy(center);
   spherical.radius = Math.max(size.length() * 1.5, 10);
+  viewFitted = true;
   updateCamera();
 }
 
@@ -2562,13 +2573,18 @@ animate();
 // ═══════════════════════════════════════════════
 // G-CODE PARSER & TOOLPATH BUILDER
 // ═══════════════════════════════════════════════
-function parseGcodeToToolpath(lines) {
+// wcsShift(from, to) gives how far the zero of work offset `to` is from that of `from`.
+// Names are 'G54' to 'G59.3', or null for the one that is active when the program starts.
+function parseGcodeToToolpath(lines, wcsShift) {
   const segments = [];
   const lineEnds = new Map();
   const limits = { X: null, Y: null, Z: null }; // [min, max] of each axis the program moves, in mm
   const badArcs = [];    // lines with an arc grblHAL would reject
-  // Machine coordinates (G-code axes); converted to Three.js space when segments are emitted.
+  // Position in the current WCS (G-code axes); converted to Three.js space when segments are emitted.
   let x=0,y=0,z=0;
+  let wcs = null;        // current WCS, null until the program selects one
+  let ox=0,oy=0,oz=0;    // its zero, seen from the zero of the first WCS the program moves in
+  const wcsUsed = new Set(); // every WCS the program moves in, in order
   let motion = 0;        // 0=G0 rapid, 1=G1, 2/3 arcs, 80-89 canned cycles
   let plane = 17;        // G17 / G18 / G19 arc plane
   let inches = false;    // G20 / G21; everything is converted to mm
@@ -2578,8 +2594,18 @@ function parseGcodeToToolpath(lines) {
   let cycleZ = null, cycleR = null; // modal Z depth and R plane for canned cycles
   let cutCount=0, rapidCount=0;
 
-  // Machine Z → Three.js Y (up), machine Y → Three.js -Z (away from viewer)
-  const toVec = (mx, my, mz) => new THREE.Vector3(mx, mz, -my);
+  // Z → Three.js Y (up), Y → Three.js -Z (away from viewer)
+  const toVec = (px, py, pz) => new THREE.Vector3(px + ox, pz + oz, -(py + oy));
+  // The machine stays where it is when the WCS changes, so its work position changes
+  const selectWcs = name => {
+    if (wcsUsed.size && name !== wcs) {
+      const d = wcsShift(wcs, name);
+      ox += d.x; oy += d.y; oz += d.z;
+      x -= d.x; y -= d.y; z -= d.z;
+      if (cycleInitZ !== null) cycleInitZ -= d.z;
+    }
+    wcs = name;
+  };
   const move = (nx, ny, nz, isRapid) => {
     const from = toVec(x, y, z), to = toVec(nx, ny, nz);
     x=nx; y=ny; z=nz;
@@ -2697,6 +2723,7 @@ function parseGcodeToToolpath(lines) {
       else if (g === 98) retractToR = false;
       else if (g === 99) retractToR = true;
       else if (g === 53) machineCoords = true;
+      else if (WCS_NAMES.includes('G' + g)) selectWcs('G' + g);
     }
 
     if (inches) for (const k of ['X', 'Y', 'Z', 'I', 'J', 'K', 'R']) if (k in words) words[k] *= 25.4;
@@ -2709,8 +2736,9 @@ function parseGcodeToToolpath(lines) {
       if ('Z' in words) cycleZ = words['Z'];
       if (!hasXYZ) continue;
       if (cycleInitZ === null) cycleInitZ = z;
+      wcsUsed.add(wcs);
 
-      // Resolve R plane and hole bottom in absolute machine Z
+      // Resolve R plane and hole bottom in absolute work Z
       let rZ, bottomZ;
       if (absolute) {
         rZ = cycleR != null ? cycleR : z;
@@ -2743,6 +2771,7 @@ function parseGcodeToToolpath(lines) {
     if (!hasXYZ && !(isArc && gCodes.includes(motion))) continue;
     // G53 moves are in machine coordinates; we can't place them in work space, so skip them
     if (machineCoords) continue;
+    wcsUsed.add(wcs);
 
     let nx = x, ny = y, nz = z;
     if ('X' in words) nx = absolute ? words['X'] : x + words['X'];
@@ -2760,14 +2789,14 @@ function parseGcodeToToolpath(lines) {
     move(nx, ny, nz, motion === 0);
   }
   endLine();
-  return { segments, cutCount, rapidCount, lineEnds, limits, badArcs };
+  return { segments, cutCount, rapidCount, lineEnds, limits, badArcs, wcsUsed: [...wcsUsed] };
 }
 
 function buildToolpathMesh(segments) {
   // Remove old
-  if (rapidLines) { scene.remove(rapidLines); rapidLines.geometry.dispose(); }
-  if (cutLines) { scene.remove(cutLines); cutLines.geometry.dispose(); }
-  if (executedLine) { scene.remove(executedLine); executedLine.geometry.dispose(); }
+  if (rapidLines) { pathGroup.remove(rapidLines); rapidLines.geometry.dispose(); }
+  if (cutLines) { pathGroup.remove(cutLines); cutLines.geometry.dispose(); }
+  if (executedLine) { pathGroup.remove(executedLine); executedLine.geometry.dispose(); }
 
   const rapidPts = [], cutPts = [];
   segments.forEach(s => {
@@ -2778,12 +2807,12 @@ function buildToolpathMesh(segments) {
   if (rapidPts.length > 0) {
     const g = new THREE.BufferGeometry().setFromPoints(rapidPts);
     rapidLines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xff4444, transparent: true, opacity: 0.5 }));
-    scene.add(rapidLines);
+    pathGroup.add(rapidLines);
   }
   if (cutPts.length > 0) {
     const g = new THREE.BufferGeometry().setFromPoints(cutPts);
     cutLines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x00d4ff, transparent: true, opacity: 0.85 }));
-    scene.add(cutLines);
+    pathGroup.add(cutLines);
   }
   executedPoints = [];
   executedLine = null;
@@ -2800,9 +2829,94 @@ function updateExecutedPath(lineNumber) {
     const g = new THREE.BufferGeometry().setFromPoints(pts);
     executedLine = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x00ff88, linewidth: 2, transparent: true }));
     executedLine.renderOrder = 1; // on top of the cut and rapid lines, which are transparent
-    scene.add(executedLine);
+    pathGroup.add(executedLine);
   }
   executedLine.geometry.setDrawRange(0, segIdx * 2);
+}
+
+// ═══════════════════════════════════════════════
+// JOB PLACEMENT — puts the toolpath where the job will run in the machine's travel
+// ═══════════════════════════════════════════════
+const WCS_NAMES = ['G54', 'G55', 'G56', 'G57', 'G58', 'G59', 'G59.1', 'G59.2', 'G59.3'];
+let wcsActive = null;            // from the WCS: field, null until the controller has sent it
+let wcsTable = {};               // stored offset of each WCS, from $#
+let wcsStale = true;             // wcsTable may be out of date
+let wcsLastState = '';
+let placeStart = null;           // the WCS a program without its own G54 to G59.3 starts in
+let placeZero = { x: 0, y: 0, z: 0 };  // machine position of the program's work zero
+let placeWcs = [];               // every WCS the program moves in, see parseGcodeToToolpath()
+let placeShifts = '';            // the distances between them that the toolpath was drawn with
+
+function wcsAsking() { return sentQueue.some(s => s.offsets); }
+
+// Machine position of a WCS's zero, null when it is not known. WCO: holds the active WCS
+// plus G92 and the tool length offset, and those two apply to every WCS.
+function wcsZero(name) {
+  if (name === wcsActive) return { x: wcoX, y: wcoY, z: wcoZ };
+  const t = wcsTable[name], a = wcsTable[wcsActive];
+  if (wcsStale || wcsAsking() || !t || !a) return null;
+  return { x: t.x + wcoX - a.x, y: t.y + wcoY - a.y, z: t.z + wcoZ - a.z };
+}
+
+function wcsShift(from, to) {
+  const a = wcsTable[from || placeStart], b = wcsTable[to || placeStart];
+  return a && b ? { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z } : { x: 0, y: 0, z: 0 };
+}
+
+function placeShiftKey() {
+  return placeWcs.slice(1).map(n => { const d = wcsShift(placeWcs[0], n); return [d.x, d.y, d.z].map(v => v.toFixed(3)); }).join(' ');
+}
+
+function parseProgram() {
+  const result = parseGcodeToToolpath(gcodeLines, wcsShift);
+  toolpathSegments = result.segments;
+  toolpathLineEnds = result.lineEnds;
+  placeWcs = result.wcsUsed;
+  placeShifts = placeShiftKey();
+  buildToolpathMesh(toolpathSegments);
+  return result;
+}
+
+function placeJob() {
+  const zero = wcsZero(placeWcs[0] || placeStart);
+  if (zero) placeZero = zero;    // otherwise it stays where it was until the offsets are read
+  const { x, y, z } = placeZero, at = pathGroup.position;
+  if (at.x !== x || at.z !== -y) {
+    if (viewFitted) { target.x += x - at.x; target.z += -y - at.z; updateCamera(); }
+    at.set(x, 0, -y);
+  }
+  toolGroup.position.set(mposX, mposZ - z, -mposY);
+}
+
+function placeOnStatus() {
+  const state = macState().split(':')[0];
+  const resting = !running && ['IDLE', 'JOG', 'ALARM'].includes(state);
+  if (resting) placeStart = wcsActive;   // a running program may select another one
+  if (state === 'IDLE' && !['IDLE', 'JOG'].includes(wcsLastState)) wcsStale = true;  // a program can change offsets
+  wcsLastState = state;
+
+  const names = placeWcs.map(n => n || placeStart);
+  if (wcsStale && !!prbNewOpt && macReady() && names.some(n => n !== wcsActive)) {
+    wcsStale = false;
+    cmdSend('$#', placeOnStatus, { quiet: true, offsets: true });
+  }
+  if (resting && !wcsStale && !wcsAsking() && placeWcs.length > 1 && placeShiftKey() !== placeShifts) {
+    const executed = !!executedLine;
+    setProgLimits(parseProgram().limits);
+    if (executed) updateExecutedPath(segmentIndex);
+    placeJob();
+    if (viewFitted) fitView();
+  } else placeJob();
+}
+
+// Takes the [G54:x,y,z] lines of $#. Returns true if the console should not show the line
+function placeOnLine(raw) {
+  const m = raw.match(/^\[(G5\d(?:\.\d)?):([^:\]]+)/);
+  if (m && WCS_NAMES.includes(m[1])) {
+    const [x, y, z] = m[2].split(',').map(parseFloat);
+    wcsTable[m[1]] = { x, y, z };
+  }
+  return !!(sentQueue[0] && sentQueue[0].offsets) && raw.startsWith('[') && !raw.startsWith('[MSG:');
 }
 
 // ═══════════════════════════════════════════════
@@ -2835,7 +2949,7 @@ function setJogging(active) {
 let cmdHistory = [], histIdx = -1;
 let manualCmd = null;          // last console command and its reply, see sendManual()
 // machineX/Y/Z hold the WORK position (active WCS), which is what the DRO,
-// the viewport tool marker and G0 moves expect. mposX/Y/Z hold machine coords.
+// and G0 moves expect. mposX/Y/Z hold machine coords, for the 3D view.
 let machineX = 0, machineY = 0, machineZ = 0;
 let mposX = 0, mposY = 0, mposZ = 0;
 // Last work coordinate offset. Grbl only sends WCO: every few reports (or when
@@ -2971,6 +3085,7 @@ function onOpen() {
   connected = true;
   rxInFlight = 0;
   sentQueue.length = 0;
+  wcsTable = {}; wcsStale = true;
   _rxBuf = '';
   setStatus('connected');
   log('info', connMode === 'serial' ? 'Serial connected' : 'WebSocket connected');
@@ -3040,6 +3155,7 @@ function cmdSend(line, done, tag) {
     ws.send(frame);
   }
   rxInFlight += bytes;
+  if (/G10/i.test(line)) wcsStale = true;
   const sent = { line, bytes, done, ...tag };
   sentQueue.push(sent);
   tcOnSent(sent);
@@ -3052,6 +3168,8 @@ function parseResponse(raw) {
 
   // Status report — real-time push, not tied to any sent command
   if (raw.startsWith('<') && raw.endsWith('>')) { parseStatus(raw.slice(1, -1)); return; }
+
+  if (placeOnLine(raw)) return;
 
   // ok / error answers the oldest entry in sentQueue and frees its bytes
   const answer = raw === 'ok' || raw.startsWith('error:');
@@ -3127,7 +3245,7 @@ function parseResponse(raw) {
 
   // Welcome message: the controller has reset, which puts it back in G54 without
   // reporting it. 0x87 asks for a full status report, including WCS: and WCO:.
-  if (raw.startsWith('Grbl')) { rtSend('\x87'); tcOnReset('The controller was reset.'); }
+  if (raw.startsWith('Grbl')) { wcsStale = true; rtSend('\x87'); tcOnReset('The controller was reset.'); }
 
   if (raw.startsWith('[') || raw.startsWith('Grbl') || raw.startsWith('GrblHAL') || raw.startsWith('>')) {
     log('info', raw); return;
@@ -3149,9 +3267,9 @@ function parseStatus(s) {
       posKey = key; posVals = vals;
     }
     if (key === 'WCO') {
-      wcoX = parseFloat(vals[0]) || 0;
-      wcoY = parseFloat(vals[1]) || 0;
-      wcoZ = parseFloat(vals[2]) || 0;
+      const [x, y, z] = vals.map(v => parseFloat(v) || 0);
+      if (x !== wcoX || y !== wcoY || z !== wcoZ) wcsStale = true;
+      wcoX = x; wcoY = y; wcoZ = z || 0;
     }
     if (key === 'FS' || key === 'F') {
       document.getElementById('feedVal').textContent = (vals[0] || 0) + ' mm/m';
@@ -3196,11 +3314,13 @@ function parseStatus(s) {
     }
     if (key === 'WCS') {
       const wcs = vals[0] && vals[0].toUpperCase();
+      if (WCS_NAMES.includes(wcs)) wcsActive = wcs;
       const sel = document.getElementById('wcsSelect');
       if (sel && [...sel.options].some(o => o.value === wcs)) sel.value = wcs;
     }
   }
   if (posKey) updatePosition(posKey, posVals);
+  placeOnStatus();
   macOnStatus(parts);
   mstOnStatus();
   probeOnStatus(parts);
@@ -3229,7 +3349,6 @@ function updatePosition(key, vals) {
   const mxEl=document.getElementById('droMX'); if(mxEl) mxEl.textContent='M: '+fmtPos(mposX);
   const myEl=document.getElementById('droMY'); if(myEl) myEl.textContent='M: '+fmtPos(mposY);
   const mzEl=document.getElementById('droMZ'); if(mzEl) mzEl.textContent='M: '+fmtPos(mposZ);
-  toolGroup.position.set(machineX, machineZ, -machineY);
 }
 
 function setMachineState(s) {
@@ -4250,13 +4369,11 @@ function processGcode(text, name) {
   updateProgress(0,gcodeLines.length);
 
   // Parse toolpath
-  const result = parseGcodeToToolpath(gcodeLines);
-  toolpathSegments = result.segments;
-  toolpathLineEnds = result.lineEnds;
+  const result = parseProgram();
   totalMoves = result.cutCount;
   totalRapids = result.rapidCount;
 
-  buildToolpathMesh(toolpathSegments);
+  placeJob();
   fitView();
 
   document.getElementById('btnStart').disabled=false;
