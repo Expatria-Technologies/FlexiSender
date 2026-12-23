@@ -28,7 +28,7 @@ The RUN page is built from floating module tiles laid over the 3D viewport. Turn
 
 | Module | What it shows |
 |---|---|
-| Machine Position | Work (WCS) position for each axis, with machine position underneath, a G54–G59 selector, zero buttons, machine state and feed/spindle readouts |
+| Machine Position | Work (WCS) position for each axis, with machine position underneath, a G54–G59.3 selector, zero buttons, machine state and feed/spindle readouts |
 | Jogging | XY pad and Z buttons, separate XY and Z step sizes, jog feed rate, and an optional hold-to-jog mode |
 | Overrides | Feed, rapid and spindle override sliders |
 | Spindle / Coolant | CW / CCW / OFF, RPM entry, flood and mist |
@@ -37,7 +37,7 @@ The RUN page is built from floating module tiles laid over the 3D viewport. Turn
 | Tool Table | Tool offsets, pockets and the active tool |
 | Program Limits | Min, max and span of X, Y and Z in the loaded program, plus **FRAME**, which traces the XY extents at a safe Z |
 
-The position display always shows work coordinates in the active WCS. FlexiSender tracks the controller's `WCO:` offset, so it shows the correct values whether `$10` reports machine or work position.
+The position display always shows work coordinates in the active WCS. The zero buttons, on the position display and on the camera tab, also apply to the active WCS. FlexiSender tracks the controller's `WCO:` offset, so it shows the correct values whether `$10` reports machine or work position.
 
 ### SD Card
 - **Upload & Open** loads a file into the sender and uploads it to the controller's SD card over HTTP

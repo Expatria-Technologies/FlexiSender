@@ -1071,6 +1071,9 @@
             <option value="G57">G57</option>
             <option value="G58">G58</option>
             <option value="G59">G59</option>
+            <option value="G59.1">G59.1</option>
+            <option value="G59.2">G59.2</option>
+            <option value="G59.3">G59.3</option>
           </select>
         </div>
       </div>
@@ -1082,7 +1085,7 @@
             <div class="dro-axis-mpos" id="droMX">M: 0.000</div>
           </div>
           <div class="dro-axis-unit">MM</div>
-          <button class="dro-zero-btn" onclick="sendCmd('G10 L20 P1 X0')">ZERO</button>
+          <button class="dro-zero-btn" onclick="zeroAxis('X')">ZERO</button>
         </div>
         <div class="dro-axis-card" id="axCard-Y">
           <div class="dro-axis-label">Y</div>
@@ -1091,7 +1094,7 @@
             <div class="dro-axis-mpos" id="droMY">M: 0.000</div>
           </div>
           <div class="dro-axis-unit">MM</div>
-          <button class="dro-zero-btn" onclick="sendCmd('G10 L20 P1 Y0')">ZERO</button>
+          <button class="dro-zero-btn" onclick="zeroAxis('Y')">ZERO</button>
         </div>
         <div class="dro-axis-card" id="axCard-Z">
           <div class="dro-axis-label">Z</div>
@@ -1100,7 +1103,7 @@
             <div class="dro-axis-mpos" id="droMZ">M: 0.000</div>
           </div>
           <div class="dro-axis-unit">MM</div>
-          <button class="dro-zero-btn" onclick="sendCmd('G10 L20 P1 Z0')">ZERO</button>
+          <button class="dro-zero-btn" onclick="zeroAxis('Z')">ZERO</button>
         </div>
       </div>
       <div class="dro-sub">
@@ -2776,6 +2779,10 @@ function parseResponse(raw) {
   // Legacy $N=value lines from $$ outside of esPhase (e.g. user types $$)
   if (raw.match(/^\$\d+=/) ) { tryParseSettingLine(raw); log('rx', raw); return; }
 
+  // Welcome message: the controller has reset, which puts it back in G54 without
+  // reporting it. 0x87 asks for a full status report, including WCS: and WCO:.
+  if (raw.startsWith('Grbl')) rtSend('\x87');
+
   if (raw.startsWith('[') || raw.startsWith('Grbl') || raw.startsWith('GrblHAL') || raw.startsWith('>')) {
     log('info', raw); return;
   }
@@ -2843,7 +2850,7 @@ function parseStatus(s) {
     if (key === 'WCS') {
       const wcs = vals[0] && vals[0].toUpperCase();
       const sel = document.getElementById('wcsSelect');
-      if (sel && ['G54','G55','G56','G57','G58','G59'].includes(wcs)) sel.value = wcs;
+      if (sel && [...sel.options].some(o => o.value === wcs)) sel.value = wcs;
     }
   }
   if (posKey) updatePosition(posKey, posVals);
@@ -2998,6 +3005,10 @@ function sendReset() {
 function unlockAlarm() { sendCmd('$X'); }
 function sendHome()    { sendCmd('$H'); }
 function goToXY0()     { sendCmd('G0 X0 Y0'); }
+
+// P0 means the active WCS, so the controller picks the right one even when a
+// program or a console command has just changed it.
+function zeroAxis(axis) { sendCmd('G10 L20 P0 ' + axis + '0'); }
 
 function setWCS(code) {
   sendCmd(code);
@@ -4530,7 +4541,7 @@ function zeroAtCrosshair() {
   // knowing the pixel-to-mm scale we can only zero at camera center
   // Set WCS origin at camera position: G10 L20 sets current position to 0
   // but we need to account for the offset, so we move spindle there first
-  sendCmd('G10 L20 P1 X' + camOffsetX.toFixed(4) + ' Y' + camOffsetY.toFixed(4));
+  sendCmd('G10 L20 P0 X' + camOffsetX.toFixed(4) + ' Y' + camOffsetY.toFixed(4));
   log('info', 'WCS zeroed at camera position');
 }
 
