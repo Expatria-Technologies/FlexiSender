@@ -38,6 +38,10 @@
     --radius-sm: 8px;
     --radius-lg: 20px;
 
+    /* Text size in buttons: main buttons, and small ones such as pills and presets */
+    --btn-fs:    16px;
+    --btn-fs-sm: 15px;
+
     --mono: 'Share Tech Mono', monospace;
     --sans: 'Barlow', sans-serif;
     --cond: 'Barlow Condensed', sans-serif;
@@ -47,13 +51,13 @@
   body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13px; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
 
   /* TOOLBAR */
-  .toolbar { display: flex; align-items: center; gap: 0; padding: 0 16px; height: 56px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; flex-wrap: nowrap; overflow: hidden; }
-  .logo { font-family: var(--cond); font-weight: 700; font-size: 20px; letter-spacing: 2px; color: var(--accent); text-transform: uppercase; margin-right: 20px; white-space: nowrap; }
+  .toolbar { display: flex; align-items: center; gap: 8px; padding: 8px 16px; min-height: 56px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; flex-wrap: wrap; }
+  .logo { font-family: var(--cond); font-weight: 700; font-size: 20px; letter-spacing: 2px; color: var(--accent); text-transform: uppercase; margin-right: 12px; white-space: nowrap; }
   .logo span { color: var(--text2); font-weight: 400; }
-  .ws-section { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
-  .ws-input { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--mono); font-size: 12px; padding: 7px 12px; width: 220px; outline: none; border-radius: var(--radius-sm); transition: border-color 0.2s; flex-shrink: 0; }
+  .ws-section { display: flex; align-items: center; gap: 8px; flex: 1 0 auto; }
+  .ws-input { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--mono); font-size: 12px; padding: 7px 12px; width: 150px; max-width: 220px; outline: none; border-radius: var(--radius-sm); transition: border-color 0.2s; flex: 1 0 auto; }
   .ws-input:focus { border-color: var(--accent); }
-  .serial-port-label { font-family: var(--mono); font-size: 12px; color: var(--text2); background: var(--surface3); border: 1px solid var(--border2); padding: 7px 12px; border-radius: var(--radius-sm); flex-shrink: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: none; }
+  .serial-port-label { font-family: var(--mono); font-size: 12px; color: var(--text2); background: var(--surface3); border: 1px solid var(--border2); padding: 7px 12px; border-radius: var(--radius-sm); flex: 1 0 auto; width: 150px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: none; }
   body.conn-serial   .serial-port-label { display: block; }
   body.conn-serial   #wsUrl             { display: none; }
   body.conn-websocket .serial-port-label { display: none; }
@@ -66,7 +70,7 @@
   @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.3} }
   .status-text { font-family: var(--mono); font-size: 11px; color: var(--text2); width: 90px; flex-shrink: 0; }
 
-  .tb-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: 0.5px; text-transform: uppercase; padding: 6px 14px; cursor: pointer; transition: all 0.15s; white-space: nowrap; flex-shrink: 0; border-radius: var(--radius-sm); }
+  .tb-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs); letter-spacing: 0.5px; text-transform: uppercase; padding: 6px 10px; cursor: pointer; transition: all 0.15s; white-space: nowrap; flex-shrink: 0; border-radius: var(--radius-sm); }
   .tb-btn:hover { background: var(--border); border-color: var(--border2); }
   .tb-btn.primary { background: var(--accent2); border-color: var(--accent); color: #fff; }
   .tb-btn.primary:hover { background: var(--accent); }
@@ -100,15 +104,15 @@
   }
   .sd-panel-title { font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--teal); flex: 1; }
   .sd-refresh-btn {
-    background: var(--surface3); border: 1px solid var(--border2); color: var(--text2);
-    font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: 1px;
+    background: var(--surface3); border: 1px solid var(--border2); color: var(--text);
+    font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs-sm); letter-spacing: 1px;
     text-transform: uppercase; padding: 5px 10px; cursor: pointer; border-radius: var(--radius-sm);
     transition: all 0.12s; white-space: nowrap;
   }
   .sd-refresh-btn:hover { background: var(--border); color: var(--text); }
   .sd-refresh-btn.loading { color: var(--yellow); border-color: var(--yellow2); animation: pulse 0.7s infinite; cursor: not-allowed; }
   .sd-close-btn {
-    background: none; border: none; color: var(--text3); font-size: 14px; cursor: pointer;
+    background: none; border: none; color: var(--text2); font-size: 18px; cursor: pointer;
     padding: 4px 6px; border-radius: 4px; transition: color 0.12s; flex-shrink: 0; line-height: 1;
   }
   .sd-close-btn:hover { color: var(--red); }
@@ -126,8 +130,10 @@
   .sd-select option:hover { background: var(--surface2); }
   .sd-panel-actions { display: flex; align-items: center; gap: 8px; }
   .sd-file-info { font-family: var(--mono); font-size: 10px; color: var(--text3); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sd-run-btn { padding: 9px 18px; font-size: 13px; }
-  .tb-sep { width: 1px; height: 28px; background: var(--border); margin: 0 8px; flex-shrink: 0; }
+  .sd-run-btn { padding: 9px 18px; font-size: var(--btn-fs); }
+  .tb-sep { width: 1px; height: 28px; background: var(--border); margin: 0 4px; flex-shrink: 0; }
+  .tb-group { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  @media (max-width: 1480px) { .logo { display: none; } }   /* leaves room for the buttons on one line */
 
   /* MAIN */
   .main { flex: 1; overflow: hidden; position: relative; display: flex; }
@@ -154,7 +160,7 @@
   .dro-axis-btns  { display: flex; flex-direction: column; gap: 4px; }
   .dro-axis-btn   { background: var(--surface3); border: 1px solid var(--border2); color: var(--text2); font-family: var(--cond); font-weight: 700; font-size: 10px; letter-spacing: 1px; padding: 4px 10px; cursor: pointer; border-radius: 20px; transition: all 0.12s; text-transform: uppercase; white-space: nowrap; }
   .dro-axis-btn:hover { background: var(--border); color: var(--text); }
-  .dro-zero-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--accent); font-family: var(--cond); font-weight: 800; font-size: 13px; letter-spacing: 1.5px; padding: 10px 14px; cursor: pointer; border-radius: var(--radius-sm); transition: all 0.12s; text-transform: uppercase; white-space: nowrap; flex-shrink: 0; }
+  .dro-zero-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--accent); font-family: var(--cond); font-weight: 800; font-size: 17px; letter-spacing: 1.5px; padding: 8px 11px; cursor: pointer; border-radius: var(--radius-sm); transition: all 0.12s; text-transform: uppercase; white-space: nowrap; flex-shrink: 0; }
   .dro-zero-btn:hover { background: rgba(229,92,0,0.22); border-color: var(--accent2); color: var(--accent); }
   .dro-zero-btn:active { background: rgba(229,92,0,0.40); transform: scale(0.96); }
 
@@ -166,9 +172,9 @@
   .state-badge { display: inline-flex; align-items: center; font-family: var(--cond); font-weight: 700; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; padding: 6px 16px; border-radius: 20px; border: none; }
 
   .status-wcs-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px 0; }
-  .wcs-select-wrap { display: flex; align-items: center; gap: 5px; background: var(--card); border: 1px solid var(--border2); border-radius: 20px; padding: 4px 10px 4px 8px; }
+  .wcs-select-wrap { display: flex; align-items: center; gap: 5px; background: var(--card); border: 1px solid var(--border2); border-radius: 20px; padding: 2px 10px 2px 8px; }
   .wcs-label { font-family: var(--cond); font-weight: 700; font-size: 10px; letter-spacing: 1.5px; color: var(--text3); text-transform: uppercase; }
-  .wcs-select { background: transparent; border: none; color: var(--accent); font-family: var(--cond); font-weight: 700; font-size: 13px; letter-spacing: 0.5px; outline: none; cursor: pointer; padding: 0; appearance: none; -webkit-appearance: none; }
+  .wcs-select { background: transparent; border: none; color: var(--accent); font-family: var(--cond); font-weight: 700; font-size: 17px; letter-spacing: 0.5px; outline: none; cursor: pointer; padding: 0; appearance: none; -webkit-appearance: none; }
   .wcs-select option { background: var(--surface2); color: var(--text); }
   .state-badge.idle  { background: var(--surface3); color: var(--text2); }
   .state-badge.run   { background: var(--green2); color: #fff; }
@@ -200,7 +206,7 @@
 
   /* JOG MODE TOGGLE */
   .jog-mode-toggle { display: flex; align-items: center; gap: 5px; margin-left: auto; margin-right: 4px; flex-shrink: 0; }
-  .jog-mode-label { font-family: var(--cond); font-weight: 700; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--text3); line-height: 1; transition: color 0.15s; white-space: nowrap; }
+  .jog-mode-label { font-family: var(--cond); font-weight: 700; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: var(--text2); line-height: 1; transition: color 0.15s; white-space: nowrap; }
   .jog-mode-label.active { color: var(--accent); }
   .jog-mode-switch-wrap { position: relative; width: 30px; height: 16px; flex-shrink: 0; }
   .jog-mode-switch-wrap input { opacity: 0; width: 0; height: 0; position: absolute; }
@@ -222,10 +228,10 @@
   /* JOG */
   .jog-section { background: var(--card); border-radius: var(--radius); padding: 10px; border: 1px solid var(--border); flex-shrink: 0; }
   .jog-grid { display: grid; grid-template-columns: repeat(3,46px); grid-template-rows: repeat(3,46px); gap: 5px; justify-content: center; margin-bottom: 8px; }
-  .jog-btn { background: var(--surface3); border: none; color: var(--text2); font-family: var(--mono); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.1s; border-radius: var(--radius-sm); font-weight: 700; }
+  .jog-btn { background: var(--surface3); border: none; color: var(--text); font-family: var(--mono); font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.1s; border-radius: var(--radius-sm); font-weight: 700; }
   .jog-btn:hover { background: var(--accent2); color: #fff; transform: scale(1.05); }
   .jog-btn:active { background: var(--accent); color: #fff; transform: scale(0.95); }
-  .jog-btn.diag { font-size: 15px; color: var(--text3); background: var(--surface2); }
+  .jog-btn.diag { font-size: 22px; color: var(--text2); background: var(--surface2); }
   .jog-btn.diag:hover { background: var(--accent2); color: #fff; }
   .jog-btn.z-up   { background: rgba(34,197,94,0.15);  color: var(--green); border-radius: var(--radius-sm); }
   .jog-btn.z-down { background: rgba(239,68,68,0.15);  color: var(--red);   border-radius: var(--radius-sm); }
@@ -234,7 +240,7 @@
   .jog-row { display: flex; align-items: center; gap: 10px; justify-content: center; }
   .jog-z-col { display: flex; flex-direction: column; gap: 5px; margin-left: 6px; }
   .jog-step-row { display: flex; gap: 4px; justify-content: center; margin-top: 6px; }
-  .step-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text2); font-family: var(--mono); font-size: 11px; padding: 5px 8px; cursor: pointer; transition: all 0.1s; border-radius: 20px; }
+  .step-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--mono); font-size: var(--btn-fs-sm); padding: 3px 6px; cursor: pointer; transition: all 0.1s; border-radius: 20px; }
   .step-btn.active { background: var(--accent2); border-color: var(--accent2); color: #fff; }
   .step-btn:hover:not(.active) { background: var(--surface2); color: var(--text); }
   .feed-row { display: flex; align-items: center; gap: 8px; padding: 6px 2px 0; }
@@ -270,36 +276,36 @@
 
   /* Normal (282px) — same feel as before */
   #mod-jogging[data-mod-size="normal"] .jog-z-col      { width: 48px; }
-  #mod-jogging[data-mod-size="normal"] .jog-btn        { font-size: 18px; }
-  #mod-jogging[data-mod-size="normal"] .jog-btn.diag   { font-size: 15px; }
-  #mod-jogging[data-mod-size="normal"] .step-btn       { font-size: 11px; padding: 5px 6px; }
+  #mod-jogging[data-mod-size="normal"] .jog-btn        { font-size: 24px; }
+  #mod-jogging[data-mod-size="normal"] .jog-btn.diag   { font-size: 22px; }
+  #mod-jogging[data-mod-size="normal"] .step-btn       { font-size: var(--btn-fs-sm); padding: 3px 2px; }
   #mod-jogging[data-mod-size="normal"] .jog-step-axis-label { font-size: 10px; }
   #mod-jogging[data-mod-size="normal"] .feed-label     { font-size: 10px; }
   #mod-jogging[data-mod-size="normal"] .feed-val       { font-size: 12px; }
 
   /* Large (360px) */
   #mod-jogging[data-mod-size="large"] .jog-z-col       { width: 62px; }
-  #mod-jogging[data-mod-size="large"] .jog-btn         { font-size: 24px; }
-  #mod-jogging[data-mod-size="large"] .jog-btn.diag    { font-size: 20px; }
-  #mod-jogging[data-mod-size="large"] .step-btn        { font-size: 13px; padding: 7px 6px; }
+  #mod-jogging[data-mod-size="large"] .jog-btn         { font-size: 30px; }
+  #mod-jogging[data-mod-size="large"] .jog-btn.diag    { font-size: 27px; }
+  #mod-jogging[data-mod-size="large"] .step-btn        { font-size: 18px; padding: 4px 2px; }
   #mod-jogging[data-mod-size="large"] .jog-step-axis-label { font-size: 12px; }
   #mod-jogging[data-mod-size="large"] .feed-label      { font-size: 12px; }
   #mod-jogging[data-mod-size="large"] .feed-val        { font-size: 14px; width: 50px; }
 
   /* XL (460px) */
   #mod-jogging[data-mod-size="xl"] .jog-z-col          { width: 80px; }
-  #mod-jogging[data-mod-size="xl"] .jog-btn            { font-size: 32px; }
-  #mod-jogging[data-mod-size="xl"] .jog-btn.diag       { font-size: 26px; }
-  #mod-jogging[data-mod-size="xl"] .step-btn           { font-size: 15px; padding: 9px 6px; }
+  #mod-jogging[data-mod-size="xl"] .jog-btn            { font-size: 38px; }
+  #mod-jogging[data-mod-size="xl"] .jog-btn.diag       { font-size: 34px; }
+  #mod-jogging[data-mod-size="xl"] .step-btn           { font-size: 21px; padding: 6px 2px; }
   #mod-jogging[data-mod-size="xl"] .jog-step-axis-label { font-size: 13px; }
   #mod-jogging[data-mod-size="xl"] .feed-label         { font-size: 13px; }
   #mod-jogging[data-mod-size="xl"] .feed-val           { font-size: 16px; width: 56px; }
 
   /* XXL (580px) */
   #mod-jogging[data-mod-size="xxl"] .jog-z-col         { width: 102px; }
-  #mod-jogging[data-mod-size="xxl"] .jog-btn           { font-size: 42px; }
-  #mod-jogging[data-mod-size="xxl"] .jog-btn.diag      { font-size: 34px; }
-  #mod-jogging[data-mod-size="xxl"] .step-btn          { font-size: 17px; padding: 11px 6px; }
+  #mod-jogging[data-mod-size="xxl"] .jog-btn           { font-size: 48px; }
+  #mod-jogging[data-mod-size="xxl"] .jog-btn.diag      { font-size: 42px; }
+  #mod-jogging[data-mod-size="xxl"] .step-btn          { font-size: 24px; padding: 7px 2px; }
   #mod-jogging[data-mod-size="xxl"] .jog-step-axis-label { font-size: 15px; }
   #mod-jogging[data-mod-size="xxl"] .feed-label        { font-size: 15px; width: 40px; }
   #mod-jogging[data-mod-size="xxl"] .feed-val          { font-size: 18px; width: 60px; }
@@ -314,26 +320,26 @@
   #mod-position[data-mod-size="normal"] .dro-axis-label   { font-size: 26px; width: 28px; }
   #mod-position[data-mod-size="normal"] .dro-axis-wpos    { font-size: 22px; }
   #mod-position[data-mod-size="normal"] .dro-axis-mpos    { font-size: 11px; }
-  #mod-position[data-mod-size="normal"] .dro-zero-btn     { font-size: 13px; padding: 10px 14px; }
+  #mod-position[data-mod-size="normal"] .dro-zero-btn     { font-size: 17px; padding: 8px 11px; }
   #mod-position[data-mod-size="normal"] .dro-mini-label   { font-size: 10px; }
   #mod-position[data-mod-size="normal"] .dro-mini-value   { font-size: 13px; }
   #mod-position[data-mod-size="normal"] .state-badge      { font-size: 13px; }
-  #mod-position[data-mod-size="normal"] .wcs-select       { font-size: 13px; }
+  #mod-position[data-mod-size="normal"] .wcs-select       { font-size: 17px; }
   /* large */
   #mod-position[data-mod-size="large"] .dro-axis-label    { font-size: 32px; width: 34px; }
   #mod-position[data-mod-size="large"] .dro-axis-wpos     { font-size: 28px; }
   #mod-position[data-mod-size="large"] .dro-axis-mpos     { font-size: 13px; }
-  #mod-position[data-mod-size="large"] .dro-zero-btn      { font-size: 15px; padding: 12px 16px; }
+  #mod-position[data-mod-size="large"] .dro-zero-btn      { font-size: 20px; padding: 10px 14px; }
   #mod-position[data-mod-size="large"] .dro-mini-label    { font-size: 12px; }
   #mod-position[data-mod-size="large"] .dro-mini-value    { font-size: 16px; }
   #mod-position[data-mod-size="large"] .state-badge       { font-size: 16px; padding: 8px 20px; }
-  #mod-position[data-mod-size="large"] .wcs-select        { font-size: 16px; }
+  #mod-position[data-mod-size="large"] .wcs-select        { font-size: 20px; }
   #mod-position[data-mod-size="large"] .wcs-label         { font-size: 12px; }
   /* xl */
   #mod-position[data-mod-size="xl"] .dro-axis-label       { font-size: 42px; width: 44px; }
   #mod-position[data-mod-size="xl"] .dro-axis-wpos        { font-size: 36px; }
   #mod-position[data-mod-size="xl"] .dro-axis-mpos        { font-size: 15px; margin-top: 4px; }
-  #mod-position[data-mod-size="xl"] .dro-zero-btn         { font-size: 18px; padding: 14px 18px; }
+  #mod-position[data-mod-size="xl"] .dro-zero-btn         { font-size: 24px; padding: 11px 16px; }
   #mod-position[data-mod-size="xl"] .dro-mini-label       { font-size: 13px; }
   #mod-position[data-mod-size="xl"] .dro-mini-value       { font-size: 20px; }
   #mod-position[data-mod-size="xl"] .state-badge          { font-size: 20px; padding: 10px 24px; }
@@ -343,7 +349,7 @@
   #mod-position[data-mod-size="xxl"] .dro-axis-label      { font-size: 54px; width: 56px; }
   #mod-position[data-mod-size="xxl"] .dro-axis-wpos       { font-size: 46px; }
   #mod-position[data-mod-size="xxl"] .dro-axis-mpos       { font-size: 17px; margin-top: 6px; }
-  #mod-position[data-mod-size="xxl"] .dro-zero-btn        { font-size: 22px; padding: 16px 22px; }
+  #mod-position[data-mod-size="xxl"] .dro-zero-btn        { font-size: 28px; padding: 13px 20px; }
   #mod-position[data-mod-size="xxl"] .dro-mini-label      { font-size: 15px; }
   #mod-position[data-mod-size="xxl"] .dro-mini-value      { font-size: 26px; }
   #mod-position[data-mod-size="xxl"] .state-badge         { font-size: 24px; padding: 12px 28px; }
@@ -355,24 +361,24 @@
   #mod-overrides .ovr-row          { width: 100%; }
 
   /* normal */
-  #mod-overrides[data-mod-size="normal"] .ovr-reset-btn   { font-size: 11px; width: 44px; }
+  #mod-overrides[data-mod-size="normal"] .ovr-reset-btn   { font-size: var(--btn-fs-sm); width: 46px; }
   #mod-overrides[data-mod-size="normal"] .ovr-val         { font-size: 12px; width: 40px; }
   #mod-overrides[data-mod-size="normal"] .ovr-slider      { height: 4px; }
   #mod-overrides[data-mod-size="normal"] .ovr-slider::-webkit-slider-thumb { width: 16px; height: 16px; }
   /* large */
-  #mod-overrides[data-mod-size="large"] .ovr-reset-btn    { font-size: 14px; width: 54px; }
+  #mod-overrides[data-mod-size="large"] .ovr-reset-btn    { font-size: 18px; width: 56px; }
   #mod-overrides[data-mod-size="large"] .ovr-val          { font-size: 16px; width: 50px; }
   #mod-overrides[data-mod-size="large"] .ovr-slider       { height: 6px; }
   #mod-overrides[data-mod-size="large"] .ovr-slider::-webkit-slider-thumb { width: 22px; height: 22px; }
   #mod-overrides[data-mod-size="large"] .ovr-row          { margin-bottom: 14px; }
   /* xl */
-  #mod-overrides[data-mod-size="xl"] .ovr-reset-btn       { font-size: 18px; width: 68px; }
+  #mod-overrides[data-mod-size="xl"] .ovr-reset-btn       { font-size: 22px; width: 68px; }
   #mod-overrides[data-mod-size="xl"] .ovr-val             { font-size: 20px; width: 64px; }
   #mod-overrides[data-mod-size="xl"] .ovr-slider          { height: 8px; }
   #mod-overrides[data-mod-size="xl"] .ovr-slider::-webkit-slider-thumb { width: 28px; height: 28px; }
   #mod-overrides[data-mod-size="xl"] .ovr-row             { margin-bottom: 18px; }
   /* xxl */
-  #mod-overrides[data-mod-size="xxl"] .ovr-reset-btn      { font-size: 22px; width: 84px; }
+  #mod-overrides[data-mod-size="xxl"] .ovr-reset-btn      { font-size: 26px; width: 84px; }
   #mod-overrides[data-mod-size="xxl"] .ovr-val            { font-size: 26px; width: 80px; }
   #mod-overrides[data-mod-size="xxl"] .ovr-slider         { height: 10px; }
   #mod-overrides[data-mod-size="xxl"] .ovr-slider::-webkit-slider-thumb { width: 34px; height: 34px; }
@@ -383,62 +389,69 @@
   #mod-spindle .module-body > div { width: 100%; box-sizing: border-box; }
 
   /* normal */
-  #mod-spindle[data-mod-size="normal"] .spin-dir-btn      { font-size: 12px; padding: 10px 6px; }
-  #mod-spindle[data-mod-size="normal"] .coolant-btn       { font-size: 12px; padding: 11px 6px; }
+  #mod-spindle[data-mod-size="normal"] .spin-dir-btn      { font-size: var(--btn-fs); padding: 8px 6px; }
+  #mod-spindle[data-mod-size="normal"] .coolant-btn       { font-size: var(--btn-fs); padding: 8px 6px; }
   #mod-spindle[data-mod-size="normal"] #spindleRPM        { font-size: 13px; padding: 6px 10px; }
   /* large */
-  #mod-spindle[data-mod-size="large"] .spin-dir-btn       { font-size: 16px; padding: 14px 6px; }
-  #mod-spindle[data-mod-size="large"] .coolant-btn        { font-size: 16px; padding: 16px 6px; }
+  #mod-spindle[data-mod-size="large"] .spin-dir-btn       { font-size: 20px; padding: 12px 6px; }
+  #mod-spindle[data-mod-size="large"] .coolant-btn        { font-size: 20px; padding: 12px 6px; }
   #mod-spindle[data-mod-size="large"] #spindleRPM         { font-size: 18px; padding: 10px 12px; }
   /* xl */
-  #mod-spindle[data-mod-size="xl"] .spin-dir-btn          { font-size: 22px; padding: 18px 6px; }
-  #mod-spindle[data-mod-size="xl"] .coolant-btn           { font-size: 22px; padding: 20px 6px; }
+  #mod-spindle[data-mod-size="xl"] .spin-dir-btn          { font-size: 26px; padding: 16px 6px; }
+  #mod-spindle[data-mod-size="xl"] .coolant-btn           { font-size: 26px; padding: 16px 6px; }
   #mod-spindle[data-mod-size="xl"] #spindleRPM            { font-size: 24px; padding: 14px 14px; }
   /* xxl */
-  #mod-spindle[data-mod-size="xxl"] .spin-dir-btn         { font-size: 28px; padding: 24px 6px; }
-  #mod-spindle[data-mod-size="xxl"] .coolant-btn          { font-size: 28px; padding: 28px 6px; }
+  #mod-spindle[data-mod-size="xxl"] .spin-dir-btn         { font-size: 32px; padding: 22px 6px; }
+  #mod-spindle[data-mod-size="xxl"] .coolant-btn          { font-size: 32px; padding: 22px 6px; }
   #mod-spindle[data-mod-size="xxl"] #spindleRPM           { font-size: 30px; padding: 18px 16px; }
 
   /* ── Macros module ───────────────────────────────────────────────────────── */
   #mod-macros .macro-grid { width: 100%; }
+  #mod-macros .macro-btn { overflow-wrap: anywhere; }
+  #mod-macros .macro-btn:disabled { opacity: 0.4; pointer-events: none; }
+  #mod-macros .macro-btn.running  { opacity: 1; border-color: var(--green); color: var(--green); }
+  #mod-macros .macro-note { font-size: 13px; line-height: 1.5; color: var(--text2); }
+  #mod-macros .macro-note:empty { display: none; }
+  #mod-macros .macro-note.err { color: var(--red); margin-top: 8px; }
 
   /* normal */
   #mod-macros[data-mod-size="normal"] .macro-grid         { grid-template-columns: 1fr 1fr; }
-  #mod-macros[data-mod-size="normal"] .macro-btn          { font-size: 11px; padding: 10px; }
+  #mod-macros[data-mod-size="normal"] .macro-btn          { font-size: var(--btn-fs); padding: 8px; }
   /* large */
   #mod-macros[data-mod-size="large"] .macro-grid          { grid-template-columns: 1fr 1fr; }
-  #mod-macros[data-mod-size="large"] .macro-btn           { font-size: 15px; padding: 14px; }
+  #mod-macros[data-mod-size="large"] .macro-btn           { font-size: 20px; padding: 11px; }
   /* xl — 3 columns fit nicely at 460px */
   #mod-macros[data-mod-size="xl"] .macro-grid             { grid-template-columns: 1fr 1fr 1fr; }
-  #mod-macros[data-mod-size="xl"] .macro-btn              { font-size: 14px; padding: 16px 8px; }
+  #mod-macros[data-mod-size="xl"] .macro-btn              { font-size: 20px; padding: 13px 6px; }
   /* xxl — 4 columns at 580px */
   #mod-macros[data-mod-size="xxl"] .macro-grid            { grid-template-columns: 1fr 1fr 1fr 1fr; }
-  #mod-macros[data-mod-size="xxl"] .macro-btn             { font-size: 13px; padding: 18px 6px; }
+  #mod-macros[data-mod-size="xxl"] .macro-btn             { font-size: 20px; padding: 14px 4px; }
 
   /* ── Console module ──────────────────────────────────────────────────────── */
   /* Default: tall enough to show ~3x more output than the old 320px cap */
   #mod-console .right-console-wrap { border: none; border-radius: 0; max-height: none; }
   #mod-console .module-body        { padding: 0; }
+  #mod-console .console-out        { flex: 0 1 auto; min-height: 60px; } /* fixed height, so new lines don't push other tiles around */
 
-  #mod-console[data-mod-size="normal"] .console-out       { min-height: 460px; font-size: 11px; line-height: 1.6; }
+  #mod-console[data-mod-size="normal"] .console-out       { height: min(460px, calc(100vh - 300px)); font-size: 11px; line-height: 1.6; }
   #mod-console[data-mod-size="normal"] .con-input         { font-size: 12px; }
   #mod-console[data-mod-size="normal"] .con-prompt        { font-size: 13px; }
-  #mod-console[data-mod-size="normal"] .con-send          { font-size: 11px; }
+  #mod-console[data-mod-size="normal"] .con-send          { font-size: var(--btn-fs); }
 
-  #mod-console[data-mod-size="large"] .console-out        { min-height: 520px; font-size: 13px; line-height: 1.7; }
+  #mod-console[data-mod-size="large"] .console-out        { height: min(520px, calc(100vh - 300px)); font-size: 13px; line-height: 1.7; }
   #mod-console[data-mod-size="large"] .con-input          { font-size: 14px; padding: 9px 0; }
   #mod-console[data-mod-size="large"] .con-prompt         { font-size: 16px; padding: 9px 12px; }
-  #mod-console[data-mod-size="large"] .con-send           { font-size: 13px; padding: 0 20px; }
+  #mod-console[data-mod-size="large"] .con-send           { font-size: 18px; padding: 0 20px; }
 
-  #mod-console[data-mod-size="xl"] .console-out           { min-height: 600px; font-size: 15px; line-height: 1.8; }
+  #mod-console[data-mod-size="xl"] .console-out           { height: min(600px, calc(100vh - 300px)); font-size: 15px; line-height: 1.8; }
   #mod-console[data-mod-size="xl"] .con-input             { font-size: 16px; padding: 11px 0; }
   #mod-console[data-mod-size="xl"] .con-prompt            { font-size: 18px; padding: 11px 14px; }
-  #mod-console[data-mod-size="xl"] .con-send              { font-size: 15px; padding: 0 24px; }
+  #mod-console[data-mod-size="xl"] .con-send              { font-size: 20px; padding: 0 24px; }
 
-  #mod-console[data-mod-size="xxl"] .console-out          { min-height: 700px; font-size: 17px; line-height: 1.9; }
+  #mod-console[data-mod-size="xxl"] .console-out          { height: min(700px, calc(100vh - 300px)); font-size: 17px; line-height: 1.9; }
   #mod-console[data-mod-size="xxl"] .con-input            { font-size: 18px; padding: 13px 0; }
   #mod-console[data-mod-size="xxl"] .con-prompt           { font-size: 20px; padding: 13px 16px; }
-  #mod-console[data-mod-size="xxl"] .con-send             { font-size: 17px; padding: 0 28px; }
+  #mod-console[data-mod-size="xxl"] .con-send             { font-size: 22px; padding: 0 28px; }
 
   /* ── Tool Table module ───────────────────────────────────────────────────── */
   #mod-tooltable .module-body    { padding: 0; }
@@ -469,12 +482,12 @@
   .mod-lock-btn {
     display: flex; align-items: center; gap: 5px;
     background: none; border: 1px solid transparent; border-radius: var(--radius-sm);
-    color: var(--text3); font-family: var(--cond); font-weight: 700; font-size: 10px;
-    letter-spacing: 1.5px; text-transform: uppercase; padding: 2px 8px;
+    color: var(--text2); font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs-sm);
+    letter-spacing: 1.5px; text-transform: uppercase; padding: 0 8px;
     cursor: pointer; transition: all 0.15s;
   }
-  .mod-lock-btn:hover { border-color: var(--border2); color: var(--text2); background: var(--surface2); }
-  .mod-lock-btn #modLockIcon { font-size: 13px; line-height: 1; }
+  .mod-lock-btn:hover { border-color: var(--border2); color: var(--text); background: var(--surface2); }
+  .mod-lock-btn #modLockIcon { font-size: 16px; line-height: 1; }
 
   /* Locked state — btn turns orange, handles become inert */
   body.mod-locked .mod-lock-btn { border-color: var(--accent2); color: var(--accent); background: rgba(229,92,0,0.12); }
@@ -531,7 +544,7 @@
   .center-panel { display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
   .viewport-header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
   .file-name { font-family: var(--mono); font-size: 11px; color: var(--text2); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .view-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text2); font-family: var(--cond); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; padding: 4px 10px; cursor: pointer; transition: all 0.12s; border-radius: 20px; }
+  .view-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--cond); font-size: var(--btn-fs-sm); letter-spacing: 1px; text-transform: uppercase; padding: 2px 11px; cursor: pointer; transition: all 0.12s; border-radius: 20px; }
   .view-btn:hover { color: var(--accent); border-color: var(--accent2); }
   .view-btn.active { background: var(--accent2); border-color: var(--accent2); color: #fff; }
 
@@ -558,7 +571,7 @@
   .console-input-row { display: flex; border-top: 1px solid var(--border); background: var(--surface); flex-shrink: 0; }
   .con-prompt { font-family: var(--mono); font-size: 13px; color: var(--accent); padding: 6px 10px; display: flex; align-items: center; }
   .con-input { flex: 1; background: transparent; border: none; color: var(--text); font-family: var(--mono); font-size: 12px; padding: 6px 0; outline: none; }
-  .con-send { background: var(--accent2); border: none; color: #fff; font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: 1px; padding: 0 16px; cursor: pointer; text-transform: uppercase; transition: all 0.15s; }
+  .con-send { background: var(--accent2); border: none; color: #fff; font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs); letter-spacing: 1px; padding: 0 16px; cursor: pointer; text-transform: uppercase; transition: all 0.15s; }
   .con-send:hover { background: var(--accent); }
 
   /* RIGHT-PANEL CONSOLE */
@@ -568,7 +581,9 @@
   /* TOUCH KEYBOARD — last item in the page column, so the open tab shrinks to stay above it */
   #btnKeyboard { margin-left: auto; align-self: center; font-size: 18px; padding: 4px 14px; line-height: 1; }
   #btnKeyboard.active { background: var(--accent2); border-color: var(--accent); color: #fff; }
-  body.kbd-open .main { overflow-y: auto; }   /* reach modules below the shortened area */
+  /* Keep room for the modules above the keyboard; on a small screen the page scrolls to reach them */
+  body.kbd-open .main { overflow-y: auto; }
+  body.kbd-open .center-panel { min-height: 290px; }
   .touch-kbd-overlay {
     position: relative; flex-shrink: 0;
     background: var(--surface); border-top: 2px solid var(--accent2);
@@ -596,18 +611,18 @@
   /* Keys */
   .kbd-key {
     background: var(--surface3); border: 1px solid var(--border2);
-    color: var(--text); font-family: var(--mono); font-size: 13px; font-weight: 700;
-    height: 42px; padding: 0 4px; cursor: pointer; border-radius: var(--radius-sm);
+    color: var(--text); font-family: var(--mono); font-size: 18px; font-weight: 700;
+    height: 42px; padding: 0 2px; cursor: pointer; border-radius: var(--radius-sm);
     transition: background 0.06s, transform 0.06s; display: flex; align-items: center;
     justify-content: center; user-select: none; -webkit-user-select: none; flex: 1;
     touch-action: manipulation;
   }
   .kbd-key:active, .kbd-key.pressed { background: var(--accent2); border-color: var(--accent); color: #fff; transform: scale(0.92); }
-  .kbd-key.action { background: rgba(229,92,0,0.18); border-color: var(--accent2); color: var(--accent); font-family: var(--cond); font-size: 11px; letter-spacing: 0.5px; }
+  .kbd-key.action { background: rgba(229,92,0,0.18); border-color: var(--accent2); color: var(--accent); font-family: var(--cond); font-size: var(--btn-fs-sm); letter-spacing: 0.5px; }
   .kbd-key.action:active { background: var(--accent2); color: #fff; }
-  .kbd-key.send-key { background: rgba(34,197,94,0.18); border-color: var(--green); color: var(--green); font-family: var(--cond); font-size: 11px; letter-spacing: 1px; }
+  .kbd-key.send-key { background: rgba(34,197,94,0.18); border-color: var(--green); color: var(--green); font-family: var(--cond); font-size: var(--btn-fs); letter-spacing: 1px; }
   .kbd-key.send-key:active { background: var(--green2); color: #fff; }
-  .kbd-key.close-key { background: rgba(239,68,68,0.15); border-color: var(--red); color: var(--red); font-size: 16px; }
+  .kbd-key.close-key { background: rgba(239,68,68,0.15); border-color: var(--red); color: var(--red); font-size: 20px; }
   .kbd-key.close-key:active { background: var(--red2); color: #fff; }
   .kbd-key.np-wide { grid-column: span 2; }   /* numpad 0 spans 2 cols */
 
@@ -630,7 +645,7 @@
   .ovr-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
   .ovr-row:last-child { margin-bottom: 0; }
   .ovr-label { font-family: var(--cond); font-size: 11px; letter-spacing: 1px; color: var(--text3); text-transform: uppercase; width: 44px; flex-shrink: 0; }
-  .ovr-reset-btn { font-family: var(--cond); font-size: 11px; letter-spacing: 1px; color: var(--text3); text-transform: uppercase; width: 44px; flex-shrink: 0; background: none; border: none; cursor: pointer; padding: 0; text-align: left; transition: color 0.15s; }
+  .ovr-reset-btn { font-family: var(--cond); font-size: var(--btn-fs-sm); letter-spacing: 1px; color: var(--text2); text-transform: uppercase; width: 46px; flex-shrink: 0; background: none; border: none; cursor: pointer; padding: 0; text-align: left; transition: color 0.15s; }
   .ovr-reset-btn:hover { color: var(--accent); }
   .ovr-slider { flex: 1; -webkit-appearance: none; height: 4px; background: var(--border2); outline: none; cursor: pointer; border-radius: 2px; }
   .ovr-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; background: var(--yellow); cursor: pointer; border-radius: 50%; }
@@ -644,13 +659,13 @@
   .spin-btn.off:hover { background: var(--red); color: #fff; }
 
   .macro-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .macro-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text2); font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; padding: 10px; cursor: pointer; transition: all 0.15s; text-align: center; border-radius: var(--radius-sm); }
+  .macro-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs); letter-spacing: 0.5px; text-transform: uppercase; padding: 8px; cursor: pointer; transition: all 0.15s; text-align: center; border-radius: var(--radius-sm); }
   .macro-btn:hover { background: var(--accent2); border-color: var(--accent2); color: #fff; }
 
   .spin-dir-btn {
-    background: var(--surface3); border: 1px solid var(--border2); color: var(--text2);
-    font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: 1px;
-    text-transform: uppercase; padding: 10px 6px; cursor: pointer; transition: all 0.15s;
+    background: var(--surface3); border: 1px solid var(--border2); color: var(--text);
+    font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs); letter-spacing: 1px;
+    text-transform: uppercase; padding: 8px 6px; cursor: pointer; transition: all 0.15s;
     text-align: center; border-radius: var(--radius-sm);
   }
   .spin-dir-btn:hover { background: var(--surface2); color: var(--text); }
@@ -663,12 +678,12 @@
   }
 
   .coolant-btn {
-    background: #1a2a4a; border: 1px solid #2a3a6a; color: #4a6a9a;
-    font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: 1px;
-    text-transform: uppercase; padding: 11px 6px; cursor: pointer; transition: all 0.2s;
+    background: #1a2a4a; border: 1px solid #2a3a6a; color: #a9c4f0;
+    font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs); letter-spacing: 1px;
+    text-transform: uppercase; padding: 8px 6px; cursor: pointer; transition: all 0.2s;
     text-align: center; border-radius: var(--radius-sm);
   }
-  .coolant-btn:hover { background: #1e3058; border-color: #3a50a0; color: #6a90d0; }
+  .coolant-btn:hover { background: #1e3058; border-color: #3a50a0; color: #fff; }
   .coolant-btn.active {
     background: #1d4ed8; border-color: #3b82f6; color: #fff;
     box-shadow: 0 0 12px rgba(59,130,246,0.4);
@@ -716,11 +731,11 @@
   .opt-color-swatch:hover { border-color: var(--accent); transform: scale(1.08); }
   .opt-hex-input { flex: 1; background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--mono); font-size: 12px; padding: 6px 10px; outline: none; border-radius: var(--radius-sm); transition: border-color 0.15s; }
   .opt-hex-input:focus { border-color: var(--accent); }
-  .opt-reset-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text3); font-family: var(--cond); font-weight: 700; font-size: 10px; letter-spacing: 0.5px; text-transform: uppercase; padding: 6px 12px; cursor: pointer; border-radius: var(--radius-sm); transition: all 0.12s; white-space: nowrap; flex-shrink: 0; }
-  .opt-reset-btn:hover { background: var(--border); color: var(--text2); }
-  .opt-action-btn { background: rgba(229,92,0,0.18); border: 1px solid var(--accent2); color: var(--accent); font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; padding: 8px 16px; cursor: pointer; border-radius: var(--radius-sm); transition: all 0.15s; }
+  .opt-reset-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text2); font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs-sm); letter-spacing: 0.5px; text-transform: uppercase; padding: 4px 12px; cursor: pointer; border-radius: var(--radius-sm); transition: all 0.12s; white-space: nowrap; flex-shrink: 0; }
+  .opt-reset-btn:hover { background: var(--border); color: var(--text); }
+  .opt-action-btn { background: rgba(229,92,0,0.18); border: 1px solid var(--accent2); color: var(--accent); font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs); letter-spacing: 0.5px; text-transform: uppercase; padding: 8px 16px; cursor: pointer; border-radius: var(--radius-sm); transition: all 0.15s; }
   .opt-action-btn:hover { background: rgba(229,92,0,0.32); }
-  .opt-conn-btn { flex: 1; background: var(--surface3); border: 1px solid var(--border2); color: var(--text2); font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: 0.5px; text-transform: uppercase; padding: 10px 8px; cursor: pointer; border-radius: var(--radius-sm); transition: all 0.15s; text-align: center; }
+  .opt-conn-btn { flex: 1; background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs); letter-spacing: 0.5px; text-transform: uppercase; padding: 10px 8px; cursor: pointer; border-radius: var(--radius-sm); transition: all 0.15s; text-align: center; }
   .opt-conn-btn:hover { background: var(--border); color: var(--text); }
   .opt-conn-btn.active { background: rgba(229,92,0,0.22); border-color: var(--accent2); color: var(--accent); }
 
@@ -728,12 +743,12 @@
   .opt-tab-lock-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
   .opt-tab-lock-name { font-family: var(--cond); font-weight: 600; font-size: 12px; letter-spacing: 0.5px; color: var(--text); flex: 1; }
   .opt-tab-lock-status { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-right: 4px; }
-  .opt-tab-lock-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text2); font-family: var(--cond); font-weight: 700; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; padding: 5px 14px; cursor: pointer; border-radius: 20px; transition: all 0.12s; white-space: nowrap; flex-shrink: 0; }
+  .opt-tab-lock-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs-sm); letter-spacing: 1px; text-transform: uppercase; padding: 3px 14px; cursor: pointer; border-radius: 20px; transition: all 0.12s; white-space: nowrap; flex-shrink: 0; }
   .opt-tab-lock-btn:hover { background: var(--border); color: var(--text); }
   .opt-tab-lock-btn.locked { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.45); color: var(--red); }
   .opt-tab-lock-btn.locked:hover { background: rgba(239,68,68,0.3); }
   .tab-btn.tab-locked { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
-  .tab-btn.tab-locked::after { content: ' 🔒'; font-size: 9px; }
+  .tab-btn.tab-locked::after { content: ' 🔒'; font-size: 13px; }
 
   /* PROGRAM LIMITS MODULE */
   .limits-table { width: 100%; border-collapse: collapse; }
@@ -750,14 +765,14 @@
   .limits-safe-label { font-family: var(--cond); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--text3); flex-shrink: 0; }
   .limits-safe-input { flex: 1; background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--mono); font-size: 12px; padding: 5px 8px; outline: none; border-radius: var(--radius-sm); transition: border-color 0.15s; }
   .limits-safe-input:focus { border-color: var(--accent); }
-  .limits-frame-btn { width: 100%; background: rgba(59,130,246,0.18); border: 1px solid rgba(59,130,246,0.5); color: var(--blue); font-family: var(--cond); font-weight: 800; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; padding: 10px; cursor: pointer; border-radius: var(--radius-sm); transition: all 0.15s; margin-top: 2px; }
+  .limits-frame-btn { width: 100%; background: rgba(59,130,246,0.18); border: 1px solid rgba(59,130,246,0.5); color: var(--blue); font-family: var(--cond); font-weight: 800; font-size: var(--btn-fs); letter-spacing: 1.5px; text-transform: uppercase; padding: 8px; cursor: pointer; border-radius: var(--radius-sm); transition: all 0.15s; margin-top: 2px; }
   .limits-frame-btn:hover { background: rgba(59,130,246,0.32); border-color: var(--blue); }
   .limits-frame-btn:disabled { opacity: 0.3; cursor: not-allowed; }
 
   /* TAB SYSTEM */
   .tab-bar { display: flex; align-items: stretch; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; padding: 0 8px; gap: 4px; }
-  .tab-btn { font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; padding: 0 18px; height: 38px; background: transparent; border: none; border-bottom: 3px solid transparent; color: var(--text3); cursor: pointer; transition: all 0.15s; border-radius: 0; }
-  .tab-btn:hover { color: var(--text2); }
+  .tab-btn { font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs); letter-spacing: 1px; text-transform: uppercase; padding: 0 15px; height: 38px; background: transparent; border: none; border-bottom: 3px solid transparent; color: var(--text2); cursor: pointer; transition: all 0.15s; border-radius: 0; }
+  .tab-btn:hover { color: var(--text); }
   .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent2); }
   .tab-panel { display: none; flex: 1; overflow: hidden; }
   .tab-panel.active { display: flex; flex: 1; overflow: hidden; }
@@ -774,7 +789,7 @@
   .prb-param input.bad { border-color: var(--red); }
   .prb-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
   .prb-pages { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
-  .prb-page-btn, .prb-seg button { background: var(--surface3); border: 1px solid var(--border2); color: var(--text2); font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: 0.5px; text-transform: uppercase; padding: 7px 12px; cursor: pointer; border-radius: var(--radius-sm); }
+  .prb-page-btn, .prb-seg button { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs); letter-spacing: 0.5px; text-transform: uppercase; padding: 6px 11px; cursor: pointer; border-radius: var(--radius-sm); }
   .prb-page-btn:hover, .prb-seg button:hover { color: var(--text); }
   .prb-page-btn.active, .prb-seg button.active { background: rgba(229,92,0,0.22); border-color: var(--accent2); color: var(--accent); }
   .prb-seg { display: flex; gap: 6px; }
@@ -783,7 +798,7 @@
   .prb-note { font-size: 12px; color: var(--text2); line-height: 1.5; margin-bottom: 12px; max-width: 620px; }
   .prb-warn { padding: 8px 16px; background: rgba(245,158,11,0.15); border-bottom: 1px solid rgba(245,158,11,0.4); color: var(--yellow); font-size: 12px; line-height: 1.5; flex-shrink: 0; display: none; }
   .prb-grid { display: grid; grid-template-columns: repeat(3, minmax(96px, 150px)); gap: 10px; }
-  .prb-tile { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px; cursor: pointer; color: var(--text2); font-family: var(--cond); font-weight: 600; font-size: 12px; text-align: center; }
+  .prb-tile { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px; cursor: pointer; color: var(--text); font-family: var(--cond); font-weight: 600; font-size: var(--btn-fs); text-align: center; }
   .prb-tile:hover { border-color: var(--border2); color: var(--text); }
   .prb-tile.active { border-color: var(--accent); background: var(--surface2); color: var(--accent); }
   .prb-tile svg { display: block; width: 100%; height: auto; margin-bottom: 4px; }
@@ -817,10 +832,10 @@
 
   /* SETTINGS PANEL */
   .settings-outer { display: flex; flex: 1; overflow: hidden; background: var(--bg); }
-  .settings-groups { width: 210px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; padding: 8px; }
+  .settings-groups { width: 240px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; padding: 8px; }
   .settings-groups::-webkit-scrollbar { width: 4px; }
   .settings-groups::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
-  .sg-item { font-family: var(--cond); font-weight: 600; font-size: 12px; letter-spacing: 0.5px; text-transform: uppercase; padding: 9px 12px; cursor: pointer; color: var(--text2); border-radius: var(--radius-sm); transition: all 0.12s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
+  .sg-item { font-family: var(--cond); font-weight: 600; font-size: var(--btn-fs); letter-spacing: 0.5px; text-transform: uppercase; padding: 7px 12px; cursor: pointer; color: var(--text); border-radius: var(--radius-sm); transition: all 0.12s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
   .sg-item:hover { background: var(--surface2); color: var(--text); }
   .sg-item.active { background: rgba(229,92,0,0.22); color: var(--accent); }
 
@@ -850,7 +865,7 @@
   .setting-input.changed { border-color: var(--yellow); }
 
   .bool-toggle { display: flex; gap: 0; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border2); }
-  .bool-btn { flex: 1; background: var(--surface3); border: none; color: var(--text2); font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: 1px; padding: 7px 0; cursor: pointer; text-align: center; transition: all 0.12s; text-transform: uppercase; }
+  .bool-btn { flex: 1; background: var(--surface3); border: none; color: var(--text); font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs); letter-spacing: 1px; padding: 5px 0; cursor: pointer; text-align: center; transition: all 0.12s; text-transform: uppercase; }
   .bool-btn.on.selected  { background: rgba(34,197,94,0.25);  color: var(--green); }
   .bool-btn.off.selected { background: rgba(239,68,68,0.25); color: var(--red); }
   .bool-btn:not(.selected):hover { background: var(--surface2); color: var(--text); }
@@ -870,7 +885,7 @@
   .axis-wrap { display: flex; flex-direction: column; gap: 2px; flex: 1; }
   .axis-label { font-family: var(--cond); font-size: 10px; color: var(--accent); letter-spacing: 1px; text-align: center; }
 
-  .setting-write { background: var(--surface3); border: 1px solid var(--border2); color: var(--text2); font-family: var(--cond); font-weight: 700; font-size: 10px; letter-spacing: 1px; padding: 5px 12px; cursor: pointer; text-transform: uppercase; transition: all 0.12s; align-self: flex-start; border-radius: 20px; }
+  .setting-write { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs-sm); letter-spacing: 1px; padding: 3px 12px; cursor: pointer; text-transform: uppercase; transition: all 0.12s; align-self: flex-start; border-radius: 20px; }
   .setting-write:hover { border-color: var(--accent2); background: rgba(229,92,0,0.22); color: var(--accent); }
   .setting-write.pending { border-color: var(--yellow); color: var(--yellow); }
   .setting-write.ok  { background: rgba(34,197,94,0.2); border-color: var(--green); color: var(--green); }
@@ -921,12 +936,16 @@
     display: flex;
     flex-direction: column;
     width: 282px;
+    max-height: 100%;
     z-index: 110;
     overflow: hidden;
     transition: box-shadow 0.15s;
   }
   .module-card:hover { box-shadow: 0 8px 36px rgba(0,0,0,0.8); }
   .module-card.mod-hidden { display: none !important; }
+  .module-card.mod-folded .module-body { display: none; }
+  .module-card.mod-folded .module-drag-handle { cursor: pointer; border-bottom: none; }
+  .module-card.mod-folded .module-drag-title::after { content: ' ▾'; color: var(--accent); }
   .module-drag-handle {
     display: flex; align-items: center; gap: 6px;
     padding: 7px 10px; background: var(--surface2);
@@ -936,7 +955,7 @@
   .module-drag-handle:active { cursor: grabbing; }
   .module-drag-dots { color: var(--border2); font-size: 14px; letter-spacing: -1px; line-height: 1; }
   .module-drag-title { font-family: var(--cond); font-weight: 700; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--text3); flex: 1; }
-  .module-drag-close { background: none; border: none; color: var(--text3); font-size: 13px; cursor: pointer; padding: 0 2px; line-height: 1; transition: color 0.12s; flex-shrink: 0; }
+  .module-drag-close { background: none; border: none; color: var(--text2); font-size: 17px; cursor: pointer; padding: 0 2px; line-height: 1; transition: color 0.12s; flex-shrink: 0; }
   .module-drag-close:hover { color: var(--red); }
   .module-body { padding: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - 130px); }
   .module-body::-webkit-scrollbar { width: 4px; }
@@ -976,9 +995,9 @@
   /* Size presets */
   .mod-size-row { display: flex; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
   .mod-size-btn {
-    flex: 1; background: var(--surface3); border: 1px solid var(--border2); color: var(--text3);
-    font-family: var(--cond); font-weight: 700; font-size: 10px; letter-spacing: 0.5px;
-    text-transform: uppercase; padding: 5px 0; cursor: pointer; border-radius: var(--radius-sm);
+    flex: 1; background: var(--surface3); border: 1px solid var(--border2); color: var(--text2);
+    font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs-sm); letter-spacing: 0.5px;
+    text-transform: uppercase; padding: 4px 0; cursor: pointer; border-radius: var(--radius-sm);
     transition: all 0.12s; text-align: center;
   }
   .mod-size-btn:hover { background: var(--surface2); color: var(--text); border-color: var(--border2); }
@@ -988,8 +1007,8 @@
   .mod-extra-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
   .mod-extra-label { font-family: var(--cond); font-size: 10px; letter-spacing: 1px; color: var(--text3); text-transform: uppercase; white-space: nowrap; }
   .mod-lines-btn {
-    background: var(--surface3); border: 1px solid var(--border2); color: var(--text3);
-    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    background: var(--surface3); border: 1px solid var(--border2); color: var(--text2);
+    font-family: var(--mono); font-size: var(--btn-fs-sm); font-weight: 700;
     padding: 4px 10px; cursor: pointer; border-radius: var(--radius-sm);
     transition: all 0.12s;
   }
@@ -1027,7 +1046,7 @@
   .cam-offset-label { font-family: var(--cond); font-size: 10px; color: var(--text2); letter-spacing: 1px; text-transform: uppercase; }
   .cam-offset-input { background: transparent; border: none; color: var(--text); font-family: var(--mono); font-size: 14px; width: 100%; outline: none; }
 
-  .cam-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text2); font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; padding: 9px 10px; cursor: pointer; transition: all 0.15s; width: 100%; text-align: center; border-radius: var(--radius-sm); }
+  .cam-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs); letter-spacing: 1px; text-transform: uppercase; padding: 7px 8px; cursor: pointer; transition: all 0.15s; width: 100%; text-align: center; border-radius: var(--radius-sm); }
   .cam-btn:hover { color: var(--text); background: var(--border); }
   .cam-btn.primary { color: var(--accent); border-color: rgba(255,140,66,0.5); }
   .cam-btn.primary:hover { background: rgba(229,92,0,0.22); }
@@ -1039,7 +1058,7 @@
   .cam-divider { height: 1px; background: var(--border); margin: 2px 0; }
 
   .cam-crosshair-style { display: flex; gap: 4px; flex-wrap: wrap; }
-  .ccs-btn { flex: 1; min-width: 40px; background: var(--surface3); border: 1px solid var(--border2); color: var(--text2); font-family: var(--mono); font-size: 11px; padding: 7px 0; cursor: pointer; text-align: center; transition: all 0.12s; border-radius: var(--radius-sm); }
+  .ccs-btn { flex: 1; min-width: 40px; background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--mono); font-size: var(--btn-fs-sm); padding: 5px 0; cursor: pointer; text-align: center; transition: all 0.12s; border-radius: var(--radius-sm); }
   .ccs-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(229,92,0,0.22); }
 
   .cam-pos-display { background: var(--surface3); border: 1px solid var(--border2); padding: 6px 8px; font-family: var(--mono); font-size: 11px; color: var(--text2); line-height: 1.8; border-radius: var(--radius-sm); }
@@ -1062,22 +1081,28 @@
     <button class="tb-btn primary" id="connectBtn" onclick="toggleConnect()">CONNECT</button>
     <span class="status-text" id="statusText">DISCONNECTED</span>
   </div>
-  <div class="tb-sep"></div>
-  <div class="sd-btn-wrap" id="sdBtnWrap">
-    <button class="tb-btn sd-card-btn" id="sdCardBtn" onclick="toggleSdPanel()">💾 SD CARD</button>
+  <div class="tb-group">
+    <div class="tb-sep"></div>
+    <div class="sd-btn-wrap" id="sdBtnWrap">
+      <button class="tb-btn sd-card-btn" id="sdCardBtn" onclick="toggleSdPanel()">💾 SD CARD</button>
+    </div>
+    <button class="tb-btn upload-open-btn" onclick="document.getElementById('uploadFileInput').click()" title="Load file into sender AND upload to SD card">📤 UPLOAD &amp; OPEN</button>
+    <input type="file" id="uploadFileInput" accept=".nc,.gcode,.g,.ngc,.tap" onchange="uploadAndOpenFile(this)" />
+    <button class="tb-btn" onclick="document.getElementById('fileInput').click()">📂 OPEN</button>
+    <input type="file" id="fileInput" accept=".nc,.gcode,.g,.ngc,.tap" onchange="loadFile(this)" />
   </div>
-  <button class="tb-btn upload-open-btn" onclick="document.getElementById('uploadFileInput').click()" title="Load file into sender AND upload to SD card">📤 UPLOAD &amp; OPEN</button>
-  <input type="file" id="uploadFileInput" accept=".nc,.gcode,.g,.ngc,.tap" onchange="uploadAndOpenFile(this)" />
-  <button class="tb-btn" onclick="document.getElementById('fileInput').click()">📂 OPEN</button>
-  <input type="file" id="fileInput" accept=".nc,.gcode,.g,.ngc,.tap" onchange="loadFile(this)" />
-  <div class="tb-sep"></div>
-  <button class="tb-btn success" id="btnStart" onclick="startJob()" disabled>▶  RUN</button>
-  <button class="tb-btn" id="btnPause" onclick="pauseJob()" disabled>⏸ HOLD</button>
-  <button class="tb-btn danger" id="btnStop" onclick="stopJob()" disabled>■ STOP</button>
-  <div class="tb-sep"></div>
-  <button class="tb-btn danger" onclick="sendReset()">⚡ RESET</button>
-  <button class="tb-btn" onclick="unlockAlarm()">🔓 UNLOCK</button>
-  <button class="tb-btn" onclick="sendHome()">⌂ HOME</button>
+  <div class="tb-group">
+    <div class="tb-sep"></div>
+    <button class="tb-btn success" id="btnStart" onclick="startJob()" disabled>▶  RUN</button>
+    <button class="tb-btn" id="btnPause" onclick="pauseJob()" disabled>⏸ HOLD</button>
+    <button class="tb-btn danger" id="btnStop" onclick="stopJob()" disabled>■ STOP</button>
+  </div>
+  <div class="tb-group">
+    <div class="tb-sep"></div>
+    <button class="tb-btn danger" onclick="sendReset()">⚡ RESET</button>
+    <button class="tb-btn" onclick="unlockAlarm()">🔓 UNLOCK</button>
+    <button class="tb-btn" onclick="sendHome()">⌂ HOME</button>
+  </div>
 </div>
 
 <!-- SERIAL NOT SUPPORTED WARNING -->
@@ -1135,6 +1160,7 @@
   <button class="tab-btn" id="tab-settings" onclick="switchTab('settings')">SETTINGS: GRBL</button>
   <button class="tab-btn" id="tab-camera" onclick="switchTab('camera')">CAMERA</button>
   <button class="tab-btn" id="tab-probing" onclick="switchTab('probing')">PROBING</button>
+  <button class="tab-btn" id="tab-macros" onclick="switchTab('macros')">MACROS</button>
   <button class="tab-btn" id="tab-tooltable" onclick="switchTab('tooltable')">TOOL TABLE</button>
   <button class="tab-btn" id="tab-modules" onclick="switchTab('modules')">MODULES</button>
   <button class="tab-btn" id="tab-options" onclick="switchTab('options')">⚙ OPTIONS</button>
@@ -1358,16 +1384,9 @@
       <button class="module-drag-close" onclick="toggleModule('macros',false)">✕</button>
     </div>
     <div class="module-body">
-      <div class="macro-grid">
-        <button class="macro-btn" onclick="sendHome()">HOME ALL</button>
-        <button class="macro-btn" onclick="sendCmd('$H Z')">HOME Z</button>
-        <button class="macro-btn" onclick="sendCmd('G0 X0 Y0')">GOTO XY0</button>
-        <button class="macro-btn" onclick="sendCmd('G0 Z5')">PARK Z</button>
-        <button class="macro-btn" onclick="sendCmd('$I')">GRBL INFO</button>
-        <button class="macro-btn" onclick="sendCmd('$$')">SETTINGS</button>
-        <button class="macro-btn" onclick="sendCmd('$#')">WCS TABLE</button>
-        <button class="macro-btn" onclick="sendCmd('?')">QUERY</button>
-      </div>
+      <div class="macro-note" id="macroNote"></div>
+      <div class="macro-grid" id="macroGrid"></div>
+      <div class="macro-note err" id="macroError"></div>
     </div>
   </div>
 
@@ -1379,7 +1398,7 @@
       <span class="module-drag-dots">⠿⠿</span>
       <span class="module-drag-title">Console</span>
       <div style="display:flex;gap:5px;align-items:center">
-        <button class="tb-btn" style="font-size:10px;padding:2px 8px" onclick="clearConsole()">CLEAR</button>
+        <button class="tb-btn" style="font-size:var(--btn-fs-sm);line-height:1;padding:2px 8px" onclick="clearConsole()">CLEAR</button>
       </div>
       <button class="module-drag-close" onclick="toggleModule('console',false)">✕</button>
     </div>
@@ -1492,7 +1511,7 @@
       <span class="module-drag-title">Tool Table</span>
       <div style="display:flex;gap:5px;align-items:center">
         <span id="modTTCount" style="font-family:var(--mono);font-size:10px;color:var(--text3)"></span>
-        <button class="tb-btn" style="font-size:10px;padding:2px 8px" onclick="loadToolTable()" id="modTTRefresh">↻</button>
+        <button class="tb-btn" style="font-size:var(--btn-fs-sm);line-height:1;padding:2px 8px" onclick="loadToolTable()" id="modTTRefresh">↻</button>
       </div>
       <button class="module-drag-close" onclick="toggleModule('tooltable',false)">✕</button>
     </div>
@@ -1539,7 +1558,7 @@
   <div class="modules-page">
     <div class="modules-page-header">
       <div class="modules-page-title">Modules</div>
-      <div class="modules-page-hint">Toggle modules on or off, then pick a size. Enabled modules appear as floating panels on the RUN page — drag their title bar to reposition them. A panel dragged close to an edge snaps to it and stays there when the window is resized.</div>
+      <div class="modules-page-hint">Toggle modules on or off, then pick a size. Enabled modules appear as floating panels on the RUN page — drag their title bar to reposition them. A panel dragged close to an edge of the 3D viewer or to another panel snaps to it and stays there when the window is resized. Panels never cover each other: one that doesn't fit is folded to its title bar, and a click on that opens it.</div>
     </div>
     <div class="modules-config-grid">
 
@@ -1618,7 +1637,7 @@
             <div class="mod-toggle-name" style="flex:1">Macros</div>
             <div class="mod-switch" onclick="toggleModule('macros')"></div>
           </div>
-          <div class="mod-toggle-desc">Quick-access buttons for common G-code commands and machine routines</div>
+          <div class="mod-toggle-desc">Buttons that run the macros on the SD card. Write and upload them on the MACROS tab</div>
           <div class="mod-size-row">
             <button class="mod-size-btn active" onclick="setModSize('macros','normal',event)">Normal</button>
             <button class="mod-size-btn" onclick="setModSize('macros','large',event)">Large</button>
@@ -1886,6 +1905,34 @@
     </div>
   </div>
 </div><!-- /tab-panel-probing -->
+
+<!-- TAB: MACROS -->
+<div class="tab-panel" id="tabpanel-macros" style="flex-direction:column;overflow:hidden;background:var(--bg);">
+  <div class="prb-page">
+    <div class="prb-scripts">
+      <div class="prb-bar">
+        <button class="tb-btn" id="macRefreshBtn" onclick="macLoad()">⟳ REFRESH</button>
+        <div class="prb-status" id="macStatus" style="margin:0;align-self:center"></div>
+      </div>
+      <div class="prb-note" style="margin:0;max-width:none">Each macro is a file on the SD card with its own button in the Macros module on the RUN page. The first line sets the name on the button: <code>(TITLE: Spindle warm-up)</code>. A macro needs no end line. M30 also works, but it stops the spindle and coolant and switches to G54.</div>
+      <div class="prb-files">
+        <div class="prb-list" id="macList"></div>
+        <div class="prb-edit">
+          <textarea id="macEditor" spellcheck="false" oninput="macEdited()" aria-label="Macro text" placeholder="(TITLE: Name on the button)"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="tb-btn success" id="macSaveBtn" onclick="macSave()">UPLOAD TO CONTROLLER</button>
+            <button class="tb-btn" id="macUndoBtn" onclick="macUndo()">UNDO CHANGES</button>
+            <select class="opt-input" id="macStarter" style="width:auto" onchange="macLoadStarter(this)" aria-label="Load a starter macro"></select>
+            <button class="tb-btn" id="macOpenBtn" onclick="document.getElementById('macOpenInput').click()">OPEN LOCAL FILE</button>
+            <button class="tb-btn" onclick="fileDownload(macName(macSel), macText(macSel))">SAVE A COPY</button>
+            <button class="tb-btn danger" id="macDeleteBtn" onclick="macDelete()">DELETE FROM CARD</button>
+            <input type="file" id="macOpenInput" style="display:none" onchange="macOpenLocal(this)">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- /tab-panel-macros -->
 
 <!-- TAB: OPTIONS -->
 <div class="tab-panel" id="tabpanel-options" style="flex-direction:column;overflow:hidden;background:var(--bg);">
@@ -2270,6 +2317,7 @@ let showToolhead = true;
 // Toolpath lines
 let rapidLines = null, cutLines = null, executedLines = null;
 let toolpathSegments = []; // [{from, to, isRapid}]
+let toolpathLineEnds = new Map(); // G-code line number → segments drawn up to the end of that line
 let totalMoves = 0, totalRapids = 0;
 
 // Live trace line (executed so far)
@@ -2439,9 +2487,14 @@ animate();
 // ═══════════════════════════════════════════════
 function parseGcodeToToolpath(lines) {
   const segments = [];
+  const lineEnds = new Map();
+  const limits = { X: null, Y: null, Z: null }; // [min, max] of each axis the program moves, in mm
+  const badArcs = [];    // lines with an arc grblHAL would reject
   // Machine coordinates (G-code axes); converted to Three.js space when segments are emitted.
   let x=0,y=0,z=0;
   let motion = 0;        // 0=G0 rapid, 1=G1, 2/3 arcs, 80-89 canned cycles
+  let plane = 17;        // G17 / G18 / G19 arc plane
+  let inches = false;    // G20 / G21; everything is converted to mm
   let absolute = true;   // G90 / G91
   let retractToR = false;// G99 = retract to R plane, G98 (default) = retract to initial Z
   let cycleInitZ = null; // Z level when the current canned cycle started
@@ -2457,8 +2510,86 @@ function parseGcodeToToolpath(lines) {
     segments.push({ from, to, isRapid });
     if (isRapid) rapidCount++; else cutCount++;
   };
+  const reach = (axis, v) => {
+    const l = limits[axis];
+    if (!l) limits[axis] = [v, v];
+    else { if (v < l[0]) l[0] = v; if (v > l[1]) l[1] = v; }
+  };
+
+  // Arc from the current position to end, the way grblHAL works it out (gcode.c, mc_arc).
+  // Returns false, without moving, if grblHAL would reject the arc.
+  const arc = (end, words, clockwise) => {
+    const [a, b, lin, offA, offB] = plane === 18 ? ['Z', 'X', 'Y', 'K', 'I']
+                                  : plane === 19 ? ['Y', 'Z', 'X', 'J', 'K']
+                                  :                ['X', 'Y', 'Z', 'I', 'J'];
+    const start = { X: x, Y: y, Z: z };
+    const da = end[a] - start[a], db = end[b] - start[b];
+    let i, j;
+    if ('R' in words) {
+      const d2 = da * da + db * db;
+      let h = 4 * words.R * words.R - d2;
+      if (!(a in words || b in words) || d2 === 0 || h < -0.0001) return false;
+      h = Math.sqrt(Math.max(h, 0) / d2);
+      if (clockwise !== (words.R < 0)) h = -h; // negative R asks for the arc over 180°
+      i = (da - db * h) / 2;
+      j = (db + da * h) / 2;
+    } else {
+      if (!(offA in words || offB in words)) return false;
+      i = words[offA] || 0;
+      j = words[offB] || 0;
+      const r0 = Math.hypot(i, j), diff = Math.abs(Math.hypot(da - i, db - j) - r0);
+      if (diff > 0.5 || (diff > 0.005 && diff > 0.001 * r0)) return false;
+    }
+    let turns = 1;
+    if ('P' in words) {
+      turns = words.P;
+      if (!Number.isInteger(turns) || turns < 1) return false;
+    }
+
+    const radius = Math.hypot(i, j), ca = start[a] + i, cb = start[b] + j;
+    const a0 = Math.atan2(-j, -i);
+    const ta = da - i, tb = db - j;
+    let sweep = Math.atan2(-i * tb + j * ta, -i * ta - j * tb); // counterclockwise, -π to π
+    if (clockwise) sweep -= 2 * Math.PI * (sweep < -5e-7 ? turns - 1 : turns);
+    else           sweep += 2 * Math.PI * (sweep >  5e-7 ? turns - 1 : turns);
+
+    // Limits: the start, the end, and every quadrant point the arc passes
+    for (const k of [a, b]) { reach(k, start[k]); reach(k, end[k]); }
+    if (lin in words) reach(lin, end[lin]);
+    const lo = Math.min(a0, a0 + sweep), hi = Math.max(a0, a0 + sweep), q = Math.PI / 2;
+    for (let n = Math.ceil(lo / q), c = 0; n * q <= hi && c < 4; n++, c++) {
+      const quad = ((n % 4) + 4) % 4;
+      if (quad % 2 === 0) reach(a, ca + (quad ? -radius : radius));
+      else                reach(b, cb + (quad === 3 ? -radius : radius));
+    }
+
+    // Draw with chords within 0.01 mm of the arc, and at most 6° each
+    const step = Math.min(Math.PI / 30, 2 * Math.acos(Math.max(0, 1 - 0.01 / Math.max(radius, 0.01))));
+    const count = Math.max(1, Math.ceil(Math.abs(sweep) / step));
+    let from = toVec(x, y, z);
+    for (let n = 1; n <= count; n++) {
+      const t = a0 + sweep * n / count, p = {};
+      p[a] = ca + radius * Math.cos(t);
+      p[b] = cb + radius * Math.sin(t);
+      p[lin] = start[lin] + (end[lin] - start[lin]) * n / count;
+      const to = n === count ? toVec(end.X, end.Y, end.Z) : toVec(p.X, p.Y, p.Z);
+      segments.push({ from, to, isRapid: false });
+      from = to;
+    }
+    x = end.X; y = end.Y; z = end.Z;
+    cutCount++;
+    return true;
+  };
+
+  // The controller reports the N word of the running line (Ln:)
+  const hasN = lines.some(l => /^\s*\/?\s*N\s*\d/i.test(l));
+  let lineNo = null, index = 0;
+  const endLine = () => { if (lineNo !== null) lineEnds.set(lineNo, segments.length); };
 
   for (const raw of lines) {
+    endLine();
+    index++;
+    lineNo = hasN ? null : index;
     let line = raw.replace(/;.*/,'').replace(/\(.*?\)/g,'').trim().toUpperCase();
     if (!line) continue;
 
@@ -2471,6 +2602,7 @@ function parseGcodeToToolpath(lines) {
       const v = parseFloat(m[2]);
       if (m[1] === 'G') gCodes.push(v); else words[m[1]] = v;
     }
+    if (hasN && 'N' in words) lineNo = words.N;
 
     let machineCoords = false;
     for (const g of gCodes) {
@@ -2480,12 +2612,17 @@ function parseGcodeToToolpath(lines) {
         if (motion !== g || cycleInitZ === null) cycleInitZ = z;
         motion = g;
       }
+      else if (g === 17 || g === 18 || g === 19) plane = g;
+      else if (g === 20) inches = true;
+      else if (g === 21) inches = false;
       else if (g === 90) absolute = true;
       else if (g === 91) absolute = false;
       else if (g === 98) retractToR = false;
       else if (g === 99) retractToR = true;
       else if (g === 53) machineCoords = true;
     }
+
+    if (inches) for (const k of ['X', 'Y', 'Z', 'I', 'J', 'K', 'R']) if (k in words) words[k] *= 25.4;
 
     const hasXYZ = 'X' in words || 'Y' in words || 'Z' in words;
 
@@ -2512,6 +2649,9 @@ function parseGcodeToToolpath(lines) {
       for (let i = 0; i < repeats; i++) {
         const hx = 'X' in words ? (absolute ? words['X'] : x + words['X']) : x;
         const hy = 'Y' in words ? (absolute ? words['Y'] : y + words['Y']) : y;
+        if ('X' in words) reach('X', hx);
+        if ('Y' in words) reach('Y', hy);
+        reach('Z', rZ); reach('Z', bottomZ);
         if (z < rZ) move(x, y, rZ, true);   // climb to R plane before moving sideways
         move(hx, hy, z, true);              // rapid to hole position
         move(hx, hy, rZ, true);             // rapid down to R plane
@@ -2521,7 +2661,9 @@ function parseGcodeToToolpath(lines) {
       continue;
     }
 
-    if (!hasXYZ) continue;
+    const isArc = motion === 2 || motion === 3;
+    // An arc needs no axis words if the line has the G2 or G3: G2 I5 is a full circle
+    if (!hasXYZ && !(isArc && gCodes.includes(motion))) continue;
     // G53 moves are in machine coordinates; we can't place them in work space, so skip them
     if (machineCoords) continue;
 
@@ -2529,9 +2671,19 @@ function parseGcodeToToolpath(lines) {
     if ('X' in words) nx = absolute ? words['X'] : x + words['X'];
     if ('Y' in words) ny = absolute ? words['Y'] : y + words['Y'];
     if ('Z' in words) nz = absolute ? words['Z'] : z + words['Z'];
+    // Axis words on these lines belong to the G code itself, not to the active arc
+    const ownsAxes = gCodes.some(g => g === 10 || g === 28 || g === 30 || Math.floor(g) === 92);
+    if (isArc && !ownsAxes) {
+      if (arc({ X: nx, Y: ny, Z: nz }, words, motion === 2)) continue;
+      badArcs.push(raw);
+    }
+    if ('X' in words) reach('X', nx);
+    if ('Y' in words) reach('Y', ny);
+    if ('Z' in words) reach('Z', nz);
     move(nx, ny, nz, motion === 0);
   }
-  return { segments, cutCount, rapidCount };
+  endLine();
+  return { segments, cutCount, rapidCount, lineEnds, limits, badArcs };
 }
 
 function buildToolpathMesh(segments) {
@@ -2557,21 +2709,23 @@ function buildToolpathMesh(segments) {
     scene.add(cutLines);
   }
   executedPoints = [];
+  executedLine = null;
 }
 
-function updateExecutedPath(segIdx) {
-  if (executedLine) { scene.remove(executedLine); executedLine.geometry.dispose(); executedLine = null; }
-  if (segIdx <= 0 || toolpathSegments.length === 0) return;
-
-  const pts = [];
-  const count = Math.min(segIdx, toolpathSegments.length);
-  for (let i = 0; i < count; i++) {
-    pts.push(toolpathSegments[i].from, toolpathSegments[i].to);
+// Highlight everything up to the end of the G-code line the controller is running
+function updateExecutedPath(lineNumber) {
+  const segIdx = toolpathLineEnds.get(lineNumber);
+  if (segIdx === undefined || toolpathSegments.length === 0) return;
+  if (!executedLine) {
+    // One line for the whole program, of which only the executed part is drawn
+    const pts = [];
+    toolpathSegments.forEach(s => pts.push(s.from, s.to));
+    const g = new THREE.BufferGeometry().setFromPoints(pts);
+    executedLine = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x00ff88, linewidth: 2, transparent: true }));
+    executedLine.renderOrder = 1; // on top of the cut and rapid lines, which are transparent
+    scene.add(executedLine);
   }
-  if (pts.length < 2) return;
-  const g = new THREE.BufferGeometry().setFromPoints(pts);
-  executedLine = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x00ff88, linewidth: 2 }));
-  scene.add(executedLine);
+  executedLine.geometry.setDrawRange(0, segIdx * 2);
 }
 
 // ═══════════════════════════════════════════════
@@ -2759,7 +2913,7 @@ function onClose() {
   running = false; paused = false;
   rxInFlight = 0; sentQueue.length = 0;
   tcClear();
-  tcSetup = { mode: null, options: 0, atc: false }; tcHomed = null; tcHasReference = false;
+  tcSetup = { mode: null, options: 0, atc: false }; tcHomed = null; tcHasReference = false; tcReading = false; tcSdStopped = 0;
   updateRunButtons();
   const fb = document.getElementById('limitsFrameBtn');
   if (fb) fb.disabled = true;
@@ -2769,6 +2923,7 @@ function onClose() {
 // Receive buffer shared by both WS and Serial paths
 let _rxBuf = '';
 let link = null;               // open file transfer session, see linkSession()
+let macRun = null;             // { slot, title, ended, reason } while a macro runs, see macStart()
 
 // ── Send helpers ──────────────────────────────────────────────────────────────
 
@@ -2810,6 +2965,9 @@ function cmdSend(line, done, tag) {
 
 // ── Response parser ───────────────────────────────────────────────────────────
 function parseResponse(raw) {
+  if (raw.includes(' in SD file at line ')) tcSdJob = false;   // the program ends on an error
+  if (macRun && macOnLine(raw)) return;
+
   // Status report — real-time push, not tied to any sent command
   if (raw.startsWith('<') && raw.endsWith('>')) { parseStatus(raw.slice(1, -1)); return; }
 
@@ -2924,7 +3082,7 @@ function parseStatus(s) {
         if (ttEntries.length) renderToolTable();
       }
     }
-    if (key === 'Ln') {
+    if (key === 'Ln' && !macRun) {   // a macro's line numbers mean nothing to the toolpath
       const ln = parseInt(vals[0]);
       if (tcSkipLine(ln)) continue;
       document.getElementById('lineVal').textContent = ln;
@@ -2961,6 +3119,7 @@ function parseStatus(s) {
     }
   }
   if (posKey) updatePosition(posKey, posVals);
+  macOnStatus(parts);
   probeOnStatus(parts);
   tcOnStatus(parts);
   document.getElementById('vpStats').innerHTML =
@@ -3011,6 +3170,7 @@ function updateBufDisplay() {
 // ═══════════════════════════════════════════════
 function startJob(checked) {
   if (!connected) { log('err', 'Not connected'); return; }
+  if (macRun) { macResume(); return; }
   if (gcodeLines.length === 0) { log('err', 'No file loaded'); return; }
   if (!running && controllerBusy()) { log('err', controllerBusy()); return; }
   if (running && !paused) return;
@@ -3077,6 +3237,7 @@ function _pumpQueue() {
 }
 
 function pauseJob() {
+  if (macRun) { macHold(); return; }
   if (!running) return;
   paused = !paused;
   rtSend(paused ? '!' : '~');
@@ -3085,6 +3246,7 @@ function pauseJob() {
 }
 
 function stopJob() {
+  if (macRun) { macStop(); return; }
   if (!running && !paused) return;
   running = false; paused = false;
   rtSend('!');
@@ -3099,6 +3261,12 @@ function updateRunButtons() {
   ['btnStart'].forEach(id => { document.getElementById(id).disabled = running && !paused || tcManual(); });
   ['btnPause'].forEach(id => { document.getElementById(id).disabled = !running || tcManual(); });
   ['btnStop'].forEach(id => { document.getElementById(id).disabled = !running && !paused; });
+
+  if (macRun) {
+    document.getElementById('btnStart').disabled = !macHeld();
+    document.getElementById('btnPause').disabled = tcManual();
+    document.getElementById('btnStop').disabled = false;
+  }
 }
 
 // ═══════════════════════════════════════════════
@@ -3125,6 +3293,9 @@ let tcSpindleOn = false;
 let tcMessages = [];           // controller messages since M6
 let tcSdJob = false;           // a program runs from the SD card
 let tcSdLinesOff = false;      // its line numbers are wrong after a macro
+let tcSdChange = false;        // its tool change macro is running
+let tcSdStopped = 0;           // time at which the SD program was stopped, until the controller lets go of it
+let tcReading = false;         // tcReadSetup() is waiting for answers
 let tcMacroLine = null;        // last line number reported by a macro
 let tcMacroRan = false;        // tool lengths may have changed
 let tcStopping = false;        // reset sent, the old Tool state may still be reported
@@ -3150,6 +3321,7 @@ function tcToolName(tool, line) {
 async function tcReadSetup() {
   const ask = line => new Promise(resolve => cmdSend(line, resolve, { quiet: true }));
   const setup = { mode: null, options: 0, atc: false };
+  tcReading = true;
   delete settingsValues[341];
   const answer = await ask('$341');
   if (answer === 'ok') {
@@ -3162,6 +3334,7 @@ async function tcReadSetup() {
   }
   tcSetup = setup;
   await tcFullReport();
+  tcReading = false;
   tcRender();
 }
 
@@ -3250,10 +3423,15 @@ function tcOnStatus(parts) {
     if (!tcHasReference) tcReferenceStale = false;
   }
   if ('A' in fields) tcSpindleOn = /[SC]/.test(fields.A);
-  if ('SD' in fields) {
+  if ('SD' in fields && tcSdStopped) {
+    // grblHAL can't be stopped inside a tool change macro of an SD program. It keeps
+    // the file open and reads no more commands, also after a reset
+    if (Date.now() - tcSdStopped > 1500) tcFailStuck();
+  } else if ('SD' in fields) {
     if (!tcSdJob) tcStartSd();
-    if (tcSdLinesOff) tcShowSdProgress(parseFloat(fields.SD));
+    if (tcSdLinesOff && !macRun) tcShowSdProgress(parseFloat(fields.SD));
   }
+  else if (!full) tcSdStopped = 0;
   if (full) tcReportWaiters.splice(0).forEach(resolve => resolve());
 
   const over = ['Idle', 'Run', 'Check'].includes(state);
@@ -3276,12 +3454,14 @@ function tcOnStatus(parts) {
     if (tc) tc.state = state;
   } else if (tcSdJob && !tcGate && (!tc || tc.sd)) {
     // The program is on the controller, so its M6 cannot be seen. A pause can.
-    tc = state === 'Hold' ? { kind: 'macro', sd: true, state } : null;
+    // Macro buttons use HOLD and RUN for their own pauses
+    tc = state === 'Hold' && (tcSdChange || !macRun) ? { kind: 'macro', sd: true, state } : null;
   }
   tcRender();
+  if (tcMacroRan && state === 'Idle' && !running && !tcSdJob) tcOnJobEnd();
 }
 
-function tcStartSd() { tcSdJob = true; tcSdLinesOff = false; }
+function tcStartSd() { tcSdJob = true; tcSdLinesOff = false; tcSdChange = false; tcMessages = []; }
 
 function tcBeginManual() {
   tc = { kind: 'manual', tool: tcGate ? tcGate.tool : null, name: tcGate ? tcGate.name : '', state: 'Tool', still: 0, pos: null,
@@ -3321,7 +3501,8 @@ function tcOnMessage(text) {
   if (text === 'Stop') { tcOnReset('The controller stopped.'); return; }
   if (text === 'Pgm End') { tcSdJob = false; tcOnJobEnd(); }
   if (tcSdJob && tcSetup.atc) {
-    if (text.startsWith('ATC:')) { tcSdLinesOff = true; tcMacroRan = true; }
+    if (text.startsWith('ATC: tool change complete')) { tcSdChange = false; tcMessages = []; return; }
+    if (text.startsWith('ATC:')) { tcSdLinesOff = true; tcSdChange = true; tcMacroRan = true; }
     if (/^Warning: error \d+ in macro/.test(text)) { tcFail('The tool change failed', tcFailureText(text)); return; }
   }
   if (!text) return;
@@ -3353,7 +3534,13 @@ function tcFail(title, text) {
   cmdSend('', null, { quiet: true });
 }
 
+function tcFailStuck() {
+  tcFail('Restart the controller', 'It still has the SD card program open and takes no more commands. RESET does not clear this, so switch the controller off and on.');
+  tcSdStopped = Infinity;   // say it once
+}
+
 function tcOnAlarm(raw) {
+  if (tcSdJob) tcSdStopped = Date.now();
   tcSdJob = false;
   if (tcActive()) tcFail('The tool change failed', raw === 'ALARM:5' ? 'The probe did not make contact (ALARM:5).' : raw + '.');
 }
@@ -3361,7 +3548,9 @@ function tcOnAlarm(raw) {
 // The controller dropped everything it had, so nothing in flight gets an answer
 function tcOnReset(text) {
   const changing = tcActive() || (tc && tc.kind === 'macro');
+  if (tcSdJob) tcSdStopped = Date.now();
   tcSdJob = false;
+  macEnd('was stopped by the controller');
   sentQueue.length = 0; rxInFlight = 0;
   if (!running && !changing) return;
   running = false; paused = false;
@@ -3372,6 +3561,7 @@ function tcOnReset(text) {
 
 // STOP and RESET in FlexiSender
 function tcOnStop() {
+  if (tcSdJob) tcSdStopped = Date.now();
   const macro = tcSetup.atc && (!!tcGate || (tc && tc.kind === 'macro'));
   tcClear();
   tcStopping = true;
@@ -3380,7 +3570,7 @@ function tcOnStop() {
 }
 
 function tcClear() {
-  tc = null; tcGate = null; tcSdJob = false; tcSdLinesOff = false;
+  tc = null; tcGate = null; tcSdJob = false; tcSdLinesOff = false; tcSdChange = false;
   tcRender();
 }
 
@@ -3561,6 +3751,7 @@ function sendReset() {
   rtSend('\x18');
   running = false; paused = false;
   rxInFlight = 0; sentQueue.length = 0; lineHead = 0;
+  macEnd('was stopped');
   probeAbort('Stopped');
   tcOnStop();
   log('info', 'Soft reset');
@@ -3606,7 +3797,7 @@ function setStepZ(v) {
 }
 
 function startJog(dir) {
-  if (!connected) return;
+  if (!connected || macBusy()) return;
   const f = document.getElementById('jogFeed').value;
   const step = jogStepXY;
 
@@ -3721,7 +3912,7 @@ document.addEventListener('keydown', e => {
   if (!connected || (running && !tcManual())) return;
   if (isInputFocused()) return;
   const dir = KB_JOG_MAP[e.key];
-  if (!dir) return;
+  if (!dir || macBusy()) return;
   e.preventDefault();
   // Don't re-send if already jogging this key (key repeat)
   if (kbJogActive && kbJogKey === e.key) return;
@@ -3867,6 +4058,7 @@ function processGcode(text, name) {
   // Parse toolpath
   const result = parseGcodeToToolpath(gcodeLines);
   toolpathSegments = result.segments;
+  toolpathLineEnds = result.lineEnds;
   totalMoves = result.cutCount;
   totalRapids = result.rapidCount;
 
@@ -3878,8 +4070,10 @@ function processGcode(text, name) {
     `X: 0.000&nbsp;&nbsp;Y: 0.000&nbsp;&nbsp;Z: 0.000<br>CUTS: ${totalMoves}&nbsp;&nbsp;RAPIDS: ${totalRapids}`;
   log('info','Loaded: '+name+' ('+gcodeLines.length+' lines, '+totalMoves+' cuts, '+totalRapids+' rapids)');
 
-  // Compute and display program limits — pass raw text for direct scanning
-  computeProgLimits(text);
+  if (result.badArcs.length)
+    log('err', result.badArcs.length + ' arc(s) are not valid and are drawn as straight lines. The controller will reject them. First: ' + result.badArcs[0]);
+
+  setProgLimits(result.limits);
 }
 
 // ═══════════════════════════════════════════════
@@ -3887,44 +4081,14 @@ function processGcode(text, name) {
 // ═══════════════════════════════════════════════
 let progLimits = null;  // { xMin, xMax, yMin, yMax, zMin, zMax } in WCS coords
 
-function computeProgLimits(rawText) {
-  // Strip comments first (parens and semicolons), then scan for every X/Y/Z value
-  const stripped = rawText
-    .replace(/\(.*?\)/g, ' ')   // remove (inline comments)
-    .replace(/;[^\n]*/g, ' ');  // remove ; to end of line
-
-  let xVals = [], yVals = [], zVals = [];
-
-  // Find every occurrence of X, Y or Z followed immediately by an optional sign and number
-  const re = /([XYZ])([+-]?\.?\d+\.?\d*)/gi;
-  let m;
-  while ((m = re.exec(stripped)) !== null) {
-    const axis = m[1].toUpperCase();
-    const val  = parseFloat(m[2]);
-    if (isNaN(val)) continue;
-    if (axis === 'X') xVals.push(val);
-    else if (axis === 'Y') yVals.push(val);
-    else if (axis === 'Z') zVals.push(val);
-  }
-
-  if (!xVals.length && !yVals.length && !zVals.length) {
-    progLimits = null;
-    renderProgLimits();
-    return;
-  }
-
-  progLimits = {
-    xMin: xVals.length ? Math.min(...xVals) : 0,
-    xMax: xVals.length ? Math.max(...xVals) : 0,
-    yMin: yVals.length ? Math.min(...yVals) : 0,
-    yMax: yVals.length ? Math.max(...yVals) : 0,
-    zMin: zVals.length ? Math.min(...zVals) : 0,
-    zMax: zVals.length ? Math.max(...zVals) : 0,
-    hasX: xVals.length > 0,
-    hasY: yVals.length > 0,
-    hasZ: zVals.length > 0,
+// limits: { X, Y, Z }, each [min, max] in mm, or null if the program never moves that axis
+function setProgLimits({ X, Y, Z }) {
+  progLimits = !(X || Y || Z) ? null : {
+    xMin: X ? X[0] : 0, xMax: X ? X[1] : 0,
+    yMin: Y ? Y[0] : 0, yMax: Y ? Y[1] : 0,
+    zMin: Z ? Z[0] : 0, zMax: Z ? Z[1] : 0,
+    hasX: !!X, hasY: !!Y, hasZ: !!Z,
   };
-
   renderProgLimits();
 }
 
@@ -3970,7 +4134,7 @@ function frameProgram() {
 
   log('info', `Framing program — X[${xMin.toFixed(3)} → ${xMax.toFixed(3)}] Y[${yMin.toFixed(3)} → ${yMax.toFixed(3)}] SafeZ:${safeZ}`);
 
-  sendCmd(`G0 Z${f(safeZ)}`);
+  sendCmd(`G21 G90 G0 Z${f(safeZ)}`); // the limits are absolute and in mm
   sendCmd(`G0 X${f(xMin)} Y${f(yMin)}`);
   sendCmd(`G0 X${f(xMax)} Y${f(yMin)}`);
   sendCmd(`G0 X${f(xMax)} Y${f(yMax)}`);
@@ -4234,35 +4398,182 @@ function modLoadState() {
   catch(_) { return {}; }
 }
 
-// Where each tile belongs: { x, y, snapX: 'left'|'right'|'', snapY: 'top'|'bottom'|'' }.
-// A snapped side follows its edge of the RUN area. x/y are the user's own
-// position and are never overwritten by a resize, so a tile that had to move to
-// stay on screen goes back when there is room again.
+// Where each tile belongs: { x, y, snapX, snapY, w, h }.
+// A snapped side follows an edge of the 3D viewer ('left', 'right', 'top', 'bottom')
+// or another tile: 'before:id' / 'after:id' sit against it, 'start:id' / 'end:id'
+// line up with its left/top or right/bottom side. x/y are the user's own position
+// and are never overwritten by a resize, so a tile that had to move to stay on
+// screen goes back when there is room again. w/h are the last size on screen, so
+// tiles attached to a tile that is switched off stay where they are.
 const modPos = {};
-const MOD_SNAP_DIST = 20; // px from an edge at which a dragged tile snaps to it
+// Tile ids, most recently moved or opened first. Earlier tiles keep their place
+// and later ones move aside.
+let modOrder = MODULE_DEFS.map(m => m.id);
+const MOD_SNAP_DIST = 20; // px at which a dragged tile snaps to an edge or another tile
 
-function modArea() { return document.querySelector('#tabpanel-run .main'); }
+function modArea() { return document.querySelector('#tabpanel-run .viewport-wrap'); }
+function modCard(id) { return document.getElementById('mod-' + id); }
+function modClamp(v, max) { return Math.min(max, Math.max(0, v)); }
+function modShown(id) { return !modCard(id).classList.contains('mod-hidden'); }
 
-function modPlace(id) {
-  const card = document.getElementById('mod-' + id);
-  const area = modArea();
-  const pos  = modPos[id];
-  // Nothing has a size while the tile or the RUN tab is hidden; the observer
-  // calls back once it is shown.
-  if (!pos || !card.offsetWidth || !area.clientWidth) return;
-  const maxX = Math.max(0, area.clientWidth  - card.offsetWidth);
-  const maxY = Math.max(0, area.clientHeight - card.offsetHeight);
-  const x = pos.snapX === 'left' ? 0 : pos.snapX === 'right'  ? maxX : pos.x;
-  const y = pos.snapY === 'top'  ? 0 : pos.snapY === 'bottom' ? maxY : pos.y;
-  card.style.left = Math.min(maxX, Math.max(0, x)) + 'px';
-  card.style.top  = Math.min(maxY, Math.max(0, y)) + 'px';
+function modRect(id) {
+  const card = modCard(id);
+  return { x: parseFloat(card.style.left) || 0, y: parseFloat(card.style.top) || 0, w: card.offsetWidth, h: card.offsetHeight };
 }
 
+function modOverlaps(a, b) {
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+
+// The tiles this one is attached to
+function modAnchors(id) {
+  return [modPos[id].snapX, modPos[id].snapY].map(s => s.split(':')[1]).filter(a => modPos[a]);
+}
+
+function modDependsOn(id, other, seen = new Set()) {
+  if (id === other) return true;
+  if (seen.has(id)) return false;
+  seen.add(id);
+  return modAnchors(id).some(a => modDependsOn(a, other, seen));
+}
+
+// The spot nearest to x, y where a w × h tile overlaps none of the others, or null
+function modNearestFree(x, y, w, h, others, area) {
+  const maxX = Math.max(0, area.w - w), maxY = Math.max(0, area.h - h);
+  const xs = [x, 0, maxX, ...others.flatMap(o => [o.x - w, o.x + o.w])].filter(v => v >= 0 && v <= maxX);
+  const ys = [y, 0, maxY, ...others.flatMap(o => [o.y - h, o.y + o.h])].filter(v => v >= 0 && v <= maxY);
+  let best = null, bestDist = Infinity;
+  for (const cx of xs) for (const cy of ys) {
+    const dist = (cx - x) ** 2 + (cy - y) ** 2;
+    if (dist < bestDist && !others.some(o => modOverlaps({ x: cx, y: cy, w, h }, o))) {
+      best = { x: cx, y: cy, w, h };
+      bestDist = dist;
+    }
+  }
+  return best;
+}
+
+// What a tile at rect touches within dist, per axis: the snap and its position.
+// The viewer's edges win over other tiles.
+function modFindSnap(rect, axis, ids, area, dist) {
+  const [size, cross, crossSize] = axis === 'x' ? ['w', 'y', 'h'] : ['h', 'x', 'w'];
+  const [low, high] = axis === 'x' ? ['left', 'right'] : ['top', 'bottom'];
+  const max = Math.max(0, area[size] - rect[size]);
+  if (rect[axis] <= dist)       return { snap: low,  at: 0 };
+  if (rect[axis] >= max - dist) return { snap: high, at: max };
+  let best = { snap: '', at: rect[axis] }, bestDist = Infinity;
+  ids.forEach(id => {
+    const o = modRect(id);
+    // Overlap on the other axis: negative when there is a gap between the two
+    const shared = Math.min(rect[cross] + rect[crossSize], o[cross] + o[crossSize]) - Math.max(rect[cross], o[cross]);
+    if (shared < -dist) return;
+    const spots = [];
+    if (shared > dist) spots.push(['before', o[axis] - rect[size]], ['after', o[axis] + o[size]]);
+    else               spots.push(['start', o[axis]], ['end', o[axis] + o[size] - rect[size]]);
+    spots.forEach(([kind, at]) => {
+      const d = Math.abs(at - rect[axis]);
+      if (d <= dist && d < bestDist && at >= 0 && at <= max) { best = { snap: kind + ':' + id, at }; bestDist = d; }
+    });
+  });
+  return best;
+}
+
+// Make a tile's current place its own, attached to whatever it touches there
+function modAdopt(id, ids) {
+  const area = modAreaSize();
+  const rect = modRect(id);
+  const near = ids.filter(o => o !== id && modShown(o) && !modCard(o).classList.contains('mod-folded') && !modDependsOn(o, id));
+  Object.assign(modPos[id], {
+    x: rect.x, y: rect.y,
+    snapX: modFindSnap(rect, 'x', near, area, 1).snap,
+    snapY: modFindSnap(rect, 'y', near, area, 1).snap,
+  });
+}
+
+function modAreaSize() { return { w: modArea().clientWidth, h: modArea().clientHeight }; }
+
+// Place every tile so that none cover each other. A tile that fits nowhere is
+// folded down to its title bar; clicking that opens it and folds another instead.
+// When there is no room even for that, open tiles are folded too, last in order first.
+function modLayout() {
+  const area = modAreaSize();
+  // Nothing has a size while the RUN tab is hidden; the observer calls back once
+  // it is shown. A drag ends with a layout of its own.
+  if (!area.w || !area.h || (_modDrag && _modDrag.moved)) return;
+  const shown = modOrder.filter(modShown);
+  shown.forEach(id => modCard(id).classList.remove('mod-folded')); // to measure full sizes
+  shown.forEach(id => { const r = modRect(id); modPos[id].w = r.w; modPos[id].h = r.h; });
+
+  // The tile being typed in keeps its place, also when the touch keyboard takes up room
+  const typing = shown.find(id => modCard(id).contains(document.activeElement));
+  const order  = typing ? [typing, ...shown.filter(id => id !== typing)] : shown;
+  const folded = new Set();
+  let result = modArrange(order, folded, area);
+  while (!result.fits) {
+    const last = order.filter(id => !result.folded.has(id)).pop();
+    if (!last) break;
+    folded.add(last);
+    result = modArrange(order, folded, area);
+  }
+
+  shown.forEach(id => {
+    const card = modCard(id);
+    card.style.left = result.placed[id].x + 'px';
+    card.style.top  = result.placed[id].y + 'px';
+    card.classList.toggle('mod-folded', result.folded.has(id));
+  });
+}
+
+// Work out a place for each tile in order, with those in mustFold as title bars
+function modArrange(order, mustFold, area) {
+  const placed = {}, solid = [], folded = new Set(mustFold);
+  let fits = true;
+  const target = (snap, own, max, size, axis) => {
+    if (snap === 'left'  || snap === 'top')    return 0;
+    if (snap === 'right' || snap === 'bottom') return max;
+    const [kind, id] = snap.split(':');
+    const a = placed[id];
+    const at = !a ? own
+      : kind === 'before' ? a[axis] - size
+      : kind === 'after'  ? a[axis] + a[axis === 'x' ? 'w' : 'h']
+      : kind === 'start'  ? a[axis]
+      : a[axis] + a[axis === 'x' ? 'w' : 'h'] - size;
+    return modClamp(at, max);
+  };
+  const place = id => {
+    if (placed[id]) return;
+    modAnchors(id).forEach(place);
+    const pos = modPos[id], w = pos.w || 0, h = pos.h || 0;
+    const at = height => ({
+      x: target(pos.snapX, pos.x, Math.max(0, area.w - w), w, 'x'),
+      y: target(pos.snapY, pos.y, Math.max(0, area.h - height), height, 'y'),
+      w, h: height,
+    });
+    let rect = at(h);
+    if (order.includes(id)) {
+      let free = folded.has(id) ? null : modNearestFree(rect.x, rect.y, w, h, solid, area);
+      if (!free) {
+        folded.add(id);
+        rect = at(modCard(id).querySelector('.module-drag-handle').offsetHeight + 1);
+        free = modNearestFree(rect.x, rect.y, w, rect.h, solid, area);
+      }
+      if (!free) fits = false;
+      rect = free || rect;
+      solid.push(rect);
+    }
+    placed[id] = rect;
+  };
+  order.forEach(place);
+  return { placed, folded, fits };
+}
+
+function modToFront(id) { modOrder = [id, ...modOrder.filter(o => o !== id)]; }
+
 // Runs when the window, a tile's size preset or a tile's content changes size.
-const modResizeObserver = new ResizeObserver(() => MODULE_DEFS.forEach(m => modPlace(m.id)));
+const modResizeObserver = new ResizeObserver(modLayout);
 
 function modSaveState() {
-  const state = { _consoleLines: consoleMaxLines };
+  const state = { _consoleLines: consoleMaxLines, _order: modOrder };
   MODULE_DEFS.forEach(m => {
     const card = document.getElementById('mod-' + m.id);
     if (!card) return;
@@ -4281,8 +4592,10 @@ function toggleModule(id, forceState) {
   if (!card) return;
   const isHidden = card.classList.contains('mod-hidden');
   const enable   = forceState !== undefined ? forceState : isHidden;
+  if (enable && isHidden) modOrder = [...modOrder.filter(o => o !== id), id]; // fits in around the others
   card.classList.toggle('mod-hidden', !enable);
   if (cfgCard) cfgCard.classList.toggle('enabled', enable);
+  modLayout();
   modSaveState();
 }
 
@@ -4321,6 +4634,7 @@ function setConsoleLines(n, evt) {
 
 function modInitPositions() {
   const saved = modLoadState();
+  modOrder = [...new Set([...(saved._order || []), ...modOrder])].filter(id => MODULE_DEFS.some(m => m.id === id));
 
   MODULE_DEFS.forEach(m => {
     const card    = document.getElementById('mod-' + m.id);
@@ -4332,7 +4646,7 @@ function modInitPositions() {
     const y       = s.y       !== undefined ? s.y       : def.y;
     const enabled = s.enabled !== undefined ? s.enabled : def.enabled;
     const size    = s.size    || def.size;
-    modPos[m.id] = { x, y, snapX: s.snapX || '', snapY: s.snapY || '' };
+    modPos[m.id] = { x, y, snapX: s.snapX || '', snapY: s.snapY || '', w: s.w, h: s.h };
     card.style.left  = x + 'px';
     card.style.top   = y + 'px';
     card.style.width = (MOD_SIZES[size] || MOD_SIZES.normal) + 'px';
@@ -4344,6 +4658,14 @@ function modInitPositions() {
         btn.classList.toggle('active', btn.textContent.toLowerCase() === size);
       });
     }
+    // A tile folded for lack of room opens when its title bar is clicked, also while locked
+    card.querySelector('.module-drag-handle').addEventListener('click', e => {
+      if (!card.classList.contains('mod-folded') || e.target.closest('button')) return;
+      modToFront(m.id);
+      modLayout();
+      modSaveState();
+    });
+    modArea().appendChild(card); // tiles live inside the viewer, clear of the bars above and below it
     modResizeObserver.observe(card);
   });
   modResizeObserver.observe(modArea());
@@ -4366,18 +4688,59 @@ function toggleModLock() {
 
 function modDragMove(clientX, clientY) {
   const { card, startX, startY, origLeft, origTop } = _modDrag;
-  const area = modArea();
-  const maxX = Math.max(0, area.clientWidth  - card.offsetWidth);
-  const maxY = Math.max(0, area.clientHeight - card.offsetHeight);
-  const x = Math.min(maxX, Math.max(0, origLeft + clientX - startX));
-  const y = Math.min(maxY, Math.max(0, origTop  + clientY - startY));
-  const id = card.id.slice('mod-'.length);
-  modPos[id] = {
-    x, y,
-    snapX: x <= MOD_SNAP_DIST ? 'left' : x >= maxX - MOD_SNAP_DIST ? 'right'  : '',
-    snapY: y <= MOD_SNAP_DIST ? 'top'  : y >= maxY - MOD_SNAP_DIST ? 'bottom' : '',
+  if (!_modDrag.moved && clientX === startX && clientY === startY) return;
+  const id   = card.id.slice('mod-'.length);
+  const area = modAreaSize();
+  const others = modOrder.filter(o => o !== id && modShown(o));
+  if (!_modDrag.moved) {
+    _modDrag.moved = true;
+    // Tiles attached to this one stay behind
+    const attached = modOrder.filter(o => modAnchors(o).includes(id));
+    modPos[id].snapX = modPos[id].snapY = '';
+    attached.forEach(o => {
+      if (modShown(o)) modAdopt(o, others);
+      else Object.assign(modPos[o], { snapX: '', snapY: '' });
+    });
+  }
+  const w = card.offsetWidth, h = card.offsetHeight;
+  const rects = others.map(modRect);
+  const raw = {
+    x: modClamp(origLeft + clientX - startX, Math.max(0, area.w - w)),
+    y: modClamp(origTop  + clientY - startY, Math.max(0, area.h - h)),
+    w, h,
   };
-  modPlace(id);
+  // Snap one axis, then the other from there. If that is taken, bump up against
+  // whatever is in the way.
+  const snapped = { ...raw };
+  snapped.x = modFindSnap(snapped, 'x', others, area, MOD_SNAP_DIST).at;
+  snapped.y = modFindSnap(snapped, 'y', others, area, MOD_SNAP_DIST).at;
+  const spot = rects.some(o => modOverlaps(snapped, o))
+    ? modNearestFree(raw.x, raw.y, w, h, rects, area) || raw
+    : snapped;
+  card.style.left = spot.x + 'px';
+  card.style.top  = spot.y + 'px';
+}
+
+function modDragEnd() {
+  if (!_modDrag) return;
+  const { card, moved } = _modDrag;
+  card.style.zIndex = 110;
+  _modDrag = null;
+  if (!moved) return;
+  const id = card.id.slice('mod-'.length);
+  // The tiles it now hangs on may themselves be out of their own place for lack of
+  // room. They stay where the user sees them.
+  const adopted = new Set();
+  const adopt = t => {
+    if (adopted.has(t)) return;
+    adopted.add(t);
+    modAdopt(t, modOrder);
+    modAnchors(t).forEach(adopt);
+  };
+  adopt(id);
+  modToFront(id);
+  modLayout();
+  modSaveState();
 }
 
 function modDragStart(e, modId) {
@@ -4397,15 +4760,11 @@ function modDragStart(e, modId) {
 
 document.addEventListener('mousemove', e => {
   if (!_modDrag) return;
+  if (!e.buttons) { modDragEnd(); return; } // the button was released where the page couldn't see it
   modDragMove(e.clientX, e.clientY);
 });
 
-document.addEventListener('mouseup', () => {
-  if (!_modDrag) return;
-  _modDrag.card.style.zIndex = 110;
-  _modDrag = null;
-  modSaveState();
-});
+document.addEventListener('mouseup', modDragEnd);
 
 // ── Touch drag ────────────────────────────────────────────────────────────────
 function modTouchStart(e, modId) {
@@ -4428,12 +4787,8 @@ document.addEventListener('touchmove', e => {
   modDragMove(e.touches[0].clientX, e.touches[0].clientY);
 }, { passive: true });
 
-document.addEventListener('touchend', () => {
-  if (!_modDrag) return;
-  _modDrag.card.style.zIndex = 110;
-  _modDrag = null;
-  modSaveState();
-});
+document.addEventListener('touchend', modDragEnd);
+document.addEventListener('touchcancel', modDragEnd);
 
 // Bring a module to the front when clicked
 document.addEventListener('mousedown', e => {
@@ -6587,6 +6942,7 @@ function optLoadColors() {
 const OPT_LOCKABLE_TABS = [
   { id: 'settings',  label: 'SETTINGS: GRBL' },
   { id: 'probing',   label: 'PROBING' },
+  { id: 'macros',    label: 'MACROS' },
   { id: 'tooltable', label: 'TOOL TABLE' },
 ];
 
@@ -6848,7 +7204,7 @@ let prbBuild = 0, prbNewOpt = null;   // from $I+
 function prbEl(id) { return document.getElementById(id); }
 function probeBusy() { return prbRun !== null; }
 // Says what keeps the controller from taking other commands, or ''
-function controllerBusy() { return probeBusy() ? 'Probing is running' : prbFileBusy ? 'Scripts are being transferred' : tcActive() ? 'A tool change is in progress' : ''; }
+function controllerBusy() { return probeBusy() ? 'Probing is running' : prbFileBusy ? 'Files are being transferred' : tcActive() ? 'A tool change is in progress' : macBusy() ? 'A macro is running' : ''; }
 
 function prbLoadState() {
   PRB_PARAMS.forEach(p => { if (p.key) prbValues[p.key] = String(p.def); });
@@ -6977,6 +7333,7 @@ function probeOnClose() {
   linkFail('Connection lost');
   prbNewOpt = null; prbBuild = 0;
   prbFiles = null; prbText = {};   // the next connection may be to another controller
+  macOnClose();
   prbRenderFiles();
   prbShowWarning();
   prbEl('prbLed').classList.remove('on');
@@ -7220,35 +7577,39 @@ function prbCheckReady() {
   if (prbEl('stateText').textContent !== 'IDLE') throw new Error('The machine must be idle');
 }
 
-function prbFileStatus(text, cls) {
-  const el = prbEl('prbFileStatus');
+function prbFileStatus(text, cls, id = 'prbFileStatus') {
+  const el = prbEl(id);
   el.textContent = text;
   el.className = 'prb-status ' + (cls || '');
 }
 
-// Runs one file job at a time, and shows how it ended
-async function prbFileJob(text, job) {
-  if (controllerBusy()) return;
+// Runs one file job at a time, and shows how it ended in the status line with this id.
+// quiet: for a job the user did not ask for. It only shows a result that has a text
+async function prbFileJob(text, job, statusId = 'prbFileStatus', quiet = false) {
+  if (controllerBusy()) { prbFileStatus(controllerBusy(), 'err', statusId); return; }
   prbFileBusy = true;
-  prbFileStatus(text, 'run');
+  if (!quiet) prbFileStatus(text, 'run', statusId);
   prbRenderFiles();
   prbRenderButtons();
+  macRender();
   try {
     for (let i = 0; i < 20 && sentQueue.length; i++) await linkSleep(50);   // a command may still be waiting for its ok
     prbCheckReady();
-    prbFileStatus(await linkSession(job), 'ok');
+    const result = await linkSession(job);
+    if (result) prbFileStatus(result, 'ok', statusId);
   }
   catch(e) {
-    prbFileStatus(e.message, 'err');
-    log('err', 'Scripts: ' + e.message);
+    prbFileStatus(e.message, 'err', statusId);
+    log(quiet ? 'info' : 'err', (statusId === 'macStatus' ? 'Macros: ' : 'Scripts: ') + e.message);
   }
   prbFileBusy = false;
   prbRenderFiles();
   prbRenderButtons();
+  macRender();
 }
 
-// Names of the scripts in the root folder, where grblHAL looks for them
-async function prbReadNames() {
+// The .macro files in the root folder, where grblHAL looks for them
+async function prbReadFolder() {
   let text;
   try { text = await linkCommand('$F+'); }
   catch(e) {
@@ -7256,9 +7617,12 @@ async function prbReadNames() {
     try { await linkCommand('$FM'); text = await linkCommand('$F+'); }   // the card may not be mounted yet
     catch(e2) { throw new Error(`The files on the controller could not be listed (${e2.message}). Check the SD card.`); }
   }
+  return [...text.matchAll(/^\[FILE:\/?([^\/|]+\.macro)\|SIZE:(\d+)/gmi)].map(m => ({ name: m[1], size: +m[2] }));
+}
+
+async function prbReadNames() {
   // An interrupted upload leaves an empty file. Count ours as missing, so that they get installed again
-  return [...text.matchAll(/^\[FILE:\/?([^\/|]+\.macro)\|SIZE:(\d+)/gmi)]
-    .filter(m => !(m[2] === '0' && m[1] in PRB_DEFAULTS)).map(m => m[1]);
+  return (await prbReadFolder()).filter(f => macSlot(f.name) < 0 && !(f.size === 0 && f.name in PRB_DEFAULTS)).map(f => f.name);
 }
 
 const prbReadText = name => linkCommand('$F<=/' + name);
@@ -7275,17 +7639,22 @@ function prbListFiles() {
 
 function prbCheckUpload() {
   if (!prbNewOpt) throw new Error('The firmware options are not known yet. Try again in a moment');
-  if (!prbNewOpt.includes('YM')) throw new Error('This firmware cannot receive files, because it was built without YMODEM (SDCARD_ENABLE 2). You can use SAVE A COPY and put the scripts on the SD card yourself.');
+  if (!prbNewOpt.includes('YM')) throw new Error('This firmware cannot receive files, because it was built without YMODEM (SDCARD_ENABLE 2). You can use SAVE A COPY and put the files on the SD card yourself.');
 }
 
-async function prbUpload(name, text) {
+// Uploads one file and checks it. Returns the text as it is on the controller
+async function fileUpload(name, text) {
   if (/[?~!]/.test(name) || name.length > 40) throw new Error(name + ' is not a name that grblHAL accepts');
   const bad = text.split('\n').findIndex(l => /[^\t\r\x20-\x7e]/.test(l));
   if (bad >= 0) throw new Error(`${name} was not uploaded. Line ${bad + 1} has a character that is not plain ASCII.`);
   if (text && !text.endsWith('\n')) text += '\n';
   await ymodemSend('/' + name, _enc.encode(text));
   if (await prbReadText(name) !== text.replace(/\r/g, '')) throw new Error(name + ' was uploaded, but reads back differently. Upload it again.');
-  prbText[name] = text;
+  return text;
+}
+
+async function prbUpload(name, text) {
+  prbText[name] = await fileUpload(name, text);
   if (prbFiles && !prbFiles.includes(name)) prbFiles.push(name);
 }
 
@@ -7373,18 +7742,282 @@ async function prbOpenLocal(input) {
   prbRenderFiles();
 }
 
-function prbDownload() {
+function prbDownload() { fileDownload(prbFile, prbCurrentText(prbFile)); }
+
+function fileDownload(name, text) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([prbCurrentText(prbFile)], { type: 'text/plain' }));
-  a.download = prbFile;
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-window.addEventListener('beforeunload', e => { if (Object.keys(prbDrafts).length) e.preventDefault(); });
+window.addEventListener('beforeunload', e => { if (Object.keys(prbDrafts).length || Object.keys(macDrafts).length) e.preventDefault(); });
+
+// ═══════════════════════════════════════════════
+// MACROS
+// ═══════════════════════════════════════════════
+// Up to 8 files on the controller's card, each with a button on the RUN page.
+// grblHAL runs one like a job from the card ($F=). Until it ends, the controller
+// drops everything it receives except real-time commands.
+const MAC_COUNT = 8;
+const macName = i => `button${i + 1}.macro`;
+const MAC_STARTERS = [
+  { name: 'Go to XY zero', text: '(TITLE: Go to XY zero)\n(Z stays where it is. Raise the tool first.)\nG90 G0 X0 Y0\n' },
+  { name: 'Park Z', text: '(TITLE: Park Z)\n(5 mm above the work zero)\nG21 G90 G0 Z5\n' },
+];
+
+let macCard = null;          // per slot { name, text }, or null without a file. Null until read
+let macRead = false;         // the card was read, or could not be, since connecting
+let macDrafts = {};          // slot → edited text not uploaded yet
+let macSel = 0;
+let macSdActive = false;     // the controller is running a file from the card
+
+// Slot of a file name, or -1. The card may keep names in capitals
+function macSlot(file) {
+  const m = file.match(/^button([1-8])\.macro$/i);
+  return m ? m[1] - 1 : -1;
+}
+function macCardText(i) { return macCard && macCard[i] ? macCard[i].text : ''; }
+function macText(i) { return macDrafts[i] ?? macCardText(i); }
+
+function macTitle(text) {
+  const first = text.trimStart().split('\n')[0];
+  const m = first.match(/^\(\s*TITLE\s*:([^)]*)\)/i) || first.match(/^;\s*TITLE\s*:(.*)/i);
+  return m ? m[1].trim() : '';
+}
+
+// Says why a macro can't be used, or ''
+function macProblem(text) {
+  if (!text.trim()) return 'The macro is empty';
+  const m2 = text.split('\n').findIndex(l => !/^\s*\$/.test(l) &&
+    /(^|[^A-Z])M0*2(?![\d.])/.test(stripComment(l).replace(/<[^>]*>|\s/g, '').toUpperCase()));
+  return m2 < 0 ? '' : `Line ${m2 + 1} has M2, which can make the controller wait to run the macro again. Leave it out, or use M30`;
+}
+
+// ── Running ───────────────────────────────────────────────────────────────────
+function macState() { return document.getElementById('stateText').textContent; }
+function macHeld() { return macState().startsWith('HOLD'); }
+// During a manual tool change the controller takes commands, also inside a macro
+function macBusy() { return !!macRun && macState() !== 'TOOL'; }
+function macReady() { return connected && !running && !macRun && !macSdActive && !tcReading && !controllerBusy() && macState() === 'IDLE'; }
+
+function macStart(i) {
+  let problem = controllerBusy() || (macSdActive ? 'A program is running from the SD card' : '') || macProblem(macCardText(i));
+  if (!problem) try { prbCheckReady(); } catch(e) { problem = e.message; }
+  if (problem) { macError(problem); return; }
+  const { name, text } = macCard[i], line = '$F=/' + name;
+  const run = macRun = { slot: i, title: macTitle(text) || name, ended: false, reason: '' };
+  macError('');
+  log('tx', line);
+  log('info', 'Macro started: ' + run.title);
+  // The ok only means that the file was opened
+  cmdSend(line, raw => {
+    if (raw === 'ok' || macRun !== run) return;
+    macEnd('could not be started (' + raw + ')');
+    cmdSend('');   // so that the next G-code is accepted
+  });
+  updateRunButtons();
+  macRenderButtons();
+}
+
+// Ends the run. problem: what went wrong, to go after the title. Empty when it finished
+function macEnd(problem) {
+  if (!macRun) return;
+  const { title } = macRun;
+  macRun = null;
+  if (problem) macError(`${title} ${problem}`);
+  else log('info', '✓ Macro finished: ' + title);
+  updateRunButtons();
+  macRenderButtons();
+}
+
+function macError(text) {
+  document.getElementById('macroError').textContent = text;
+  if (text) log('err', 'Macro: ' + text);
+}
+
+function macResume() { if (macHeld()) rtSend('~'); }
+function macHold()   { rtSend(macHeld() ? '~' : '!'); }
+function macStop()   { rtSend('!'); setTimeout(sendReset, 150); }
+
+// Sees every line while a macro runs. Returns true when the line needs nothing else
+function macOnLine(raw) {
+  let m;
+  if ((m = raw.match(/^error:(\d+) in SD file at line (\d+)/))) {
+    macRun.reason = `stopped at line ${m[2]} with error:${m[1]}` + (macRun.reason && `. ${macRun.reason}`);
+    return true;
+  }
+  if (raw.startsWith('error:') && !sentQueue.length) {
+    macEnd((macRun.reason || 'stopped with ' + raw) + '. The spindle and coolant stay as they were.');
+    cmdSend('');   // grblHAL refuses G-code after an error until it gets an empty line
+    return true;
+  }
+  if ((m = raw.match(/^\[MSG:Err(?:or)?:\s*(.*)\]$/))) macRun.reason = m[1];
+  else if (raw === '[MSG:Pgm End]') { macRun.ended = true; rtSend('?'); }
+  else if (raw.startsWith('ALARM:')) macEnd('stopped with ' + raw);
+  else if (raw.startsWith('Grbl')) macEnd('was stopped by a reset');
+  return false;
+}
+
+function macOnStatus(parts) {
+  if (!parts.some(p => p.startsWith('FW:'))) {   // a full report leaves out the file
+    macSdActive = parts.some(p => p.startsWith('SD:'));
+    if (macRun && macRun.ended) {
+      if (macSdActive) macRun.ended = false;     // that was the controller's check before the real run
+      else macEnd('');
+    }
+  }
+  if (macRun) updateRunButtons();
+  macUpdateButtons();
+  if (!macRead && prbNewOpt && macReady() && !sentQueue.length && esPhase === 'idle' && ttPhase === 'idle') macLoad(true);
+}
+
+function macOnClose() {
+  macEnd('may still be running. The connection was lost');
+  macCard = null; macRead = false; macSdActive = false;
+  prbFileStatus('', '', 'macStatus');
+  macRender();
+}
+
+// ── Files on the card ─────────────────────────────────────────────────────────
+function macJob(text, job, quiet) { return prbFileJob(text, job, 'macStatus', quiet); }
+
+// auto: the first read after connecting
+function macLoad(auto) {
+  return macJob('Reading the macros…', async () => {
+    macRead = true;
+    try {
+      const card = Array(MAC_COUNT).fill(null);
+      for (const f of await prbReadFolder()) {
+        const i = macSlot(f.name);
+        if (i >= 0) card[i] = { name: f.name, text: f.size ? await prbReadText(f.name) : '' };
+      }
+      macCard = card;
+    } catch(e) {
+      if (e.message === 'Stopped') macRead = false;   // try again later
+      throw e;
+    }
+    Object.keys(macDrafts).forEach(i => macSetDraft(i, macDrafts[i]));
+    const n = macCard.filter(f => f && f.text.trim()).length;
+    return auto ? '' : n ? `${n} of ${MAC_COUNT} macros are on the card` : 'There are no macros on the card yet';
+  }, auto);
+}
+
+function macSave() {
+  const i = macSel, text = macText(i), name = macCard && macCard[i] ? macCard[i].name : macName(i);
+  const problem = macProblem(text);
+  if (problem) { prbFileStatus(problem, 'err', 'macStatus'); return; }
+  return macJob('Uploading ' + name + '…', async () => {
+    prbCheckUpload();
+    if (!macCard) throw new Error('The card has not been read yet. Click REFRESH first');
+    try { macCard[i] = { name, text: await fileUpload(name, text) }; }
+    catch(e) {
+      // The old macro may be gone, so its button must not stay
+      try { macCard[i] = { name, text: await prbReadText(name) }; }
+      catch(_) { macCard[i] = null; macRead = false; }
+      throw e;
+    }
+    if (macDrafts[i] === text) delete macDrafts[i];
+    return name + ' uploaded and checked' + (macTitle(text) ? '' : '. It has no title, so its button shows the file name');
+  });
+}
+
+function macDelete() {
+  const i = macSel, file = macCard && macCard[i];
+  if (!file || !confirm(`Delete ${macTitle(file.text) || 'this macro'} (${file.name}) from the card?`)) return;
+  return macJob('Deleting ' + file.name + '…', async () => {
+    await linkCommand('$FD=/' + file.name);
+    macCard[i] = null;
+    return file.name + ' deleted';
+  });
+}
+
+// ── Editor ────────────────────────────────────────────────────────────────────
+function macSetDraft(i, text) {
+  if (text === macCardText(i)) delete macDrafts[i];
+  else macDrafts[i] = text;
+}
+function macEdited() { macSetDraft(macSel, document.getElementById('macEditor').value); macRender(); }
+function macUndo() { delete macDrafts[macSel]; macRender(); }
+function macSelect(i) { macSel = i; macRender(); }
+
+function macReplaceText(text) {
+  if (macDrafts[macSel] && !confirm('Replace your changes that are not uploaded yet?')) return;
+  macSetDraft(macSel, text);
+  macRender();
+}
+function macLoadStarter(select) {
+  const starter = MAC_STARTERS[select.value];
+  select.value = '';
+  if (starter) macReplaceText(starter.text);
+}
+async function macOpenLocal(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const text = (await file.text()).replace(/\r\n/g, '\n');
+  input.value = '';
+  macReplaceText(text);
+}
+
+// ── Rendering ─────────────────────────────────────────────────────────────────
+function macRender() {
+  const list = document.getElementById('macList');
+  list.innerHTML = '';
+  for (let i = 0; i < MAC_COUNT; i++) {
+    const file = macCard && macCard[i], text = macText(i), state = [macName(i)];
+    if (file) state.push(file.text.trim() ? 'on the card' : 'empty file on the card');
+    if (i in macDrafts) state.push('edited, not uploaded');
+    const div = document.createElement('div');
+    div.className = 'prb-file' + (i === macSel ? ' active' : '');
+    div.textContent = `${i + 1}. ` + (macTitle(text) || (text.trim() ? 'No title' : 'Free'));
+    const small = document.createElement('small');
+    small.textContent = state.join(' · ');
+    div.appendChild(small);
+    div.onclick = () => macSelect(i);
+    list.appendChild(div);
+  }
+  const ed = document.getElementById('macEditor'), text = macText(macSel);
+  if (ed.value !== text) ed.value = text;
+  ed.readOnly = prbFileBusy;
+  const set = (id, disabled) => { document.getElementById(id).disabled = disabled; };
+  ['macRefreshBtn', 'macSaveBtn', 'macStarter', 'macOpenBtn'].forEach(id => set(id, prbFileBusy));
+  set('macUndoBtn', prbFileBusy || !(macSel in macDrafts));
+  set('macDeleteBtn', prbFileBusy || !(macCard && macCard[macSel]));
+  macRenderButtons();
+}
+
+// The Macros module on the RUN page: one button for each macro on the card
+function macRenderButtons() {
+  const grid = document.getElementById('macroGrid');
+  grid.innerHTML = '';
+  (macCard || []).forEach((file, i) => {
+    if (!file || !file.text.trim()) return;
+    const btn = document.createElement('button');
+    btn.className = 'macro-btn' + (macRun && macRun.slot === i ? ' running' : '');
+    btn.textContent = macTitle(file.text) || file.name;
+    btn.onclick = () => macStart(i);
+    grid.appendChild(btn);
+  });
+  document.getElementById('macroNote').textContent = grid.children.length ? ''
+    : !connected ? 'Connect to load the macros from the SD card.'
+    : macCard ? 'No macros on the SD card. Add them on the MACROS tab.'
+    : macRead && !prbFileBusy ? 'The SD card could not be read. See the MACROS tab.'
+    : 'The macros load when the machine is idle.';
+  macUpdateButtons();
+}
+
+function macUpdateButtons() {
+  const ready = macReady();
+  document.querySelectorAll('#macroGrid .macro-btn').forEach(b => { b.disabled = !ready; });
+}
+
+document.getElementById('macStarter').innerHTML = '<option value="">Load a starter…</option>' +
+  MAC_STARTERS.map((s, i) => `<option value="${i}">${s.name}</option>`).join('');
 
 prbLoadState();
 prbRender();
+macRender();
 </script>
 </body>
 </html>

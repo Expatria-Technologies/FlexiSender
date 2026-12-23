@@ -24,7 +24,7 @@ FlexiSender uses **IOSender-compatible character-counting (aggressive) buffering
 - Stream halts on error with the offending line clearly identified in the console
 
 ### Run Page Modules
-The RUN page is built from floating module tiles laid over the 3D viewport. Turn each module on or off on the **MODULES** tab and pick its size (normal, large, XL, XXL). On the RUN page, drag a tile by its title bar to move it. A tile dragged close to an edge or corner snaps to it and stays there when the window is resized. Click the padlock in the top right to lock every tile in place. The layout is saved in the browser.
+The RUN page is built from floating module tiles laid over the 3D viewport. Turn each module on or off on the **MODULES** tab and pick its size (normal, large, XL, XXL). On the RUN page, drag a tile by its title bar to move it. Tiles stay inside the 3D viewer. A tile dragged close to an edge of the viewer or to another tile snaps to it and stays there when the window is resized. Tiles never cover each other: when the viewer is too small for all of them, the ones moved longest ago fold down to their title bar, and a click on the title bar opens a folded tile. Click the padlock in the top right to lock every tile in place. The layout is saved in the browser.
 
 | Module | What it shows |
 |---|---|
@@ -32,7 +32,7 @@ The RUN page is built from floating module tiles laid over the 3D viewport. Turn
 | Jogging | XY pad and Z buttons, separate XY and Z step sizes, jog feed rate, and an optional hold-to-jog mode |
 | Overrides | Feed, rapid and spindle override sliders |
 | Spindle / Coolant | CW / CCW / OFF, RPM entry, flood and mist |
-| Macros | Buttons for common commands and routines |
+| Macros | A button for each macro on the SD card (see [Macros Tab](#macros-tab)) |
 | Console | TX/RX log, manual G-code entry with history (↑/↓), and adjustable line count |
 | Tool Table | Tool offsets, pockets and the active tool |
 | Program Limits | Min, max and span of X, Y and Z in the loaded program, plus **FRAME**, which traces the XY extents at a safe Z |
@@ -86,6 +86,7 @@ FlexiSender follows grblHAL's own tool change. It stops sending at `M6`, opens a
 - The option to change the tool at G30 (`$346`) is supported in modes 1 and 2
 - **FlexiHAL ATC** ([flexihal_atc](https://github.com/Expatria-Technologies/flexihal_atc)): the macros run the change and the panel shows their messages. The position keeps updating. Jogging and commands are blocked until the change is over, because grblHAL would carry them out afterwards. Tools loaded by hand get a **CONTINUE** button
 - Programs started from the SD card get the same panels
+- **SD card with an ATC:** in the grblHAL build tested (20261215), stopping an SD card program or macro while its tool change macro runs leaves the controller deaf to commands until it is switched off and on. FlexiSender tells you when that has happened. Programs sent from FlexiSender don't have this problem
 - Before a job that uses `M6` starts, FlexiSender warns if the machine is not homed or has no tool length reference
 - With the `$341` modes, `M6` has to be in the program itself. grblHAL can't pause for it inside a macro
 - **Tested on the grblHAL simulator only.** The ATC part was tested with simplified macros, not with the plugin itself. Try your first tool changes in the air
@@ -102,6 +103,16 @@ The routines are grblHAL macros (`probe_*.macro`) that run on the controller. In
 - Distances and feed rates are in mm
 - Parameters are passed in `#3013`–`#3032`, with Probe Basic's numbers where it has the same setting
 - **Try new or edited scripts in the air first, with a hand on the stop button.** The scripts have been tested on the grblHAL simulator, but not yet on a real machine
+
+### Macros Tab
+Up to eight simple macros, such as a spindle warm-up, kept as files on the controller's SD card (`button1.macro` to `button8.macro`). Each one on the card gets a button in the **Macros** module on the RUN page. Write or change them on the **MACROS** tab and upload them from there.
+
+- The first line sets the name on the button: `(TITLE: Spindle warm-up)`
+- FlexiSender reads the macros from the card once the machine is idle after connecting. Use **REFRESH** after changing the card another way
+- **HOLD**, **RUN** (resume) and **STOP** work while a macro runs. Other commands are refused until it ends, and the macro buttons are off while anything else runs
+- If a line fails, the macro stops there and the module shows the line number. The spindle and coolant stay as they were
+- A macro needs no end line. `M30` works, but also stops the spindle and coolant and switches to G54. `M2` is refused, because it can make the controller wait to run the file again
+- Uploads need the same firmware support as the probing scripts
 
 ### Options
 - Connection type and settings (WebSocket or serial)
