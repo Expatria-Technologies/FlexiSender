@@ -780,7 +780,7 @@
   .prb-led { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--text3); margin-right: 8px; vertical-align: -1px; }
   .prb-led.on { background: var(--red); }
   .prb-scripts { display: flex; flex-direction: column; height: 100%; min-height: 420px; gap: 10px; }
-  .prb-ftp { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+  .prb-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
   .prb-files { display: flex; flex: 1; gap: 10px; min-height: 0; }
   .prb-list { width: 235px; flex-shrink: 0; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
   .prb-file { padding: 7px 10px; cursor: pointer; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 12px; }
@@ -1837,15 +1837,11 @@
         </div>
 
         <div class="prb-scripts" id="prbScripts" style="display:none">
-          <div class="prb-ftp">
-            <div style="width:150px"><div class="opt-field-label">Controller FTP host</div><input class="opt-input" id="prbFtpHost" onchange="prbSaveFtp()"></div>
-            <div style="width:64px"><div class="opt-field-label">Port</div><input class="opt-input" id="prbFtpPort" value="21" onchange="prbSaveFtp()"></div>
-            <div style="width:128px"><div class="opt-field-label">Folder</div>
-              <select class="opt-input" id="prbFtpDir" onchange="prbSaveFtp();prbListFiles()"><option value="/">SD card (/)</option><option value="/littlefs">/littlefs</option></select></div>
+          <div class="prb-bar">
             <button class="tb-btn" id="prbRefreshBtn" onclick="prbListFiles()">⟳ REFRESH</button>
             <button class="tb-btn primary" id="prbInstallBtn" onclick="prbInstallMissing()">INSTALL MISSING SCRIPTS</button>
           </div>
-          <div class="prb-status" id="prbFtpStatus" style="margin-top:0"></div>
+          <div class="prb-status" id="prbFileStatus" style="margin-top:0"></div>
           <div class="prb-files">
             <div class="prb-list" id="prbFileList"></div>
             <div class="prb-edit">
@@ -2626,6 +2622,7 @@ function connectWs() {
   log('info', 'Connecting to ' + url + '…');
   try {
     ws = new WebSocket(url);
+    ws.binaryType = 'arraybuffer';
     ws.onopen    = onOpen;
     ws.onmessage = onMessage;
     ws.onclose   = onClose;
@@ -2636,7 +2633,13 @@ function connectWs() {
 function disconnectWs() { if (ws) ws.close(); }
 
 function onMessage(evt) {
-  _rxBuf += evt.data;
+  rxFeed(typeof evt.data === 'string' ? evt.data : new TextDecoder().decode(evt.data));
+}
+
+// Input from either connection. A file transfer takes all of it while it runs
+function rxFeed(text) {
+  if (link) { linkInput(text); return; }
+  _rxBuf += text;
   let nl;
   while ((nl = _rxBuf.indexOf('\n')) !== -1) {
     const line = _rxBuf.slice(0, nl).replace(/\r$/, '').trim();
@@ -2690,13 +2693,7 @@ async function serialReadLoop() {
       const { value, done } = await serialReader.read();
       if (done) break;
       // value is Uint8Array — decode and feed into the same rx buffer
-      _rxBuf += new TextDecoder().decode(value);
-      let nl;
-      while ((nl = _rxBuf.indexOf('\n')) !== -1) {
-        const line = _rxBuf.slice(0, nl).replace(/\r$/, '').trim();
-        _rxBuf = _rxBuf.slice(nl + 1);
-        if (line) parseResponse(line);
-      }
+      rxFeed(new TextDecoder().decode(value));
     }
   } catch(e) {
     if (e.name !== 'AbortError') log('err', 'Serial read error: ' + e.message);
@@ -2748,21 +2745,29 @@ function onClose() {
 
 // Receive buffer shared by both WS and Serial paths
 let _rxBuf = '';
+let link = null;               // open file transfer session, see linkSession()
 
 // ── Send helpers ──────────────────────────────────────────────────────────────
 
 // rtSend: real-time byte(s) — no newline, not tracked in byte counter
 function rtSend(char) {
+  if (link) linkRealtime(char);
+  else linkSend(char);
+}
+
+// linkSend: text or bytes, straight to the open connection
+function linkSend(data) {
   if (connMode === 'serial') {
-    if (serialWriter) serialWriter.write(new TextEncoder().encode(char)).catch(() => {});
+    if (serialWriter) serialWriter.write(typeof data === 'string' ? _enc.encode(data) : data).catch(() => {});
   } else {
-    if (ws && ws.readyState === WebSocket.OPEN) ws.send(char);
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(data);
   }
 }
 
 // cmdSend: tracked G-code / $ command, terminated with \n
 // done: optional, called with the 'ok' or 'error:N' that answers this line
 function cmdSend(line, done) {
+  if (link) { log('err', controllerBusy() + '. Not sent: ' + line); return; }
   const frame = line + '\n';
   const bytes = byteLen(frame);
   if (connMode === 'serial') {
@@ -2967,7 +2972,7 @@ function updateBufDisplay() {
 function startJob() {
   if (!connected) { log('err', 'Not connected'); return; }
   if (gcodeLines.length === 0) { log('err', 'No file loaded'); return; }
-  if (probeBusy()) { log('err', 'Probing is running'); return; }
+  if (controllerBusy()) { log('err', controllerBusy()); return; }
   if (running && !paused) return;
   if (paused) {
     paused = false;
@@ -3054,7 +3059,7 @@ function updateRunButtons() {
 // a job (or for safe real-time-style commands like $I, $X, $H).
 function sendCmd(cmd) {
   if (!connected) { log('err', 'Not connected'); return; }
-  if (probeBusy()) { log('err', 'Probing is running. Not sent: ' + cmd); return; }
+  if (controllerBusy()) { log('err', controllerBusy() + '. Not sent: ' + cmd); return; }
   cmdSend(cmd);
   log('tx', cmd);
 }
@@ -3928,7 +3933,7 @@ function vpApply() {
 
 function loadSettings() {
   if (!connected) { log('info', 'Connect first'); return; }
-  if (probeBusy()) { log('err', 'Probing is running'); return; }
+  if (controllerBusy()) { log('err', controllerBusy()); return; }
   settingsGroups = {}; settingsDefs = {}; settingsValues = {};
   settingsDirty = {}; activeGroupId = null; settingsLoaded = false;
   document.getElementById('settingsStatus').textContent = 'Reading groups\u2026';
@@ -4938,7 +4943,7 @@ function loadToolTable() {
     renderModTT();
     return;
   }
-  if (probeBusy()) { log('err', 'Probing is running'); return; }
+  if (controllerBusy()) { log('err', controllerBusy()); return; }
   ttSetStatus('Loading tool table…');
   ttEntries  = [];
   _ttLines   = [];
@@ -6059,6 +6064,8 @@ let prbBuild = 0, prbNewOpt = null;   // from $I+
 
 function prbEl(id) { return document.getElementById(id); }
 function probeBusy() { return prbRun !== null; }
+// Says what keeps the controller from taking other commands, or ''
+function controllerBusy() { return probeBusy() ? 'Probing is running' : prbFileBusy ? 'Scripts are being transferred' : ''; }
 
 function prbLoadState() {
   PRB_PARAMS.forEach(p => { if (p.key) prbValues[p.key] = String(p.def); });
@@ -6106,7 +6113,7 @@ function prbShowPage(id) {
       ? `<button class="prb-tile${it === prbItem ? ' active' : ''}" onclick="prbSelect(${i})">${prbSvg(it.svg)}${esc(it.name)}</button>` : '<span></span>').join('');
   } else {
     prbRenderFiles();
-    if (!prbFiles) prbListFiles();
+    if (!prbFiles && connected) prbListFiles();
   }
   prbRenderItem();
 }
@@ -6130,7 +6137,7 @@ function prbRenderButtons() {
   const busy = probeBusy(), cal = prbItem.macro === 'probe_calibrate';
   prbEl('prbModeSet').classList.toggle('active', prbMode === 0 && !cal);
   prbEl('prbModeMeasure').classList.toggle('active', prbMode === 1 || cal);
-  prbEl('prbStart').disabled = busy || prbPage === 'scripts';
+  prbEl('prbStart').disabled = busy || prbFileBusy || prbPage === 'scripts';
   prbEl('prbStop').disabled = !busy;
 }
 
@@ -6187,7 +6194,10 @@ function probeAbort(reason) {
 }
 function probeOnClose() {
   probeAbort('Connection lost');
+  linkFail('Connection lost');
   prbNewOpt = null; prbBuild = 0;
+  prbFiles = null; prbText = {};   // the next connection may be to another controller
+  prbRenderFiles();
   prbShowWarning();
   prbEl('prbLed').classList.remove('on');
   prbEl('prbLedText').textContent = 'Not connected';
@@ -6219,13 +6229,11 @@ function prbErrorText(e, macro) {
 }
 
 async function prbStartRoutine() {
-  if (probeBusy()) return;
+  if (controllerBusy()) return;
   const item = prbItem;
   let lines;
   try {
-    if (!connected) throw new Error('Not connected');
-    if (running || sentQueue.length || esPhase !== 'idle' || ttPhase !== 'idle') throw new Error('The controller is busy. Try again in a moment');
-    if (prbEl('stateText').textContent !== 'IDLE') throw new Error('The machine must be idle');
+    prbCheckReady();
     if (prbTriggered) throw new Error('The probe is already triggered');
     lines = PRB_PARAMS.filter(p => p.key).map(p => `#${p.num}=${prbNumber(p.key, p.check, p.label)}`);
     lines.push('#3030=' + prbMode, '#3031=' + (item.angle && prbRotate ? 1 : 0));
@@ -6277,113 +6285,260 @@ let prbFiles = null;         // names on the controller, null until listed
 let prbText = {};            // file name → text on the controller, when known
 let prbDrafts = {};          // file name → edited text not uploaded yet
 let prbFile = 'probe_begin.macro';
-let prbBridge = null;        // base URL of flexisender_server.py
-let prbFtpBusy = false;
+let prbFileBusy = false;
 
-function prbLoadFtp() {
+// ── Scripts: file transfer over the open connection ───────────────────────────
+// Files go to the controller with YMODEM, on the same WebSocket or USB link as
+// everything else. While a link session is open it gets all input, and nothing
+// else is sent.
+const YM_SOH = 0x01, YM_STX = 0x02, YM_EOT = 0x04, YM_CAN = 0x18;
+const YM_ACK_CHAR = '\x06', YM_CAN_CHAR = '\x18';
+
+const linkSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function linkSession(job) {
+  clearInterval(statusInterval);
+  await linkSleep(200);          // lets the last status report arrive
+  if (!connected) throw new Error('Not connected');
+  if (sentQueue.length) { setPollRate(POLL_NORM); throw new Error('The controller is busy. Try again in a moment'); }
+  link = { buf: '', check: null, fail: '', ymodem: false, urgent: '' };
+  try { return await job(); }
+  finally {
+    const urgent = link.urgent;
+    link = null;
+    _rxBuf = '';
+    if (connected) {
+      if (urgent) rtSend(urgent);
+      setPollRate(POLL_NORM);
+    }
+  }
+}
+
+function linkInput(text) {
+  link.buf += text;
+  if (link.check) link.check();
+}
+
+function linkFail(reason) {
+  if (!link) return;
+  link.fail = reason;
+  if (link.check) link.check();
+}
+
+// Called for real-time commands while a session is open. Only stops matter then
+function linkRealtime(char) {
+  if (char !== '\x18' && char !== '!') return;
+  // Inside a YMODEM transfer the controller would take the character as data,
+  // so it is sent when the transfer has been cancelled
+  if (link.ymodem) link.urgent = char === '\x18' || link.urgent === '\x18' ? '\x18' : char;
+  else linkSend(char);
+  linkFail('Stopped');
+}
+
+// Waits until the input matches. Rejects after ms without any input.
+// Returns the match, with the text before it in .before
+function linkWait(regex, ms) {
+  return new Promise((resolve, reject) => {
+    const l = link;
+    let timer;
+    const end = (fn, value) => { clearTimeout(timer); l.check = null; fn(value); };
+    const check = () => {
+      clearTimeout(timer);
+      if (l.fail) { end(reject, new Error(l.fail)); return; }
+      const m = regex.exec(l.buf);
+      if (m) {
+        m.before = l.buf.slice(0, m.index);
+        l.buf = l.buf.slice(m.index + m[0].length);
+        end(resolve, m);
+        return;
+      }
+      timer = setTimeout(() => end(reject, new Error('The controller did not answer')), ms);
+    };
+    l.check = check;
+    check();
+  });
+}
+
+// Sends a $ command and returns the text it printed
+async function linkCommand(line) {
+  link.buf = '';
+  linkSend(line + '\n');
+  const m = await linkWait(/(?:^|\n)(ok|error:\d+)\r?\n/, 5000);
+  if (m[1] !== 'ok') throw new Error(m[1]);
+  return m.before.replace(/\r/g, '');
+}
+
+function ymodemPacket(num, body, size) {
+  const p = new Uint8Array(size + 5);
+  p[0] = size === 128 ? YM_SOH : YM_STX;
+  p[1] = num & 0xFF;
+  p[2] = p[1] ^ 0xFF;
+  p.set(body, 3);
+  let crc = 0;                   // CRC-16/XMODEM over the padded body
+  for (let i = 3; i < size + 3; i++) {
+    crc ^= p[i] << 8;
+    for (let b = 0; b < 8; b++) crc = (crc & 0x8000 ? (crc << 1) ^ 0x1021 : crc << 1) & 0xFFFF;
+  }
+  p[size + 3] = crc >> 8;
+  p[size + 4] = crc & 0xFF;
+  return p;
+}
+
+// Sends bytes and returns true when the controller accepted them, false when it wants them again
+async function ymodemExchange(bytes, ms) {
+  link.buf = '';
+  linkSend(bytes);
+  const c = (await linkWait(/[\x06\x15\x18]/, ms))[0];
+  if (c === YM_CAN_CHAR) throw Object.assign(new Error('The controller could not write the file'), { ended: true });
+  if (c === YM_ACK_CHAR) return true;
+  // The NAK may be an old one, with the answer to these bytes right behind it
+  try { await linkWait(/\x06/, 150); return true; }
+  catch(e) { if (link.fail) throw e; return false; }
+}
+
+async function ymodemSend(path, data) {
+  const MAX_TRIES = 6;
+  const start = _enc.encode(path + '\0' + data.length);
+  if (start.length > 127) throw new Error('The file name is too long');
+  // The controller asks for more with a C after the first packet and after the end
+  const waitForC = () => linkWait(/C/, 500).catch(e => { if (link.fail) throw e; });
+  const retry = async (bytes, ms) => {
+    for (let i = 0; i < MAX_TRIES; i++) if (await ymodemExchange(bytes, ms)) return;
+    throw new Error('The controller kept rejecting the transfer');
+  };
+  link.ymodem = true;
   try {
-    const s = JSON.parse(localStorage.getItem('fs-probing-ftp') || '{}');
-    prbEl('prbFtpHost').value = s.host || '';
-    prbEl('prbFtpPort').value = s.port || '21';
-    prbEl('prbFtpDir').value  = s.dir || '/';
-  } catch(_) {}
-}
-function prbSaveFtp() {
-  try { localStorage.setItem('fs-probing-ftp', JSON.stringify({ host: prbEl('prbFtpHost').value.trim(), port: prbEl('prbFtpPort').value.trim(), dir: prbEl('prbFtpDir').value })); } catch(_) {}
-  prbFiles = null; prbText = {};   // may be another controller or folder now
-  prbRenderFiles();
-}
-
-// The controller's address, unless another one was typed
-function prbFtpHost() {
-  const typed = prbEl('prbFtpHost').value.trim();
-  if (typed) return typed;
-  const m = prbEl('wsUrl').value.trim().match(/^wss?:\/\/([^:\/]+)/);
-  return m ? m[1] : '';
-}
-
-// ── Scripts: FTP through flexisender_server.py ────────────────────────────────
-async function prbFindBridge() {
-  if (prbBridge !== null) return;
-  const bases = ['http://localhost:8080'];
-  if (location.protocol === 'http:') bases.unshift('');
-  for (const base of bases) {
-    try {
-      const r = await fetch(base + '/api/ping', { signal: AbortSignal.timeout(3000) });
-      if (r.ok && (await r.json()).app === 'flexisender') { prbBridge = base; return; }
-    } catch(_) {}
+    await retry(ymodemPacket(0, start, 128), 8000);   // opening the file can take a while
+    await waitForC();
+    let size = 1024, rejected = 0;
+    for (let pos = 0, num = 1; pos < data.length;) {
+      if (await ymodemExchange(ymodemPacket(num, data.subarray(pos, pos + size), size), 5000)) {
+        pos += size; num++; rejected = 0;
+      } else if (++rejected === MAX_TRIES) throw new Error('The controller kept rejecting the transfer');
+      else if (rejected === 2) size = 128;   // older builds have too little buffer for 1024 bytes over a network
+    }
+    await retry(new Uint8Array([YM_EOT]), 5000);
+    await waitForC();
+  } catch(e) {
+    if (connected && !e.ended) {
+      // The controller sends a NAK each second when it waits for a packet, and only then
+      // takes a cancel. Outside a transfer the same character would be a soft reset.
+      link.fail = '';
+      try { await linkWait(/\x15/, 2500); linkSend(new Uint8Array([YM_CAN, YM_CAN])); await linkSleep(100); } catch(_) {}
+    }
+    throw new Error(`${e.message}. The copy of ${path.slice(1)} on the controller may now be empty, so upload it again.`);
   }
-  throw new Error('A browser cannot use FTP by itself. Run "python3 flexisender_server.py" on this computer, open http://localhost:8080 and try again.');
+  link.ymodem = false;
 }
 
-async function prbFtp(path, params, options) {
-  await prbFindBridge();
-  const q = new URLSearchParams({ host: prbFtpHost(), port: prbEl('prbFtpPort').value.trim(), dir: prbEl('prbFtpDir').value, ...params });
-  let r;
-  try { r = await fetch(prbBridge + path + '?' + q, options); }
-  catch(_) { prbBridge = null; throw new Error('flexisender_server.py stopped answering'); }
-  if (!r.ok) {
-    let text = 'HTTP ' + r.status;
-    try { text = (await r.json()).error; } catch(_) {}
-    throw new Error(text);
-  }
-  return r;
+// Throws when the controller is not free for a routine or a transfer
+function prbCheckReady() {
+  if (!connected) throw new Error('Not connected');
+  if (running || sentQueue.length || esPhase !== 'idle' || ttPhase !== 'idle') throw new Error('The controller is busy. Try again in a moment');
+  if (prbEl('stateText').textContent !== 'IDLE') throw new Error('The machine must be idle');
 }
 
-function prbFtpStatus(text, cls) {
-  const el = prbEl('prbFtpStatus');
+function prbFileStatus(text, cls) {
+  const el = prbEl('prbFileStatus');
   el.textContent = text;
   el.className = 'prb-status ' + (cls || '');
 }
 
-// Runs one FTP job at a time, and shows how it ended
-async function prbFtpJob(text, job) {
-  if (prbFtpBusy) return;
-  if (running || probeBusy()) { prbFtpStatus('Wait for the machine to finish first', 'err'); return; }
-  prbFtpBusy = true;
-  prbFtpStatus(text, 'run');
+// Runs one file job at a time, and shows how it ended
+async function prbFileJob(text, job) {
+  if (controllerBusy()) return;
+  prbFileBusy = true;
+  prbFileStatus(text, 'run');
   prbRenderFiles();
-  try { prbFtpStatus(await job(), 'ok'); }
-  catch(e) { prbFtpStatus(e.message, 'err'); }
-  prbFtpBusy = false;
+  prbRenderButtons();
+  try {
+    for (let i = 0; i < 20 && sentQueue.length; i++) await linkSleep(50);   // a command may still be waiting for its ok
+    prbCheckReady();
+    prbFileStatus(await linkSession(job), 'ok');
+  }
+  catch(e) {
+    prbFileStatus(e.message, 'err');
+    log('err', 'Scripts: ' + e.message);
+  }
+  prbFileBusy = false;
   prbRenderFiles();
+  prbRenderButtons();
 }
 
+// Names of the scripts in the root folder, where grblHAL looks for them
+async function prbReadNames() {
+  let text;
+  try { text = await linkCommand('$F+'); }
+  catch(e) {
+    if (!e.message.startsWith('error:')) throw e;
+    try { await linkCommand('$FM'); text = await linkCommand('$F+'); }   // the card may not be mounted yet
+    catch(e2) { throw new Error(`The files on the controller could not be listed (${e2.message}). Check the SD card.`); }
+  }
+  // An interrupted upload leaves an empty file. Count ours as missing, so that they get installed again
+  return [...text.matchAll(/^\[FILE:\/?([^\/|]+\.macro)\|SIZE:(\d+)/gmi)]
+    .filter(m => !(m[2] === '0' && m[1] in PRB_DEFAULTS)).map(m => m[1]);
+}
+
+const prbReadText = name => linkCommand('$F<=/' + name);
+
 function prbListFiles() {
-  return prbFtpJob('Reading the scripts…', async () => {
-    const files = (await (await prbFtp('/api/ftp/list', {})).json()).files.filter(f => /\.macro$/i.test(f));
-    const text = {};
-    for (const f of files) text[f] = await (await prbFtp('/api/ftp/file', { name: f })).text();
+  return prbFileJob('Reading the scripts…', async () => {
+    const files = await prbReadNames(), text = {};
+    for (const f of files) if (f in PRB_DEFAULTS) text[f] = await prbReadText(f);
     prbFiles = files; prbText = text;
     const missing = Object.keys(PRB_DEFAULTS).filter(f => !files.includes(f)).length;
     return missing ? `${missing} of ${Object.keys(PRB_DEFAULTS).length} probing scripts are not installed` : 'All probing scripts are installed';
   });
 }
 
+function prbCheckUpload() {
+  if (!prbNewOpt) throw new Error('The firmware options are not known yet. Try again in a moment');
+  if (!prbNewOpt.includes('YM')) throw new Error('This firmware cannot receive files, because it was built without YMODEM (SDCARD_ENABLE 2). You can use SAVE A COPY and put the scripts on the SD card yourself.');
+}
+
 async function prbUpload(name, text) {
-  await prbFtp('/api/ftp/file', { name }, { method: 'PUT', body: text });
+  if (/[?~!]/.test(name) || name.length > 40) throw new Error(name + ' is not a name that grblHAL accepts');
+  const bad = text.split('\n').findIndex(l => /[^\t\r\x20-\x7e]/.test(l));
+  if (bad >= 0) throw new Error(`${name} was not uploaded. Line ${bad + 1} has a character that is not plain ASCII.`);
+  if (text && !text.endsWith('\n')) text += '\n';
+  await ymodemSend('/' + name, _enc.encode(text));
+  if (await prbReadText(name) !== text.replace(/\r/g, '')) throw new Error(name + ' was uploaded, but reads back differently. Upload it again.');
   prbText[name] = text;
   if (prbFiles && !prbFiles.includes(name)) prbFiles.push(name);
 }
 
 function prbInstallMissing() {
-  return prbFtpJob('Installing…', async () => {
-    const files = (await (await prbFtp('/api/ftp/list', {})).json()).files;
+  return prbFileJob('Installing…', async () => {
+    prbCheckUpload();
+    const files = await prbReadNames();
     const missing = Object.keys(PRB_DEFAULTS).filter(f => !files.includes(f));
-    for (const f of missing) {
-      prbFtpStatus('Uploading ' + f + '…', 'run');
+    for (const [i, f] of missing.entries()) {
+      prbFileStatus(`Uploading ${f} (${i + 1} of ${missing.length})…`, 'run');
       await prbUpload(f, PRB_DEFAULTS[f]);
     }
-    return missing.length ? `${missing.length} scripts installed` : 'Nothing to install. Scripts already on the controller were left as they are.';
+    return missing.length ? `${missing.length} scripts installed and checked` : 'Nothing to install. Scripts already on the controller were left as they are.';
   });
 }
 
 function prbSaveFile() {
   const name = prbFile, text = prbCurrentText(name);
-  return prbFtpJob('Uploading ' + name + '…', async () => {
+  return prbFileJob('Uploading ' + name + '…', async () => {
+    prbCheckUpload();
     await prbUpload(name, text);
     if (prbDrafts[name] === text) delete prbDrafts[name];
     return name + ' uploaded and checked';
+  });
+}
+
+// True for a script on the controller that has not been read yet
+function prbUnread(name) { return !!prbFiles && prbFiles.includes(name) && !(name in prbText) && !(name in prbDrafts); }
+
+function prbSelectFile(name) {
+  prbFile = name;
+  prbRenderFiles();
+  if (prbUnread(name)) prbFileJob('Reading ' + name + '…', async () => {
+    prbText[name] = await prbReadText(name);
+    return name + ' read from the controller';
   });
 }
 
@@ -6392,7 +6547,6 @@ function prbCurrentText(name) { return prbDrafts[name] ?? prbText[name] ?? PRB_D
 
 function prbRenderFiles() {
   const names = [...new Set([...Object.keys(PRB_DEFAULTS), ...(prbFiles || []), ...Object.keys(prbDrafts)])].sort();
-  prbEl('prbFtpHost').placeholder = prbFtpHost() || 'address';
   const list = prbEl('prbFileList');
   list.innerHTML = '';
   names.forEach(name => {
@@ -6409,12 +6563,14 @@ function prbRenderFiles() {
     const small = document.createElement('small');
     small.textContent = state.join(' · ');
     div.appendChild(small);
-    div.onclick = () => { prbFile = name; prbRenderFiles(); };
+    div.onclick = () => prbSelectFile(name);
     list.appendChild(div);
   });
   const ed = prbEl('prbEditor'), text = prbCurrentText(prbFile);
   if (ed.value !== text) ed.value = text;
-  ['prbRefreshBtn', 'prbInstallBtn', 'prbSaveBtn'].forEach(id => { prbEl(id).disabled = prbFtpBusy; });
+  ['prbRefreshBtn', 'prbInstallBtn', 'prbSaveBtn'].forEach(id => { prbEl(id).disabled = prbFileBusy; });
+  if (prbUnread(prbFile)) prbEl('prbSaveBtn').disabled = true;
+  ed.readOnly = prbFileBusy || prbUnread(prbFile);
   prbEl('prbDefaultBtn').disabled = !(prbFile in PRB_DEFAULTS);
 }
 
@@ -6446,7 +6602,6 @@ function prbDownload() {
 window.addEventListener('beforeunload', e => { if (Object.keys(prbDrafts).length) e.preventDefault(); });
 
 prbLoadState();
-prbLoadFtp();
 prbRender();
 </script>
 </body>
