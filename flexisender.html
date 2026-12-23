@@ -66,8 +66,12 @@
   body.serial-unsupported .serial-unsupported-bar { display: block; }
 
   /* SCREEN MAY SLEEP NOTICE: floats over the page, so that nothing moves when a job starts */
-  .wake-notice { display: none; position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 440; width: max-content; max-width: min(620px, calc(100vw - 32px)); align-items: center; gap: 14px; padding: 12px 14px; background: var(--surface); border: 2px solid var(--yellow); border-radius: var(--radius); font-size: 15px; line-height: 1.4; }
+  .notices { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 440; display: flex; flex-direction: column; align-items: center; gap: 10px; width: max-content; max-width: min(620px, calc(100vw - 32px)); }
+  body.kbd-open .notices { bottom: auto; top: 110px; }
+  .wake-notice { display: none; align-items: center; gap: 14px; padding: 12px 14px; background: var(--surface); border: 2px solid var(--yellow); border-radius: var(--radius); font-size: 15px; line-height: 1.4; }
   .wake-notice.show { display: flex; }
+  .mst-list { margin-top: 6px; max-height: 30vh; overflow-y: auto; font-family: var(--mono); font-size: 14px; }
+  .mst-btns { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
   .status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); flex-shrink: 0; box-shadow: 0 0 0 2px rgba(239,68,68,0.25); }
   .status-dot.connected { background: var(--green); box-shadow: 0 0 0 2px rgba(34,197,94,0.25); }
   .status-dot.connecting { background: var(--yellow); box-shadow: 0 0 0 2px rgba(245,158,11,0.25); animation: pulse 1s infinite; }
@@ -1147,10 +1151,24 @@
 <!-- SERIAL NOT SUPPORTED WARNING -->
 <div class="serial-unsupported-bar">⚠ Web Serial API not supported in this browser — use Chrome or Edge for USB/Serial connections</div>
 
-<!-- SCREEN MAY SLEEP NOTICE -->
-<div class="wake-notice" id="wakeNotice" role="status">
-  <span id="wakeText"></span>
-  <button class="tb-btn" onclick="wakeDismiss()">OK</button>
+<div class="notices">
+  <!-- SCREEN MAY SLEEP NOTICE -->
+  <div class="wake-notice" id="wakeNotice" role="status">
+    <span id="wakeText"></span>
+    <button class="tb-btn" onclick="wakeDismiss()">OK</button>
+  </div>
+  <!-- MACHINE SETTINGS NOTICES -->
+  <div class="wake-notice" id="mstChanged" role="status">
+    <div><span>The machine settings on the SD card replaced these values on this device:</span><div class="mst-list" id="mstChangedList"></div></div>
+    <button class="tb-btn" onclick="mstDismissChanged()">OK</button>
+  </div>
+  <div class="wake-notice" id="mstAsk" role="status">
+    <div><span id="mstAskText"></span><div class="mst-list" id="mstAskList"></div></div>
+    <div class="mst-btns">
+      <button class="tb-btn primary" id="mstAskSave" onclick="mstSave()"></button>
+      <button class="tb-btn" onclick="mstNotNow()">NOT NOW</button>
+    </div>
+  </div>
 </div>
 
 <!-- SD CARD DROPDOWN PANEL -->
@@ -1841,12 +1859,12 @@
           <div class="cam-offset-box">
             <div class="cam-offset-label">X mm</div>
             <input class="cam-offset-input" id="camOffX" aria-label="Camera offset X" type="number" step="0.001" value="0.000"
-              onchange="camOffsetX=parseFloat(this.value)||0">
+              onchange="camSetOffset('X', this.value);mstTouch()">
           </div>
           <div class="cam-offset-box">
             <div class="cam-offset-label">Y mm</div>
             <input class="cam-offset-input" id="camOffY" aria-label="Camera offset Y" type="number" step="0.001" value="0.000"
-              onchange="camOffsetY=parseFloat(this.value)||0">
+              onchange="camSetOffset('Y', this.value);mstTouch()">
           </div>
         </div>
         <div style="margin-top:4px;font-family:var(--mono);font-size:10px;color:var(--text3)">
@@ -2053,7 +2071,7 @@
         <div class="options-card-icon">🗺️</div>
         <div class="options-card-body">
           <div class="options-card-title">3D Viewport Extents</div>
-          <div class="options-card-desc">Machine-coordinate workspace bounds. 0,0 is home (top-right); enter negative values for your working area. Updates the grid and camera position instantly.</div>
+          <div class="options-card-desc">The machine's travel in machine coordinates, drawn as the grid. FlexiSender reads it from the controller ($130 and $131, with the homing settings). Type other values to override it on this device.</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
             <div>
               <div class="opt-field-label" style="color:#ff6b6b">X Minimum (mm)</div>
@@ -2072,6 +2090,19 @@
               <input class="opt-input" type="number" id="vpYMax" step="10" value="0" oninput="vpApply()" />
             </div>
           </div>
+          <div class="prb-status" id="vpNote"></div>
+          <button class="opt-action-btn" id="vpTravelBtn" style="margin-top:10px;display:none" onclick="vpUseTravel()">Use the controller's travel</button>
+        </div>
+      </div>
+
+      <!-- ── MACHINE SETTINGS ── -->
+      <div class="options-card">
+        <div class="options-card-icon">💾</div>
+        <div class="options-card-body">
+          <div class="options-card-title">Machine Settings</div>
+          <div class="options-card-desc">The probe settings and the camera offset belong to the machine. They are kept in the file flexisender.json on its SD card, so that every device that connects uses the same values. Changes are saved when the machine is idle.</div>
+          <div class="prb-status" id="mstStatus"></div>
+          <button class="opt-action-btn" id="mstBtn" style="margin-top:10px;display:none" onclick="mstSave()"></button>
         </div>
       </div>
 
@@ -2252,6 +2283,10 @@ let _vpOriginAxes = [];
 let vpXMin = -300, vpXMax = 0;
 let vpYMin = -300, vpYMax = 0;
 
+// The controller's travel is used unless the operator typed other values
+let vpByHand = false;
+let vpTravel = null;         // the same four values from the controller, null when it can't tell
+
 const VP_STORAGE_KEY = 'fs-viewport-extents';
 
 function vpLoadExtents() {
@@ -2261,12 +2296,13 @@ function vpLoadExtents() {
       const d = JSON.parse(raw);
       vpXMin = d.xMin ?? -300; vpXMax = d.xMax ?? 0;
       vpYMin = d.yMin ?? -300; vpYMax = d.yMax ?? 0;
+      vpByHand = !d.auto;
     }
   } catch(_) {}
 }
 
 function vpSaveExtents() {
-  try { localStorage.setItem(VP_STORAGE_KEY, JSON.stringify({ xMin: vpXMin, xMax: vpXMax, yMin: vpYMin, yMax: vpYMax })); } catch(_) {}
+  try { localStorage.setItem(VP_STORAGE_KEY, JSON.stringify({ xMin: vpXMin, xMax: vpXMax, yMin: vpYMin, yMax: vpYMax, auto: !vpByHand })); } catch(_) {}
 }
 
 function rebuildViewportGrid() {
@@ -2941,7 +2977,7 @@ function onOpen() {
   document.getElementById('connectBtn').textContent = 'DISCONNECT';
   setPollRate(POLL_NORM);
   rtSend('\x18');
-  setTimeout(() => { sentQueue.length = 0; rxInFlight = 0; cmdSend('$I+', () => tcReadSetup()); }, 600);
+  setTimeout(() => { sentQueue.length = 0; rxInFlight = 0; cmdSend('$I+', async () => { await tcReadSetup(); vpReadTravel(); }); }, 600);
   const fb = document.getElementById('limitsFrameBtn');
   if (fb && progLimits) fb.disabled = false;
 }
@@ -2960,6 +2996,8 @@ function onClose() {
   const fb = document.getElementById('limitsFrameBtn');
   if (fb) fb.disabled = true;
   probeOnClose();
+  mstOnClose();
+  vpTravel = null; vpRenderNote();
   wakeSync();
 }
 
@@ -3164,6 +3202,7 @@ function parseStatus(s) {
   }
   if (posKey) updatePosition(posKey, posVals);
   macOnStatus(parts);
+  mstOnStatus();
   probeOnStatus(parts);
   tcOnStatus(parts);
   document.getElementById('vpStats').innerHTML =
@@ -5112,13 +5151,58 @@ document.addEventListener('mousedown', e => {
 window.addEventListener('load', () => {
   modInitPositions();
   try { if (localStorage.getItem('fs-mod-locked') === '1') toggleModLock(); } catch(_) {}
-  // Populate viewport extent inputs from saved values
-  const fields = { vpXMin, vpXMax, vpYMin, vpYMax };
-  for (const [id, val] of Object.entries(fields)) {
-    const el = document.getElementById(id);
-    if (el) el.value = val;
-  }
+  vpRender();
 });
+
+function vpRender() {
+  for (const [id, val] of Object.entries({ vpXMin, vpXMax, vpYMin, vpYMax })) document.getElementById(id).value = val;
+  vpRenderNote();
+}
+
+function vpRenderNote() {
+  const t = vpTravel;
+  document.getElementById('vpNote').textContent =
+    !vpByHand ? (t ? 'Read from the controller.' : 'Filled in from the controller when you connect, if homing is on.')
+    : 'Set by hand.' + (t ? ` The controller's travel is X ${t.xMin} to ${t.xMax}, Y ${t.yMin} to ${t.yMax}.` : '');
+  document.getElementById('vpTravelBtn').style.display = vpByHand ? '' : 'none';
+}
+
+// Reads the machine's travel. As in grblHAL's limits_set_work_envelope(): the travel lies
+// below zero, except when homing sets the origin at the switch ($22 bit 3) and the axis
+// homes in the negative direction ($23). Without homing, zero can be anywhere.
+async function vpReadTravel() {
+  const ids = [22, 23, 130, 131];
+  let failed = false;
+  for (const id of ids) {
+    delete settingsValues[id];
+    if (await new Promise(resolve => cmdSend('$' + id, resolve, { quiet: true })) !== 'ok') failed = true;
+  }
+  if (failed) cmdSend('');     // grblHAL refuses G-code after an error until an empty line
+  vpSetTravel();
+}
+
+function vpSetTravel() {
+  const [homing, dir, x, y] = [22, 23, 130, 131].map(id => parseFloat(settingsValues[id]));
+  const range = (bit, len) => (homing & 8) && (dir & bit) ? [0, len] : [-len, 0];
+  vpTravel = null;
+  if ((homing & 1) && x > 0 && y > 0) {
+    const [xMin, xMax] = range(1, x), [yMin, yMax] = range(2, y);
+    vpTravel = { xMin, xMax, yMin, yMax };
+  }
+  if (!vpByHand) vpUseTravel();
+  else vpRenderNote();
+}
+
+function vpUseTravel() {
+  vpByHand = false;
+  const t = vpTravel;
+  if (t && (t.xMin !== vpXMin || t.xMax !== vpXMax || t.yMin !== vpYMin || t.yMax !== vpYMax)) {
+    vpXMin = t.xMin; vpXMax = t.xMax; vpYMin = t.yMin; vpYMax = t.yMax;
+    rebuildViewportGrid();
+  }
+  vpSaveExtents();
+  vpRender();
+}
 
 function vpApply() {
   const xMin = parseFloat(document.getElementById('vpXMin').value);
@@ -5128,9 +5212,13 @@ function vpApply() {
   if (isNaN(xMin) || isNaN(xMax) || isNaN(yMin) || isNaN(yMax)) return;
   if (xMin >= xMax || yMin >= yMax) return;  // invalid range — wait for more input
   vpXMin = xMin; vpXMax = xMax; vpYMin = yMin; vpYMax = yMax;
+  vpByHand = true;
   vpSaveExtents();
+  vpRenderNote();
   rebuildViewportGrid();
 }
+
+function settingsLoading() { return esPhase !== 'idle' && esPhase !== 'done'; }
 
 function loadSettings() {
   if (!connected) { log('info', 'Connect first'); return; }
@@ -5483,6 +5571,7 @@ function onSettingWriteOk() {
   if (!pendingSettingWrite) return;
   const { id, btn } = pendingSettingWrite;
   if (settingsDirty[id] !== undefined) { settingsValues[id] = settingsDirty[id]; delete settingsDirty[id]; }
+  if ([22, 23, 130, 131].includes(id)) vpSetTravel();
   const row = document.getElementById('srow-' + id); if (row) row.classList.remove('dirty');
   if (btn) { btn.className='setting-write ok'; btn.textContent='SAVED \u2713'; setTimeout(()=>{if(btn){btn.className='setting-write';btn.textContent='WRITE $'+id;}},2000); }
   pendingSettingWrite = null;
@@ -5769,22 +5858,37 @@ function measureOffset() {
     document.querySelector('[onclick="measureOffset()"]').classList.add('primary');
   } else {
     // Second click — compute offset
-    camOffsetX = +(machineX - camMeasureStartPos.x).toFixed(4);
-    camOffsetY = +(machineY - camMeasureStartPos.y).toFixed(4);
-    document.getElementById('camOffX').value = camOffsetX;
-    document.getElementById('camOffY').value = camOffsetY;
+    camSetOffset('X', (machineX - camMeasureStartPos.x).toFixed(4));
+    camSetOffset('Y', (machineY - camMeasureStartPos.y).toFixed(4));
     camMeasuring = false;
     document.querySelector('[onclick="measureOffset()"]').textContent = '📏 MEASURE OFFSET';
     document.querySelector('[onclick="measureOffset()"]').classList.remove('primary');
     log('info', 'Camera offset set: X:' + camOffsetX + ' Y:' + camOffsetY + ' mm');
+    mstTouch();
+  }
+}
+
+// Takes a typed, measured or loaded offset. Text that is not a number leaves it as it was
+function camSetOffset(axis, value) {
+  const text = String(value).trim(), v = Number(text);
+  if (text !== '' && Number.isFinite(v)) {
+    if (axis === 'X') camOffsetX = v; else camOffsetY = v;
     saveCamSettings();
   }
+  document.getElementById('camOff' + axis).value = axis === 'X' ? camOffsetX : camOffsetY;
+}
+
+// The moves and the zero under the camera are wrong with another offset than the machine's
+function camReady() {
+  if (!connected) { log('err', 'Not connected'); return false; }
+  if (mstWaiting()) { log('err', MST_WAIT_TEXT); return false; }
+  return true;
 }
 
 // ── Move commands ──────────────────────────────────────────────────────────
 // Move TO camera position — spindle moves to where camera currently is
 function goToCamera() {
-  if (!connected) { log('err','Not connected'); return; }
+  if (!camReady()) return;
   // Camera is at machineX+offsetX, machineY+offsetY
   // To put camera at origin (0,0 WCS), move spindle to -offset
   // But typical use: move spindle to camera's current ground position
@@ -5796,7 +5900,7 @@ function goToCamera() {
 
 // Move BACK — move spindle back by offset (camera had been at the point, now spindle goes there)
 function goToSpindle() {
-  if (!connected) { log('err','Not connected'); return; }
+  if (!camReady()) return;
   const tx = machineX - camOffsetX;
   const ty = machineY - camOffsetY;
   sendCmd('G0 X' + tx.toFixed(4) + ' Y' + ty.toFixed(4));
@@ -5805,7 +5909,7 @@ function goToSpindle() {
 
 // Zero WCS at the point currently under the camera crosshair
 function zeroAtCrosshair() {
-  if (!connected) { log('err','Not connected'); return; }
+  if (!camReady()) return;
   // Camera is currently at machineX+offsetX, machineY+offsetY
   // The crosshair is offset within the image by (camCrossX-0.5, camCrossY-0.5) — but without
   // knowing the pixel-to-mm scale we can only zero at camera center
@@ -5844,6 +5948,7 @@ document.getElementById('camCrossSize').addEventListener('input', function() {
   saveCamSettings();
 });
 document.getElementById('camZoom').addEventListener('change', saveCamSettings);
+loadCamSettings();
 
 // Hook switchTab to init camera list on first open
 const _origSwitchTab = switchTab;
@@ -7559,6 +7664,7 @@ function prbSetValue(key, input) {
   prbValues[key] = input.value;
   input.classList.remove('bad');
   prbSaveState();
+  if (!(key in PRB_HINTS)) mstTouch();
 }
 
 function prbRender() {
@@ -7672,14 +7778,25 @@ function probeOnClose() {
 }
 
 // ── Running a routine ─────────────────────────────────────────────────────────
+function prbInRange(v, check) { return Number.isFinite(v) && !(check === 'pos' && v <= 0) && !(check === 'min0' && v < 0); }
+
 // Reads a number typed by the user, and marks the field when it is not usable
 function prbNumber(key, check, label) {
   const text = prbValues[key].trim(), v = Number(text);
-  const ok = text !== '' && Number.isFinite(v) && !(check === 'pos' && v <= 0) && !(check === 'min0' && v < 0);
+  const ok = text !== '' && prbInRange(v, check);
   const input = prbEl('prb-' + key);
   if (input) input.classList.toggle('bad', !ok);
   if (!ok) throw new Error(`${label.replace(/ \(.*/, '')} is not valid`);
   return +v.toFixed(4);
+}
+
+// Changes a parameter from code
+function prbPutValue(key, value) {
+  prbValues[key] = String(value);
+  const input = prbEl('prb-' + key);
+  input.value = prbValues[key];
+  input.classList.remove('bad');
+  prbSaveState();
 }
 
 // Sends one line and waits for its ok
@@ -7702,6 +7819,7 @@ async function prbStartRoutine() {
   let lines;
   try {
     prbCheckReady();
+    if (mstWaiting()) throw new Error(MST_WAIT_TEXT);
     if (prbTriggered) throw new Error('The probe is already triggered');
     lines = PRB_PARAMS.filter(p => p.key).map(p => `#${p.num}=${prbNumber(p.key, p.check, p.label)}`);
     // #3031=1 would make the angle scripts rotate the WCS. Off for now, because
@@ -7724,9 +7842,8 @@ async function prbStartRoutine() {
     await prbSend(run, '');
     for (const line of lines) await prbSend(run, line);
     if (run.results.CAL_OFFSET !== undefined) {
-      prbValues.cal = run.results.CAL_OFFSET;
-      prbEl('prb-cal').value = prbValues.cal;
-      prbSaveState();
+      prbPutValue('cal', run.results.CAL_OFFSET);
+      mstTouch();
     }
     prbStatus('Done: ' + item.name, 'ok');
   } catch(e) {
@@ -7834,7 +7951,13 @@ async function linkCommand(line) {
   link.buf = '';
   linkSend(line + '\n');
   const m = await linkWait(/(?:^|\n)(ok|error:\d+)\r?\n/, 5000);
-  if (m[1] !== 'ok') throw new Error(m[1]);
+  if (m[1] !== 'ok') {
+    // grblHAL refuses G-code after an error until it gets an empty line
+    link.buf = '';
+    linkSend('\n');
+    await linkWait(/ok\r?\n/, 2000).catch(() => {});
+    throw new Error(m[1]);
+  }
   return m.before.replace(/\r/g, '');
 }
 
@@ -7904,7 +8027,7 @@ async function ymodemSend(path, data) {
 // Throws when the controller is not free for a routine or a transfer
 function prbCheckReady() {
   if (!connected) throw new Error('Not connected');
-  if (running || sentQueue.length || esPhase !== 'idle' || ttPhase !== 'idle') throw new Error('The controller is busy. Try again in a moment');
+  if (running || sentQueue.length || settingsLoading() || ttPhase !== 'idle') throw new Error('The controller is busy. Try again in a moment');
   if (prbEl('stateText').textContent !== 'IDLE') throw new Error('The machine must be idle');
 }
 
@@ -7931,7 +8054,7 @@ async function prbFileJob(text, job, statusId = 'prbFileStatus', quiet = false) 
   }
   catch(e) {
     prbFileStatus(e.message, 'err', statusId);
-    log(quiet ? 'info' : 'err', (statusId === 'macStatus' ? 'Macros: ' : 'Scripts: ') + e.message);
+    log(quiet ? 'info' : 'err', ({ macStatus: 'Macros: ', mstStatus: 'Machine settings: ' }[statusId] || 'Scripts: ') + e.message);
   }
   prbFileBusy = false;
   prbRenderFiles();
@@ -7939,8 +8062,8 @@ async function prbFileJob(text, job, statusId = 'prbFileStatus', quiet = false) 
   macRender();
 }
 
-// The .macro files in the root folder, where grblHAL looks for them
-async function prbReadFolder() {
+// The files with this extension in the root folder. grblHAL looks for macros there
+async function prbReadFolder(ext = 'macro') {
   let text;
   try { text = await linkCommand('$F+'); }
   catch(e) {
@@ -7948,7 +8071,7 @@ async function prbReadFolder() {
     try { await linkCommand('$FM'); text = await linkCommand('$F+'); }   // the card may not be mounted yet
     catch(e2) { throw new Error(`The files on the controller could not be listed (${e2.message}). Check the SD card.`); }
   }
-  return [...text.matchAll(/^\[FILE:\/?([^\/|]+\.macro)\|SIZE:(\d+)/gmi)].map(m => ({ name: m[1], size: +m[2] }));
+  return [...text.matchAll(new RegExp(`^\\[FILE:/?([^/|]+\\.${ext})\\|SIZE:(\\d+)`, 'gmi'))].map(m => ({ name: m[1], size: +m[2] }));
 }
 
 async function prbReadNames() {
@@ -8205,7 +8328,7 @@ function macOnStatus(parts) {
   if (active || macWasActive) updateRunButtons();
   macWasActive = active;
   macUpdateButtons();
-  if (!macRead && prbNewOpt && macReady() && !sentQueue.length && esPhase === 'idle' && ttPhase === 'idle') macLoad(true);
+  if (!macRead && prbNewOpt && macReady() && !sentQueue.length && !settingsLoading() && ttPhase === 'idle') macLoad(true);
 }
 
 function macOnClose() {
@@ -8350,9 +8473,254 @@ function macUpdateButtons() {
 document.getElementById('macStarter').innerHTML = '<option value="">Load a starter…</option>' +
   MAC_STARTERS.map((s, i) => `<option value="${i}">${s.name}</option>`).join('');
 
+// ═══════════════════════════════════════════════
+// MACHINE SETTINGS
+// ═══════════════════════════════════════════════
+// The probe settings and the camera offset describe the machine, so they are kept in a file
+// on the controller's card. The browser keeps a copy to work with. Each sync reads the file,
+// takes over what is different there, and writes back what was changed on this device.
+const MST_FILE = 'flexisender.json';
+const MST_WAIT_TEXT = 'The machine settings are still being read from the SD card. Try again in a moment';
+const MST_SAVE_DELAY = 2000;   // ms after the last change, so that typing does not save each digit
+
+const MST_FIELDS = [
+  ...PRB_PARAMS.filter(p => p.key).map(p => ({ key: p.key, label: p.label, def: p.def,
+    ok: v => prbInRange(v, p.check), text: () => prbValues[p.key].trim(), set: v => prbPutValue(p.key, v) })),
+  ...['X', 'Y'].map(a => ({ key: 'cam' + a, label: `Camera offset ${a} (mm)`, def: 0,
+    ok: Number.isFinite, text: () => String(a === 'X' ? camOffsetX : camOffsetY), set: v => camSetOffset(a, v) })),
+];
+
+// What this browser knows about the file, kept between visits:
+// id      which file it was, so that another machine's file is not taken for it
+// base    its values at the last sync. A value here that differs was changed on this device
+// writing the values of an upload that has not been confirmed. An interrupted one empties the file
+// declined  the user did not want a new file
+let mstStore = { base: {} };
+try { mstStore = { ...mstStore, ...JSON.parse(localStorage.getItem('fs-machine') || '{}') }; } catch(_) {}
+function mstSaveStore() { try { localStorage.setItem('fs-machine', JSON.stringify(mstStore)); } catch(_) {} }
+
+// '' until read, then ok, missing, damaged, nocard, noupload (firmware without YMODEM) or failed
+let mstState = '';
+let mstBusy = false;
+let mstDue = 0;              // when to sync again, 0 for never
+let mstTries = 0;
+let mstApproved = false;     // the user wants this device's values in the file
+let mstDismissed = false;    // the question about the present state was closed
+let mstProblem = '';
+let mstReplaced = {};        // key → { from, to }, until the user has seen it
+
+function mstUsable(f, v) { return typeof v === 'number' && f.ok(v); }
+
+// The usable values on this device, by key
+function mstLocal() {
+  const values = {};
+  MST_FIELDS.forEach(f => {
+    const text = f.text(), v = +Number(text).toFixed(4);
+    if (text !== '' && f.ok(v)) values[f.key] = v;
+  });
+  return values;
+}
+
+// True while the values on this device may not be the machine's
+function mstWaiting() { return connected && !!prbNewOpt && !mstState; }
+
+function mstSetState(state) {
+  if (state !== mstState) mstDismissed = false;
+  mstState = state;
+}
+
+// Called after each change on this device
+function mstTouch() {
+  if (mstState === 'ok') { mstDue = Date.now() + MST_SAVE_DELAY; mstTries = 0; }
+  mstRender();
+}
+
+function mstOnStatus() {
+  if (mstState && !(mstDue && Date.now() >= mstDue)) return;
+  if (!mstState && mstDue && Date.now() < mstDue) return;
+  // The macros are read first
+  if (macRead && prbNewOpt && macReady() && !sentQueue.length && !settingsLoading() && ttPhase === 'idle') mstSync();
+}
+
+function mstOnClose() {
+  mstState = ''; mstDue = 0; mstTries = 0; mstApproved = false; mstDismissed = false;
+  mstRender();
+}
+
+// ── Reading and writing the file ──────────────────────────────────────────────
+// Returns { id, values }, or null when the text is not a complete settings file
+function mstParse(text) {
+  try {
+    const { id, values } = JSON.parse(text);
+    return typeof id === 'string' && values && typeof values === 'object' ? { id, values } : null;
+  } catch(_) { return null; }
+}
+
+async function mstSync() {
+  mstBusy = true;
+  mstDue = 0;
+  let started = false;
+  await prbFileJob('', async () => {
+    started = true;
+    try { await mstSyncFile(); }
+    catch(e) {
+      if (!connected) return;
+      mstProblem = e.message.replace(/\. The copy of .*/, '');
+      log('info', 'Machine settings: ' + mstProblem);
+      if (e.message.startsWith('Stopped') || ++mstTries < 4) mstDue = Date.now() + 3000 * (mstTries || 1);
+      else { mstSetState('failed'); mstDismissed = false; }
+    }
+  }, 'mstStatus', true);
+  if (!started && connected) mstDue = mstDue || Date.now() + 1000;   // something else came first
+  mstBusy = false;
+  mstRender();
+}
+
+async function mstSyncFile() {
+  let files;
+  try { files = await prbReadFolder('json'); }
+  catch(e) {
+    if (!e.message.includes('could not be listed')) throw e;
+    mstSetState('nocard');
+    return;
+  }
+  const file = files.find(f => f.name.toLowerCase() === MST_FILE);
+  const card = file ? mstParse(await prbReadText(file.name)) : null;
+  let id, values;
+  if (card) {
+    const { edits, unreadable } = mstTake(card);
+    id = card.id;
+    values = { ...card.values, ...(mstApproved ? mstLocal() : edits) };
+    mstSetState(unreadable && !mstApproved ? 'damaged' : 'ok');
+    if (Object.keys(values).every(k => values[k] === card.values[k])) { mstDone(); return; }
+  } else if (file && mstStore.writing) {
+    // An upload from this device was cut off, which leaves the file empty. Repeat it
+    id = mstStore.id;
+    values = { ...mstStore.writing, ...mstLocal() };
+    mstSetState('ok');
+    log('info', 'Machine settings: repeating a save that was interrupted');
+  } else if (mstApproved) {
+    id = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
+    values = mstLocal();
+    mstStore.base = {};
+  } else {
+    mstSetState(file ? 'damaged' : prbNewOpt.includes('YM') ? 'missing' : 'noupload');
+    return;
+  }
+  if (!prbNewOpt.includes('YM')) { mstSetState('noupload'); return; }
+  mstStore.id = id;
+  mstStore.writing = values;
+  mstSaveStore();
+  await fileUpload(MST_FILE, JSON.stringify({ about: 'FlexiSender machine settings', id, values }, null, 1));
+  MST_FIELDS.forEach(f => { if (mstUsable(f, values[f.key])) mstStore.base[f.key] = values[f.key]; });
+  delete mstStore.declined;
+  if (!card) mstSetState('ok');
+  log('info', 'Machine settings saved on the SD card');
+  mstDone();
+}
+
+function mstDone() {
+  delete mstStore.writing;
+  mstSaveStore();
+  mstApproved = false; mstTries = 0; mstProblem = '';
+}
+
+// Takes over the values from the file. Returns the ones that were changed on this device since
+// the last sync and not in the file. When both changed, the file wins.
+// unreadable: the file has no usable value for some fields, which stay as they are here
+function mstTake(card) {
+  const local = mstLocal(), same = card.id === mstStore.id, base = {}, edits = {};
+  const { writing = {} } = mstStore;
+  let unreadable = false;
+  MST_FIELDS.forEach(f => {
+    const v = card.values[f.key], mine = local[f.key];
+    const usable = mstUsable(f, v);
+    // An upload may have arrived without its confirmation
+    const was = !same ? undefined : usable && writing[f.key] === v ? v : mstStore.base[f.key];
+    const edited = was !== undefined && mine !== undefined && mine !== was;
+    base[f.key] = usable ? v : was ?? mine;
+    if (!usable) {
+      if (edited) edits[f.key] = mine;
+      else unreadable = true;
+    } else if (mine !== v) {
+      if (edited && was === v) edits[f.key] = mine;
+      else if (mine !== undefined || !mstState) {   // a field may be empty while the user types
+        const from = mstReplaced[f.key] ? mstReplaced[f.key].from : f.text() || 'empty';
+        log('info', `Machine settings: ${f.label} changed from ${f.text() || 'empty'} to ${v}, as on the SD card`);
+        mstReplaced[f.key] = { from, to: v };
+        f.set(v);
+      }
+    }
+  });
+  mstStore.id = card.id;
+  mstStore.base = base;
+  mstSaveStore();
+  return { edits, unreadable };
+}
+
+// ── Notices and the card on the OPTIONS tab ───────────────────────────────────
+// Saves this device's values in a new or damaged file, or tries again after a failure
+function mstSave() {
+  if (mstState === 'missing' || mstState === 'damaged') mstApproved = true;
+  mstDue = Date.now(); mstTries = 0; mstDismissed = true;
+  mstRender();
+}
+
+function mstNotNow() {
+  mstDismissed = true;
+  if (mstState === 'missing') { mstStore.declined = true; mstSaveStore(); }
+  mstRender();
+}
+
+function mstDismissChanged() { mstReplaced = {}; mstRender(); }
+
+function mstRow(f, text) { return `<div>${esc(f.label)}: ${esc(text)}</div>`; }
+
+function mstRender() {
+  const set = (id, prop, value) => { document.getElementById(id)[prop] = value; };
+  const show = (id, on) => document.getElementById(id).classList.toggle('show', on);
+  const local = mstLocal();
+
+  const replaced = MST_FIELDS.filter(f => mstReplaced[f.key]);
+  show('mstChanged', replaced.length > 0);
+  set('mstChangedList', 'innerHTML', replaced.map(f => mstRow(f, `${mstReplaced[f.key].from} → ${mstReplaced[f.key].to}`)).join(''));
+
+  const own = MST_FIELDS.filter(f => local[f.key] !== undefined && local[f.key] !== f.def);
+  const offsets = MST_FIELDS.filter(f => f.key === 'cal' || f.key.startsWith('cam'));
+  const verb = mstStore.writing ? 'saved' : 'read';
+  const status = {
+    '': connected ? 'Waiting for the machine to be idle to read the SD card.'
+      : 'Not connected. Changes stay in this browser and are saved on the card after you connect.',
+    ok: MST_FIELDS.some(f => local[f.key] !== undefined && local[f.key] !== mstStore.base[f.key])
+      ? 'A change is waiting to be saved. This happens when the machine is idle.' : 'Saved on the SD card.',
+    missing: 'Not on the SD card yet. The values are kept in this browser only.',
+    damaged: 'The file on the SD card is empty or damaged. The values from this browser are in use.',
+    nocard: 'No SD card could be read. The values are kept in this browser only.',
+    noupload: 'This firmware cannot receive files, because it was built without YMODEM (SDCARD_ENABLE 2). Changes are kept in this browser only.',
+    failed: `The settings could not be ${verb}: ${mstProblem}. The values from this browser are in use.`,
+  }[mstState];
+  set('mstStatus', 'textContent', status);
+  set('mstStatus', 'className', 'prb-status ' + ({ ok: 'ok', damaged: 'err', failed: 'err' }[mstState] || ''));
+  const action = { missing: 'Save to controller', damaged: 'Save to controller', failed: 'Try again', nocard: 'Try again' }[mstState];
+  set('mstBtn', 'textContent', action || '');
+  document.getElementById('mstBtn').style.display = action && !mstApproved ? '' : 'none';
+
+  // A device that was never set up has nothing worth asking about
+  const ask = !mstDismissed && !mstBusy && (mstState === 'damaged' || mstState === 'failed' ||
+    mstState === 'missing' && !mstStore.declined && own.length > 0);
+  show('mstAsk', ask);
+  if (!ask) return;
+  set('mstAskText', 'textContent', mstState === 'missing'
+    ? 'The machine settings are not on the SD card yet. Save the values from this device there, so that every device uses them?'
+    : `${mstState === 'failed' ? `The machine settings could not be ${verb} (${mstProblem}).` : 'The machine settings on the SD card are empty or damaged.'} This device uses its own values. Check them before you probe or use the camera:`);
+  set('mstAskList', 'innerHTML', [...new Set(mstState === 'missing' ? own : [...offsets, ...own])].map(f => mstRow(f, f.text() || 'empty')).join(''));
+  set('mstAskSave', 'textContent', action);
+}
+
 prbLoadState();
 prbRender();
 macRender();
+mstRender();
 </script>
 </body>
 </html>

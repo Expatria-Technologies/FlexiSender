@@ -120,9 +120,18 @@ Up to eight simple macros, such as a spindle warm-up, kept as files on the contr
 - A macro needs no end line. `M30` works, but also stops the spindle and coolant and switches to G54. `M2` is refused, because it can make the controller wait to run the file again
 - Uploads need the same firmware support as the probing scripts
 
+### Machine Settings
+Everything set on the left of the **PROBING** tab, calibration offset included, and the camera-to-spindle offset describe the machine. They are kept in `flexisender.json` on its SD card, so every device that connects uses the same values.
+
+- FlexiSender reads the file when the machine is idle after connecting. Values that the card replaces on this device are listed in a notice, old and new, until you close it
+- Changes are saved about two seconds after the last one, once the machine is idle. Changes made while it is busy or disconnected are saved later. If the card has a newer value for the same setting, the card wins
+- The first time, FlexiSender asks before it creates the file. The **OPTIONS** tab shows whether the settings are saved
+- An interrupted upload leaves the file empty. The device that was saving repeats it. Any other device keeps its own values, shows them and asks before it writes
+- Without an SD card, the values stay in the browser. Saving needs the same firmware support as the probing scripts
+
 ### Options
 - Connection type and settings (WebSocket or serial)
-- 3D viewport extents and grid
+- 3D viewport extents and grid, read from the controller's travel (`$130`, `$131`) and homing settings (`$22`, `$23`) when homing is on. Typed values override it on that device
 - Colour theme editor, with reset per colour or for all
 - Tab access control, to hide tabs from operators
 
