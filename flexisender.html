@@ -453,12 +453,7 @@
   #mod-tooltable[data-mod-size="xxl"] .tt-td                { font-size: 13px; padding: 10px 12px; }
   #mod-tooltable[data-mod-size="xxl"] .tt-status-pill       { font-size: 11px; padding: 4px 12px; }
 
-  /* ── Module lock bar ─────────────────────────────────────────────────────── */
-  .mod-lock-bar {
-    display: flex; align-items: center; justify-content: flex-end;
-    padding: 3px 10px; background: var(--surface); border-bottom: 1px solid var(--border);
-    flex-shrink: 0; height: 28px;
-  }
+  /* ── Module lock button ─────────────────────────────────────────────────────── */
   .mod-lock-btn {
     display: flex; align-items: center; gap: 5px;
     background: none; border: 1px solid transparent; border-radius: var(--radius-sm);
@@ -468,6 +463,7 @@
   }
   .mod-lock-btn:hover { border-color: var(--border2); color: var(--text); background: var(--surface2); }
   .mod-lock-btn #modLockIcon { font-size: 16px; line-height: 1; }
+  @media (max-width: 720px) { #modLockLabel { display: none; } }
 
   /* Locked state — btn turns orange, handles become inert */
   body.mod-locked .mod-lock-btn { border-color: var(--accent2); color: var(--accent); background: rgba(229,92,0,0.12); }
@@ -523,6 +519,7 @@
   /* CENTER - 3D VIEWPORT */
   .center-panel { display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
   .viewport-header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .viewport-header button { flex-shrink: 0; white-space: nowrap; }
   .file-name { font-family: var(--mono); font-size: 11px; color: var(--text2); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .view-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--cond); font-size: var(--btn-fs-sm); letter-spacing: 1px; text-transform: uppercase; padding: 2px 11px; cursor: pointer; transition: all 0.12s; border-radius: 20px; }
   .view-btn:hover { color: var(--accent); border-color: var(--accent2); }
@@ -1149,14 +1146,6 @@
 <!-- TAB: RUN -->
 <div class="tab-panel active" id="tabpanel-run" style="flex-direction:column;overflow:hidden;">
 
-<!-- MODULE LOCK BAR -->
-<div class="mod-lock-bar">
-  <button class="mod-lock-btn" id="modLockBtn" onclick="toggleModLock()" title="Lock / unlock module positions">
-    <span id="modLockIcon">🔓</span>
-    <span id="modLockLabel">UNLOCKED</span>
-  </button>
-</div>
-
 <!-- MAIN -->
 <div class="main">
 
@@ -1450,6 +1439,10 @@
   <div class="center-panel" style="flex:1">
     <div class="viewport-header">
       <span class="file-name" id="fileName">No file loaded</span>
+      <button class="mod-lock-btn" id="modLockBtn" onclick="toggleModLock()" title="Lock / unlock module positions">
+        <span id="modLockIcon">🔓</span>
+        <span id="modLockLabel">UNLOCKED</span>
+      </button>
       <button class="view-btn active" onclick="setView('iso')">ISO</button>
       <button class="view-btn" onclick="setView('top')">TOP</button>
       <button class="view-btn" onclick="setView('front')">FRONT</button>
