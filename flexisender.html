@@ -544,9 +544,12 @@
   .right-console-wrap { display: flex; flex-direction: column; flex: 1; min-height: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
   .right-console-wrap .console-out { min-height: calc(10 * 1.6 * 11px); }
 
-  /* TOUCH KEYBOARD OVERLAY — positioned in .main, spans full width */
+  /* TOUCH KEYBOARD — last item in the page column, so the open tab shrinks to stay above it */
+  #btnKeyboard { margin-left: auto; align-self: center; font-size: 18px; padding: 4px 14px; line-height: 1; }
+  #btnKeyboard.active { background: var(--accent2); border-color: var(--accent); color: #fff; }
+  body.kbd-open .main { overflow-y: auto; }   /* reach modules below the shortened area */
   .touch-kbd-overlay {
-    position: absolute; bottom: 0; left: 0; right: 0;
+    position: relative; flex-shrink: 0;
     background: var(--surface); border-top: 2px solid var(--accent2);
     z-index: 200; padding: 8px 12px 10px 12px;
     display: none; flex-direction: row; gap: 8px;
@@ -563,6 +566,7 @@
     padding: 7px 10px; border-radius: var(--radius-sm); min-height: 34px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  #kbdRows { display: flex; flex-direction: column; gap: 5px; }
   .kbd-row { display: flex; gap: 3px; }
 
   /* Right side: numpad */
@@ -585,7 +589,6 @@
   .kbd-key.close-key { background: rgba(239,68,68,0.15); border-color: var(--red); color: var(--red); font-size: 16px; }
   .kbd-key.close-key:active { background: var(--red2); color: #fff; }
   .kbd-key.np-wide { grid-column: span 2; }   /* numpad 0 spans 2 cols */
-  .kbd-key.np-tall { grid-row: span 2; }       /* numpad enter spans 2 rows */
 
   /* RIGHT */
   .right-panel { border-left: 1px solid var(--border); border-right: none; overflow: hidden; background: var(--bg); padding: 8px; gap: 6px; display: flex; flex-direction: column; }
@@ -1032,7 +1035,7 @@
   <div class="ws-section" id="connSection">
     <div class="status-dot" id="statusDot"></div>
     <!-- WebSocket mode -->
-    <input class="ws-input" id="wsUrl" type="text" value="ws://192.168.5.1:80" placeholder="ws://host:port" />
+    <input class="ws-input" id="wsUrl" aria-label="Address" type="text" value="ws://192.168.5.1:80" placeholder="ws://host:port" />
     <!-- Serial mode -->
     <span class="serial-port-label" id="serialPortLabel">No port selected</span>
     <button class="tb-btn primary" id="connectBtn" onclick="toggleConnect()">CONNECT</button>
@@ -1088,6 +1091,7 @@
   <button class="tab-btn" id="tab-tooltable" onclick="switchTab('tooltable')">TOOL TABLE</button>
   <button class="tab-btn" id="tab-modules" onclick="switchTab('modules')">MODULES</button>
   <button class="tab-btn" id="tab-options" onclick="switchTab('options')">⚙ OPTIONS</button>
+  <button class="tb-btn" id="btnKeyboard" onmousedown="event.preventDefault()" onclick="toggleTouchKeyboard()" title="Touch keyboard" aria-label="Touch keyboard">⌨</button>
 </div>
 
 <!-- TAB: RUN -->
@@ -1281,7 +1285,7 @@
     <div class="module-body">
       <div style="display:flex;align-items:center;gap:8px;padding:0 2px 2px">
         <span style="font-family:var(--cond);font-size:10px;letter-spacing:1px;color:var(--text3);text-transform:uppercase;flex-shrink:0">RPM</span>
-        <input type="number" id="spindleRPM" min="0" max="30000" step="100" value="10000"
+        <input type="number" id="spindleRPM" aria-label="Spindle RPM" min="0" max="30000" step="100" value="10000"
           style="flex:1;background:var(--surface3);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:13px;padding:6px 10px;outline:none;border-radius:var(--radius-sm);transition:border-color 0.15s;"
           onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border2)'" />
       </div>
@@ -1329,7 +1333,6 @@
       <span class="module-drag-title">Console</span>
       <div style="display:flex;gap:5px;align-items:center">
         <button class="tb-btn" style="font-size:10px;padding:2px 8px" onclick="clearConsole()">CLEAR</button>
-        <button class="tb-btn" id="btnKeyboard" style="font-size:16px;padding:2px 10px;line-height:1" onclick="toggleTouchKeyboard()" title="Touch keyboard">⌨</button>
       </div>
       <button class="module-drag-close" onclick="toggleModule('console',false)">✕</button>
     </div>
@@ -1338,7 +1341,7 @@
         <div class="console-out" id="consoleOut"></div>
         <div class="console-input-row">
           <span class="con-prompt">›</span>
-          <input class="con-input" id="conInput" placeholder="Send G-code command..." onkeydown="handleConInput(event)" />
+          <input class="con-input" id="conInput" aria-label="Console" placeholder="Send G-code command..." onkeydown="handleConInput(event)" />
           <button class="con-send" onclick="sendManual()">SEND</button>
         </div>
       </div>
@@ -1390,7 +1393,7 @@
         <div class="limits-divider"></div>
         <div class="limits-safe-row">
           <span class="limits-safe-label">Safe Z</span>
-          <input type="number" class="limits-safe-input" id="limitsSafeZ" value="5" step="1" title="Z height to lift to before framing (absolute WCS)" />
+          <input type="number" class="limits-safe-input" id="limitsSafeZ" aria-label="Safe Z" value="5" step="1" title="Z height to lift to before framing (absolute WCS)" />
           <span style="font-family:var(--cond);font-size:9px;color:var(--text3);letter-spacing:1px">MM</span>
         </div>
         <button class="limits-frame-btn" id="limitsFrameBtn" onclick="frameProgram()" disabled>⬛ FRAME PROGRAM</button>
@@ -1432,101 +1435,6 @@
     </div>
 
   </div><!-- /center-panel -->
-
-  <!-- TOUCH KEYBOARD — direct child of .main so position:absolute uses .main as context -->
-  <div class="touch-kbd-overlay" id="touchKbdOverlay">
-
-      <!-- LEFT: input bar + QWERTY -->
-      <div class="kbd-main">
-        <div class="kbd-input-row">
-          <div class="kbd-input-display" id="kbdInputDisplay">›</div>
-          <button class="kbd-key send-key" style="flex:none;width:64px" ontouchstart="kbdSend(event)" onclick="kbdSend(event)">SEND</button>
-          <button class="kbd-key close-key" style="flex:none;width:40px" ontouchstart="toggleTouchKeyboard(event)" onclick="toggleTouchKeyboard(event)">✕</button>
-        </div>
-        <!-- Number / symbol row -->
-        <div class="kbd-row">
-          <button class="kbd-key" ontouchstart="kbdPress(event,'1')" onclick="kbdPress(event,'1')">1</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'2')" onclick="kbdPress(event,'2')">2</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'3')" onclick="kbdPress(event,'3')">3</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'4')" onclick="kbdPress(event,'4')">4</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'5')" onclick="kbdPress(event,'5')">5</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'6')" onclick="kbdPress(event,'6')">6</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'7')" onclick="kbdPress(event,'7')">7</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'8')" onclick="kbdPress(event,'8')">8</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'9')" onclick="kbdPress(event,'9')">9</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'0')" onclick="kbdPress(event,'0')">0</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'-')" onclick="kbdPress(event,'-')">-</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'.')" onclick="kbdPress(event,'.')">.</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'#')" onclick="kbdPress(event,'#')">#</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'$')" onclick="kbdPress(event,'$')">$</button>
-        </div>
-        <!-- QWERTY row -->
-        <div class="kbd-row">
-          <button class="kbd-key" ontouchstart="kbdPress(event,'Q')" onclick="kbdPress(event,'Q')">Q</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'W')" onclick="kbdPress(event,'W')">W</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'E')" onclick="kbdPress(event,'E')">E</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'R')" onclick="kbdPress(event,'R')">R</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'T')" onclick="kbdPress(event,'T')">T</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'Y')" onclick="kbdPress(event,'Y')">Y</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'U')" onclick="kbdPress(event,'U')">U</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'I')" onclick="kbdPress(event,'I')">I</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'O')" onclick="kbdPress(event,'O')">O</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'P')" onclick="kbdPress(event,'P')">P</button>
-          <button class="kbd-key action" style="flex:1.6" ontouchstart="kbdBackspace(event)" onclick="kbdBackspace(event)">⌫ DEL</button>
-        </div>
-        <!-- ASDF row -->
-        <div class="kbd-row">
-          <button class="kbd-key" ontouchstart="kbdPress(event,'A')" onclick="kbdPress(event,'A')">A</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'S')" onclick="kbdPress(event,'S')">S</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'D')" onclick="kbdPress(event,'D')">D</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'F')" onclick="kbdPress(event,'F')">F</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'G')" onclick="kbdPress(event,'G')">G</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'H')" onclick="kbdPress(event,'H')">H</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'J')" onclick="kbdPress(event,'J')">J</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'K')" onclick="kbdPress(event,'K')">K</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'L')" onclick="kbdPress(event,'L')">L</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,';')" onclick="kbdPress(event,';')">;</button>
-          <button class="kbd-key send-key" style="flex:1.6" ontouchstart="kbdSend(event)" onclick="kbdSend(event)">↵ SEND</button>
-        </div>
-        <!-- ZXCV row -->
-        <div class="kbd-row">
-          <button class="kbd-key" ontouchstart="kbdPress(event,'Z')" onclick="kbdPress(event,'Z')">Z</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'X')" onclick="kbdPress(event,'X')">X</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'C')" onclick="kbdPress(event,'C')">C</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'V')" onclick="kbdPress(event,'V')">V</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'B')" onclick="kbdPress(event,'B')">B</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'N')" onclick="kbdPress(event,'N')">N</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'M')" onclick="kbdPress(event,'M')">M</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,' ')" onclick="kbdPress(event,' ')">SPC</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'/')" onclick="kbdPress(event,'/')">/</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'=')" onclick="kbdPress(event,'=')">=</button>
-          <button class="kbd-key" ontouchstart="kbdPress(event,'*')" onclick="kbdPress(event,'*')">*</button>
-        </div>
-      </div><!-- /kbd-main -->
-
-      <!-- RIGHT: numpad -->
-      <div class="kbd-numpad">
-        <button class="kbd-key action" style="font-size:10px" ontouchstart="kbdClear(event)" onclick="kbdClear(event)">CLR</button>
-        <button class="kbd-key" ontouchstart="kbdPress(event,'(')" onclick="kbdPress(event,'(')">(</button>
-        <button class="kbd-key" ontouchstart="kbdPress(event,')')" onclick="kbdPress(event,')')">)</button>
-
-        <button class="kbd-key" ontouchstart="kbdPress(event,'7')" onclick="kbdPress(event,'7')">7</button>
-        <button class="kbd-key" ontouchstart="kbdPress(event,'8')" onclick="kbdPress(event,'8')">8</button>
-        <button class="kbd-key" ontouchstart="kbdPress(event,'9')" onclick="kbdPress(event,'9')">9</button>
-
-        <button class="kbd-key" ontouchstart="kbdPress(event,'4')" onclick="kbdPress(event,'4')">4</button>
-        <button class="kbd-key" ontouchstart="kbdPress(event,'5')" onclick="kbdPress(event,'5')">5</button>
-        <button class="kbd-key" ontouchstart="kbdPress(event,'6')" onclick="kbdPress(event,'6')">6</button>
-
-        <button class="kbd-key" ontouchstart="kbdPress(event,'1')" onclick="kbdPress(event,'1')">1</button>
-        <button class="kbd-key" ontouchstart="kbdPress(event,'2')" onclick="kbdPress(event,'2')">2</button>
-        <button class="kbd-key" ontouchstart="kbdPress(event,'3')" onclick="kbdPress(event,'3')">3</button>
-
-        <button class="kbd-key np-wide" ontouchstart="kbdPress(event,'0')" onclick="kbdPress(event,'0')">0</button>
-        <button class="kbd-key" ontouchstart="kbdPress(event,'.')" onclick="kbdPress(event,'.')">.</button>
-      </div><!-- /kbd-numpad -->
-
-  </div><!-- /touch-kbd-overlay -->
 
   <!-- ═══ MODULE: TOOL TABLE ═══ -->
   <div class="module-card mod-hidden" id="mod-tooltable" data-mod-size="normal" style="top:10px;left:302px">
@@ -1680,7 +1588,7 @@
             <div class="mod-toggle-name" style="flex:1">Console</div>
             <div class="mod-switch" onclick="toggleModule('console')"></div>
           </div>
-          <div class="mod-toggle-desc">Live command log with manual G-code entry and touch keyboard support</div>
+          <div class="mod-toggle-desc">Live command log with manual G-code entry</div>
           <div class="mod-size-row">
             <button class="mod-size-btn active" onclick="setModSize('console','normal',event)">Normal</button>
             <button class="mod-size-btn" onclick="setModSize('console','large',event)">Large</button>
@@ -1825,12 +1733,12 @@
         <div class="cam-offset-grid">
           <div class="cam-offset-box">
             <div class="cam-offset-label">X mm</div>
-            <input class="cam-offset-input" id="camOffX" type="number" step="0.001" value="0.000"
+            <input class="cam-offset-input" id="camOffX" aria-label="Camera offset X" type="number" step="0.001" value="0.000"
               onchange="camOffsetX=parseFloat(this.value)||0">
           </div>
           <div class="cam-offset-box">
             <div class="cam-offset-label">Y mm</div>
-            <input class="cam-offset-input" id="camOffY" type="number" step="0.001" value="0.000"
+            <input class="cam-offset-input" id="camOffY" aria-label="Camera offset Y" type="number" step="0.001" value="0.000"
               onchange="camOffsetY=parseFloat(this.value)||0">
           </div>
         </div>
@@ -2165,6 +2073,19 @@
     </div>
   </div>
 </div><!-- /tab-panel-tooltable -->
+
+<!-- TOUCH KEYBOARD — below the tab panels, so it works on every tab. Keys are built by kbdRender(). -->
+<div class="touch-kbd-overlay" id="touchKbdOverlay">
+  <div class="kbd-main">
+    <div class="kbd-input-row">
+      <div class="kbd-input-display" id="kbdInputDisplay"></div>
+      <button class="kbd-key send-key" style="flex:none;width:64px" data-act="enter">SEND</button>
+      <button class="kbd-key close-key" style="flex:none;width:40px" data-act="close" aria-label="Close keyboard">✕</button>
+    </div>
+    <div id="kbdRows"></div>
+  </div>
+  <div class="kbd-numpad" id="kbdNumpad"></div>
+</div><!-- /touch-kbd-overlay -->
 
 
 <script>
@@ -5846,51 +5767,147 @@ o<probe_z> endsub
 </script>
 <script>
 // ── Touch Keyboard ────────────────────────────────────────────────────────────
-let kbdBuffer = '';
+// Types into the focused text or number field on any tab. With no field focused,
+// it fills its own line, which SEND sends as a console command.
+const KBD_LETTERS = ['QWERTYUIOP', 'ASDFGHJKL;', 'ZXCVBNM'];
+const KBD_SYMBOLS = ['[]<>{}:_,+', '%&|!?@\'"~\\', '();^`#$'];
+const KBD_FIELD_TYPES = ['text', 'number', 'search', 'url', 'tel', 'password'];
+let kbdBuffer  = '';
+let kbdLower   = false;
+let kbdSymbols = false;
+const kbdInputModes = new Map();   // field → its own inputmode, while the system keyboard is held back
+
+function kbdIsOpen() { return document.body.classList.contains('kbd-open'); }
+
+function kbdIsField(el) {
+  return !!el && !el.readOnly && !el.disabled &&
+    (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && KBD_FIELD_TYPES.includes(el.type)));
+}
+
+function kbdTarget() { return kbdIsField(document.activeElement) ? document.activeElement : null; }
+
+function kbdLineStart(el) { return el.value.slice(0, el.selectionStart).lastIndexOf('\n') + 1; }
+
+function kbdFieldName(el) {
+  if (el.id.startsWith('widget-')) return '$' + el.id.slice(7);
+  return (el.labels[0]?.textContent || el.getAttribute('aria-label') || el.placeholder || 'Field').trim();
+}
+
+function kbdRender() {
+  const key = (label, attrs, cls = '', style = '') =>
+    `<button class="kbd-key ${cls}" style="${style}" ${attrs}>${esc(label)}</button>`;
+  const chars = str => [...str].map(c => key(c, `data-char="${esc(c).replace(/"/g, '&quot;')}"`)).join('');
+  const rows = (kbdSymbols ? KBD_SYMBOLS : KBD_LETTERS).map(r => kbdLower ? r.toLowerCase() : r);
+  document.getElementById('kbdRows').innerHTML = [
+    chars('1234567890-.#$'),
+    chars(rows[0]) + key('⌫ DEL', 'data-act="backspace"', 'action', 'flex:1.6'),
+    chars(rows[1]) + key('↵ SEND', 'data-act="enter"', 'send-key', 'flex:1.6'),
+    key(kbdLower ? 'abc' : 'ABC', 'data-act="case" title="Upper or lower case"', 'action', 'flex:1.3;text-transform:none') +
+      key(kbdSymbols ? 'LETTERS' : '[ ] < _', 'data-act="symbols" title="Letters or symbols"', 'action', 'flex:1.3') +
+      chars(rows[2]) + key('SPC', 'data-char=" "', '', 'flex:2') + chars('/=*'),
+  ].map(r => `<div class="kbd-row">${r}</div>`).join('');
+  document.getElementById('kbdNumpad').innerHTML = key('CLR', 'data-act="clear"', 'action') + chars('()789456123') +
+    key('0', 'data-char="0"', 'np-wide') + chars('.');
+  updateKbdDisplay();
+}
 
 function updateKbdDisplay() {
-  document.getElementById('kbdInputDisplay').textContent = '› ' + kbdBuffer;
-}
-
-function kbdPress(evt, char) {
-  if (evt) evt.preventDefault();
-  kbdBuffer += char;
-  updateKbdDisplay();
-  if (evt && evt.currentTarget) {
-    evt.currentTarget.classList.add('pressed');
-    setTimeout(() => evt.currentTarget.classList.remove('pressed'), 100);
+  if (!kbdIsOpen()) return;
+  const el = kbdTarget();
+  let text = kbdBuffer;
+  if (el) {
+    text = el.validity.badInput ? '…' : el.value;   // a half-typed number, such as "-", has no value yet
+    if (el.tagName === 'TEXTAREA') text = text.slice(kbdLineStart(el)).split('\n')[0];
   }
+  document.getElementById('kbdInputDisplay').textContent = (el ? kbdFieldName(el) : 'Console') + ' › ' + text;
+  const enter = !el || el.id === 'conInput' ? 'SEND' : 'ENTER';
+  document.querySelectorAll('#touchKbdOverlay .send-key').forEach((b, i) => b.textContent = (i ? '↵ ' : '') + enter);
 }
 
-function kbdBackspace(evt) {
-  if (evt) evt.preventDefault();
-  kbdBuffer = kbdBuffer.slice(0, -1);
-  updateKbdDisplay();
+function kbdType(char) {
+  // execCommand types at the cursor and fires the same input events as a real key,
+  // also in number fields, which don't expose their cursor to scripts.
+  if (kbdTarget()) document.execCommand('insertText', false, char);
+  else kbdBuffer += char;
 }
 
-function kbdClear(evt) {
-  if (evt) evt.preventDefault();
-  kbdBuffer = '';
-  updateKbdDisplay();
+function kbdBackspace() {
+  if (kbdTarget()) document.execCommand('delete');
+  else kbdBuffer = kbdBuffer.slice(0, -1);
 }
 
-function kbdSend(evt) {
-  if (evt) evt.preventDefault();
+function kbdClear() {
+  const el = kbdTarget();
+  if (!el) { kbdBuffer = ''; return; }
+  if (el.tagName === 'TEXTAREA') {   // only the current line, not the whole script
+    const start = kbdLineStart(el);
+    const end   = el.value.indexOf('\n', start);
+    el.setSelectionRange(start, end < 0 ? el.value.length : end);
+    if (el.selectionStart === el.selectionEnd) return;
+  } else el.select();
+  document.execCommand('delete');
+}
+
+function kbdEnter() {
+  const el = kbdTarget();
+  if (el && el.tagName === 'TEXTAREA') { document.execCommand('insertText', false, '\n'); return; }
+  if (el) {
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return;
+  }
   const cmd = kbdBuffer.trim();
   if (!cmd) return;
   document.getElementById('conInput').value = cmd;
   sendManual();
   kbdBuffer = '';
+}
+
+function kbdPress(evt) {
+  evt.preventDefault();   // keep the focus in the field, and no second press from the emulated click
+  const btn = evt.target.closest('.kbd-key');
+  if (!btn || evt.button > 0) return;
+  btn.classList.add('pressed');
+  setTimeout(() => btn.classList.remove('pressed'), 100);
+  const act = btn.dataset.act;
+  if      (act === 'close')     { toggleTouchKeyboard(); return; }
+  else if (act === 'case')      { kbdLower = !kbdLower; kbdRender(); return; }
+  else if (act === 'symbols')   { kbdSymbols = !kbdSymbols; kbdRender(); return; }
+  else if (act === 'backspace') kbdBackspace();
+  else if (act === 'clear')     kbdClear();
+  else if (act === 'enter')     kbdEnter();
+  else                          kbdType(btn.dataset.char);
   updateKbdDisplay();
 }
 
-function toggleTouchKeyboard(evt) {
-  if (evt) evt.preventDefault();
-  const overlay = document.getElementById('touchKbdOverlay');
-  const isVisible = overlay.classList.toggle('visible');
-  document.getElementById('btnKeyboard').classList.toggle('active', isVisible);
-  if (isVisible) updateKbdDisplay();
+// Keep the tablet's own keyboard from opening on top of this one.
+function kbdHoldSystemKeyboard(el) {
+  if (!kbdIsOpen() || !kbdIsField(el) || kbdInputModes.has(el)) return;
+  kbdInputModes.set(el, el.getAttribute('inputmode'));
+  el.setAttribute('inputmode', 'none');
 }
+
+function toggleTouchKeyboard() {
+  const open = document.body.classList.toggle('kbd-open');
+  document.getElementById('touchKbdOverlay').classList.toggle('visible', open);
+  document.getElementById('btnKeyboard').classList.toggle('active', open);
+  if (open) {
+    kbdRender();
+    kbdHoldSystemKeyboard(kbdTarget());
+    kbdTarget()?.scrollIntoView({ block: 'nearest' });
+  } else {
+    kbdInputModes.forEach((mode, el) => mode === null ? el.removeAttribute('inputmode') : el.setAttribute('inputmode', mode));
+    kbdInputModes.clear();
+    document.querySelector('.main').scrollTop = 0;
+  }
+}
+
+document.getElementById('touchKbdOverlay').addEventListener('touchstart', kbdPress, { passive: false });
+document.getElementById('touchKbdOverlay').addEventListener('mousedown', kbdPress);
+document.addEventListener('pointerdown', e => kbdHoldSystemKeyboard(e.target), true);
+document.addEventListener('focusin', e => { kbdHoldSystemKeyboard(e.target); updateKbdDisplay(); });
+document.addEventListener('focusout', () => setTimeout(updateKbdDisplay));
+document.addEventListener('input', updateKbdDisplay);
 
 // ═══════════════════════════════════════════════
 // OPTIONS — CONNECTION MODE
