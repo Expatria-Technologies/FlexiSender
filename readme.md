@@ -32,7 +32,7 @@ The RUN page is built from floating module tiles laid over the 3D viewport. Turn
 | Jogging | XY pad and Z buttons, separate XY and Z step sizes, jog feed rate, and an optional hold-to-jog mode |
 | Overrides | Feed, rapid and spindle override sliders |
 | Spindle / Coolant | CW / CCW / OFF, RPM entry, flood and mist |
-| Macros | Buttons for common commands and routines |
+| Macros | A button for each macro on the SD card (see [Macros Tab](#macros-tab)) |
 | Console | TX/RX log, manual G-code entry with history (↑/↓), and adjustable line count |
 | Tool Table | Tool offsets, pockets and the active tool |
 | Program Limits | Min, max and span of X, Y and Z in the loaded program, plus **FRAME**, which traces the XY extents at a safe Z |
@@ -88,6 +88,16 @@ The routines are grblHAL macros (`probe_*.macro`) that run on the controller. In
 - Distances and feed rates are in mm
 - Parameters are passed in `#3013`–`#3032`, with Probe Basic's numbers where it has the same setting
 - **Try new or edited scripts in the air first, with a hand on the stop button.** The scripts have been tested on the grblHAL simulator, but not yet on a real machine
+
+### Macros Tab
+Up to eight simple macros, such as a spindle warm-up, kept as files on the controller's SD card (`button1.macro` to `button8.macro`). Each one on the card gets a button in the **Macros** module on the RUN page. Write or change them on the **MACROS** tab and upload them from there.
+
+- The first line sets the name on the button: `(TITLE: Spindle warm-up)`
+- FlexiSender reads the macros from the card once the machine is idle after connecting. Use **REFRESH** after changing the card another way
+- **HOLD**, **RUN** (resume) and **STOP** work while a macro runs. Other commands are refused until it ends, and the macro buttons are off while anything else runs
+- If a line fails, the macro stops there and the module shows the line number. The spindle and coolant stay as they were
+- A macro needs no end line. `M30` works, but also stops the spindle and coolant and switches to G54. `M2` is refused, because it can make the controller wait to run the file again
+- Uploads need the same firmware support as the probing scripts
 
 ### Options
 - Connection type and settings (WebSocket or serial)
