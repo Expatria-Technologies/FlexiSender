@@ -74,6 +74,26 @@ Descriptions support `\n` newlines as GrblHAL encodes them - multi-line descript
 - **TOOL TABLE**: the controller's tool library with offsets, pockets and the active tool
 - **CAMERA**: a live camera view with a configurable crosshair, camera-to-spindle offset measurement, moves between the camera and spindle positions, and zeroing the WCS under the camera
 
+### Probing Tab
+Touch probe routines laid out like [Probe Basic](https://github.com/kcjengr/probe_basic): outside and inside corners, single edges, bosses and pockets, ridges and valleys, edge angle and probe calibration. Pick a routine, start with the tip where the green dot is, and choose whether to set the work zero or only measure.
+
+The routines are grblHAL macros (`probe_*.macro`) that run on the controller. Install them once on the **SCRIPTS** page, where you can also edit them and upload your changes. The script text ships inside `flexisender.html`, so **LOAD DEFAULT** always brings the original back.
+
+- Needs grblHAL build 20241116 or later with `NGC_EXPRESSIONS_ENABLE`, and an SD card or littlefs
+- Rotating the work coordinates to an edge needs firmware built with `ROTATION_ENABLE`
+- Distances and feed rates are in mm
+- Parameters are passed in `#3013`–`#3032`, with Probe Basic's numbers where it has the same setting
+- **Try new or edited scripts in the air first, with a hand on the stop button.** The scripts have been tested on the grblHAL simulator, but not yet on a real machine
+
+#### Uploading scripts over FTP
+A browser cannot open an FTP connection, so FlexiSender comes with a small local server that passes files on to the controller's FTP server. It needs Python 3 and nothing else:
+
+```bash
+python3 flexisender_server.py
+```
+
+Then open `http://localhost:8080`. FTP has to be enabled in the firmware (`FTP_ENABLE`) and in the network services setting. Without it, use **SAVE A COPY** for each script and put them on the card another way.
+
 ### Options
 - Connection type and settings (WebSocket or serial)
 - 3D viewport extents and grid
@@ -84,11 +104,12 @@ Descriptions support `\n` newlines as GrblHAL encodes them - multi-line descript
 
 ## Usage
 
-1. Download `flexisender.html`
+1. Download `flexisender.html` and `flexisender_server.py` into the same folder
 2. Serve it locally (required to avoid mixed-content blocking on `ws://`):
    ```bash
-   python3 -m http.server 8080
+   python3 flexisender_server.py
    ```
+   Any other web server works too, such as `python3 -m http.server 8080`, but without FTP uploads
 3. Open `http://localhost:8080/flexisender.html`
 4. Enter your controller's WebSocket address and click **CONNECT**, or choose serial on the **OPTIONS** tab
 
