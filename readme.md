@@ -1,6 +1,6 @@
 # FlexiSender
 
-A browser-based GrblHAL sender with a live 3D toolpath visualizer, built as a single self-contained HTML file. No installation, no server, no dependencies - open it and connect.  
+A browser-based GrblHAL sender with a live 3D toolpath visualizer, published as a single self-contained HTML file. No installation, no server, no dependencies - open it and connect.  
 
 [FlexiSender](https://expatria-technologies.github.io/FlexiSender/flexisender.html)
 
@@ -141,7 +141,7 @@ Everything set on the left of the **PROBING** tab, calibration offset included, 
 
 ## Usage
 
-1. Download `flexisender.html`
+1. Download `flexisender.html`: right-click [this link](https://expatria-technologies.github.io/FlexiSender/flexisender.html) and choose **Save link as**. The `flexisender.html` in this repository is not the same file. It needs the folders next to it (see [Source Files](#source-files))
 2. Serve it locally (required to avoid mixed-content blocking on `ws://`):
    ```bash
    python3 -m http.server 8080
@@ -159,6 +159,25 @@ html = html.replace('<script src=\"https://cdnjs.cloudflare.com/ajax/libs/three.
 open('flexisender-offline.html', 'w').write(html)
 "
 ```
+
+---
+
+## Source Files
+
+FlexiSender is written as separate files, and GitHub joins them into the one `flexisender.html` that is published. There is nothing to install or build to work on it: clone the repository and open its `flexisender.html`, which loads the other files from the folders next to it.
+
+| Path | What it holds |
+|---|---|
+| `flexisender.html` | The page layout, and the list of files to load |
+| `css/` | Styles, by part of the page |
+| `js/` | The program, by feature. `start.js` runs last |
+| `probing-scripts/` | The default text of each probing script |
+| `tools/join.py` | Joins everything into one page |
+
+- To add a file, add its tag to `flexisender.html`. The scripts run in that order and share their names, so a file can use another file's functions once the page has loaded, but while loading only those from files above it
+- To make the joined page yourself, run `python3 tools/join.py`. It writes `dist/flexisender.html`
+- Each pull request gets a joined page to try, under **Artifacts** in the summary of its **Publish** check
+- Merging to `main` publishes the joined page. This needs **Settings > Pages > Source** set to **GitHub Actions**
 
 ---
 

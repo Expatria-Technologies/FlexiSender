@@ -1,0 +1,46 @@
+# Joins the source files into one flexisender.html. On main, publishes it on GitHub Pages.
+# Needs Settings > Pages > Source set to "GitHub Actions".
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 tools/join.py dist/flexisender.html
+      - run: cp index.html dist/
+      # The joined page of a pull request can be downloaded from the run's summary
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v6
+        with:
+          name: flexisender
+          path: dist/flexisender.html
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: join
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}flexisender.html
+    concurrency:
+      group: pages
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

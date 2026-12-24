@@ -1,0 +1,49 @@
+  /* CAMERA TAB */
+  .camera-outer { display: flex; flex: 1; min-height: 0; overflow: hidden; background: var(--bg); }
+  .camera-sidebar { width: 240px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto; padding: 10px; gap: 10px; }
+  .camera-sidebar > * { flex-shrink: 0; }
+  .camera-sidebar::-webkit-scrollbar { width: 4px; }
+  .camera-sidebar::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* The view is the largest box with the stream's aspect ratio (--cam-ar, set in
+     fitCamView) that fits in .camera-main, so video, overlay and drag layer line up. */
+  .camera-main { flex: 1; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; background: #000; container-type: size; }
+  .camera-video-wrap { position: relative; flex-shrink: 0; width: min(100cqw, 100cqh * var(--cam-ar, 1.7778)); aspect-ratio: var(--cam-ar, 1.7778); }
+  #camVideo { display: block; width: 100%; height: 100%; object-fit: contain; }
+  #camCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+  .cam-drag-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: crosshair; }
+  .camera-off-msg { color: var(--text3); font-family: var(--cond); letter-spacing: 2px; font-size: 13px; text-transform: uppercase; text-align: center; }
+  .camera-off-msg svg { display: block; margin: 0 auto 12px; opacity: 0.4; }
+
+  .cam-label { font-family: var(--cond); font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text2); margin-bottom: 4px; }
+  .cam-select { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--mono); font-size: 12px; padding: 7px 8px; width: 100%; outline: none; cursor: pointer; border-radius: var(--radius-sm); }
+  .cam-select:focus { border-color: var(--accent); }
+
+  .cam-slider-row { display: flex; align-items: center; gap: 6px; }
+  .cam-slider { flex: 1; min-width: 0; accent-color: var(--accent); cursor: pointer; }
+  .cam-slider-val { font-family: var(--mono); font-size: 11px; color: var(--accent); width: 32px; text-align: right; }
+
+  .cam-offset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .cam-offset-box { background: var(--surface3); border: 1px solid var(--border2); padding: 5px 8px; border-radius: var(--radius-sm); }
+  .cam-offset-label { font-family: var(--cond); font-size: 10px; color: var(--text2); letter-spacing: 1px; text-transform: uppercase; }
+  .cam-offset-input { background: transparent; border: none; color: var(--text); font-family: var(--mono); font-size: 14px; width: 100%; outline: none; }
+
+  .cam-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs); letter-spacing: 1px; text-transform: uppercase; padding: 7px 8px; cursor: pointer; transition: all 0.15s; width: 100%; text-align: center; border-radius: var(--radius-sm); }
+  .cam-btn:hover { color: var(--text); background: var(--border); }
+  .cam-btn.primary { color: var(--accent); border-color: rgba(255,140,66,0.5); }
+  .cam-btn.primary:hover { background: rgba(229,92,0,0.22); }
+  .cam-btn.success { color: var(--green); border-color: rgba(34,197,94,0.5); }
+  .cam-btn.success:hover { background: rgba(34,197,94,0.2); }
+  .cam-btn.danger { color: var(--red); border-color: rgba(239,68,68,0.5); }
+  .cam-btn.danger:hover { background: rgba(239,68,68,0.2); }
+  .cam-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .cam-divider { height: 1px; background: var(--border); margin: 2px 0; }
+
+  .cam-crosshair-style { display: flex; gap: 4px; flex-wrap: wrap; }
+  .ccs-btn { flex: 1; min-width: 40px; background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--mono); font-size: var(--btn-fs-sm); padding: 5px 0; cursor: pointer; text-align: center; transition: all 0.12s; border-radius: var(--radius-sm); }
+  .ccs-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(229,92,0,0.22); }
+
+  .cam-pos-display { background: var(--surface3); border: 1px solid var(--border2); padding: 6px 8px; font-family: var(--mono); font-size: 11px; color: var(--text2); line-height: 1.8; border-radius: var(--radius-sm); }
+  .cam-pos-row { display: flex; justify-content: space-between; }
+  .cam-pos-lbl { color: var(--text2); }
+  .cam-pos-val { color: var(--accent); }

@@ -1,0 +1,52 @@
+  /* PROBING TAB */
+  .prb-outer { display: flex; flex: 1; overflow: hidden; background: var(--bg); }
+  .prb-side { width: 236px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; padding: 14px; }
+  .prb-side.right { width: 290px; border-right: none; border-left: 1px solid var(--border); }
+  .prb-title { font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); margin: 14px 0 8px; }
+  .prb-title:first-child { margin-top: 0; }
+  .prb-param { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .prb-param label { flex: 1; font-size: 12px; color: var(--text2); }
+  .prb-param input { width: 78px; padding: 5px 8px; text-align: right; }
+  .prb-param input.bad { border-color: var(--red); }
+  .prb-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+  .prb-pages { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .prb-page-btn, .prb-seg button { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs); letter-spacing: 0.5px; text-transform: uppercase; padding: 6px 11px; cursor: pointer; border-radius: var(--radius-sm); }
+  .prb-page-btn:hover, .prb-seg button:hover { color: var(--text); }
+  .prb-page-btn.active, .prb-seg button.active { background: rgba(229,92,0,0.22); border-color: var(--accent2); color: var(--accent); }
+  .prb-seg { display: flex; gap: 6px; }
+  .prb-seg button { flex: 1; }
+  .prb-page { flex: 1; overflow-y: auto; padding: 16px; }
+  .prb-note { font-size: 12px; color: var(--text2); line-height: 1.5; margin-bottom: 12px; max-width: 620px; }
+  .prb-warn { padding: 8px 16px; background: rgba(245,158,11,0.15); border-bottom: 1px solid rgba(245,158,11,0.4); color: var(--yellow); font-size: 12px; line-height: 1.5; flex-shrink: 0; display: none; }
+  .prb-grid { display: grid; grid-template-columns: repeat(3, minmax(96px, 150px)); gap: 10px; }
+  .prb-tile { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px; cursor: pointer; color: var(--text); font-family: var(--cond); font-weight: 600; font-size: var(--btn-fs); text-align: center; }
+  .prb-tile:hover { border-color: var(--border2); color: var(--text); }
+  .prb-tile.active { border-color: var(--accent); background: var(--surface2); color: var(--accent); }
+  .prb-tile svg { display: block; width: 100%; height: auto; margin-bottom: 4px; }
+  .prb-tile .stock { fill: var(--text3); stroke: var(--text2); stroke-width: 1.5; }
+  .prb-tile .void { fill: var(--bg); stroke: var(--text2); stroke-width: 1.5; }
+  .prb-tile .move { stroke: var(--accent); stroke-width: 3.5; fill: none; }
+  .prb-tile .head { fill: var(--accent); }
+  .prb-tile .start { fill: var(--green); stroke: var(--bg); stroke-width: 1.5; }
+  .prb-sel-name { font-family: var(--cond); font-weight: 700; font-size: 17px; margin-bottom: 6px; }
+  .prb-side .tb-btn { width: 100%; padding: 10px 14px; margin-top: 8px; }
+  .prb-side .tb-btn:disabled, .prb-scripts .tb-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .prb-status { font-family: var(--mono); font-size: 12px; line-height: 1.5; margin-top: 10px; color: var(--text2); overflow-wrap: anywhere; }
+  .prb-status.ok { color: var(--green); }
+  .prb-status.err { color: var(--red); }
+  .prb-status.run { color: var(--yellow); }
+  .prb-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+  .prb-row span:first-child { color: var(--text2); font-family: var(--sans); font-size: 12px; }
+  .prb-led { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--text3); margin-right: 8px; vertical-align: -1px; }
+  .prb-led.on { background: var(--red); }
+  .prb-scripts { display: flex; flex-direction: column; height: 100%; min-height: 420px; gap: 10px; }
+  .prb-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+  .prb-files { display: flex; flex: 1; gap: 10px; min-height: 0; }
+  .prb-list { width: 235px; flex-shrink: 0; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+  .prb-file { padding: 7px 10px; cursor: pointer; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 12px; }
+  .prb-file:hover { background: var(--surface2); }
+  .prb-file.active { background: rgba(229,92,0,0.22); }
+  .prb-file small { display: block; font-family: var(--sans); font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .prb-edit { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .prb-edit textarea { flex: 1; resize: none; white-space: pre; font-family: var(--mono); font-size: 13px; line-height: 1.5; background: var(--surface); color: var(--text); border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 10px; outline: none; }
+  .prb-edit textarea:focus { border-color: var(--accent); }

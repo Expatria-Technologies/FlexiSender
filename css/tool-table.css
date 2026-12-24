@@ -1,0 +1,31 @@
+  /* TOOL TABLE */
+  .tt-th {
+    font-family: var(--cond); font-weight: 700; font-size: 10px; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--text3); text-align: left;
+    padding: 8px 12px; border-bottom: 1px solid var(--border2); white-space: nowrap;
+  }
+  .tt-row { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+  .tt-row:last-child { border-bottom: none; }
+  .tt-row.in-carousel { background: rgba(255,140,66,0.08); }
+  .tt-row.in-carousel:hover { background: rgba(255,140,66,0.15); }
+  .tt-row.current-tool { background: rgba(34,197,94,0.10); }
+  .tt-row.current-tool:hover { background: rgba(34,197,94,0.18); }
+  .tt-row:not(.in-carousel):not(.current-tool):hover { background: var(--surface2); }
+  .tt-td {
+    font-family: var(--mono); font-size: 12px; color: var(--text2);
+    padding: 9px 12px; white-space: nowrap;
+  }
+  .tt-td.pocket-badge {
+    font-weight: 700; font-size: 13px;
+  }
+  .tt-td.tool-id { color: var(--text); font-weight: 700; }
+  .tt-td.tool-name { font-family: var(--sans); color: var(--text); font-size: 12px; min-width: 120px; }
+  .tt-td.zero-val { color: var(--text3); }
+  .tt-status-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: var(--cond); font-weight: 700; font-size: 10px; letter-spacing: 1px;
+    text-transform: uppercase; padding: 3px 10px; border-radius: 20px;
+  }
+  .tt-status-pill.carousel { background: rgba(255,140,66,0.18); color: var(--accent); border: 1px solid var(--accent2); }
+  .tt-status-pill.hand { background: var(--surface3); color: var(--text3); border: 1px solid var(--border2); }
+  .tt-status-pill.active { background: rgba(34,197,94,0.18); color: var(--green); border: 1px solid var(--green2); }
