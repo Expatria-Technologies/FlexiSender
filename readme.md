@@ -24,7 +24,7 @@ FlexiSender uses **IOSender-compatible character-counting (aggressive) buffering
 - Stream halts on error with the offending line clearly identified in the console
 - **HOLD** only holds. **RUN** resumes
 - **STOP** slows the machine down first and resets once it stands still, so that the position is kept. If the hold has no effect it resets anyway, after 5 seconds at the latest. **RESET** is immediate and loses the position while the machine moves
-- While a job runs, everything that would send a command into it is refused: the console, jogging, zero, WCS, XY0, home, frame, spindle and coolant. Overrides, HOLD, STOP and RESET work, and so does what a manual tool change needs. Another file can't be opened until the job ends
+- While a job runs, everything that would send a command into it is refused: the console, jogging, zero, WCS, XY0, home, frame and spindle. Overrides, flood and mist, HOLD, STOP and RESET work, and so does what a manual tool change needs. Another file can't be opened until the job ends
 
 ### Start From Line
 **START FROM LINE** above the 3D view starts the loaded program at a line you choose, for example after a broken bit or a stopped job.
@@ -52,7 +52,7 @@ The RUN page is built from floating module tiles laid over the 3D viewport. Turn
 | Machine Position | Work (WCS) position for each axis, with machine position underneath, a G54–G59.3 selector, zero buttons, machine state and feed/spindle readouts |
 | Jogging | XY pad and Z buttons, separate XY and Z step sizes, jog feed rate, and an optional hold-to-jog mode. Always in mm, also after an inch program |
 | Overrides | Feed, rapid and spindle override sliders |
-| Spindle / Coolant | CW / CCW / OFF, RPM entry, flood and mist |
+| Spindle / Coolant | CW / CCW / OFF, RPM entry, flood and mist. Flood and mist are sent as overrides, so they also work while the machine runs or is on hold. They light up when the controller reports them on. What you set during a hold is kept when the machine resumes. grblHAL ignores them while jogging, homing or in an alarm |
 | Macros | A button for each macro on the SD card (see [Macros Tab](#macros-tab)) |
 | Console | TX/RX log, manual G-code entry with history (↑/↓), and adjustable line count |
 | Tool Table | Tool offsets, pockets and the active tool |

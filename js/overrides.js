@@ -4,6 +4,7 @@
 //   Feed:    0x90=reset100  0x91=+10%  0x92=-10%  0x93=+1%  0x94=-1%
 //   Rapid:   0x95=reset100  0x96=50%   0x97=25%
 //   Spindle: 0x99=reset100  0x9A=+10%  0x9B=-10%  0x9C=+1%  0x9D=-1%
+//   Coolant: 0xA0=flood on/off  0xA1=mist on/off
 // ═══════════════════════════════════════════════
 
 // Current known controller values (updated from Ov: status field)
@@ -90,19 +91,53 @@ function setSpindle(mode) {
   if (mode === 'OFF') document.getElementById('btnSpinOFF').classList.add('active-off');
 }
 
-let floodOn = false, mistOn = false;
+// Coolant buttons are overrides too, so they work during a job, a macro, probing and on hold.
+// They light up from the A: field of the status report, so they show what is really on.
+const COOLANT_STATES = ['IDLE', 'RUN', 'HOLD'];   // grblHAL ignores the bytes in every other state
+let coolantOn = { flood: false, mist: false };
+let coolantHeld = null;    // what is on during a hold, see coolantOnStatus()
+
 function toggleCoolant(type) {
-  if (jobRefuses('Coolant')) return;
-  if (type === 'flood') {
-    floodOn = !floodOn;
-    document.getElementById('btnFlood').classList.toggle('active', floodOn);
-  } else {
-    mistOn = !mistOn;
-    document.getElementById('btnMist').classList.toggle('active', mistOn);
+  if (!connected) { log('err', 'Not connected'); return; }
+  const name = type === 'flood' ? 'Flood' : 'Mist';
+  if (link) { log('err', 'Files are being transferred. Not sent: ' + name); return; }
+  // The Tool state reads G-code instead. The change turned the coolant off without telling the G-code parser,
+  // which skips an M8 that it thinks is active, so start from M9
+  if (tcManual()) {
+    const want = { ...coolantOn, [type]: !coolantOn[type] };
+    sendCmd('M9');
+    if (want.mist) sendCmd('M7');
+    if (want.flood) sendCmd('M8');
+    return;
   }
-  // Send appropriate coolant command
-  if (floodOn && mistOn) sendCmd('M7\nM8');
-  else if (floodOn)      sendCmd('M8');
-  else if (mistOn)       sendCmd('M7');
-  else                   sendCmd('M9');
+  rtSend(type === 'flood' ? '\xA0' : '\xA1');
+  const state = macState().split(':')[0];
+  if (state === 'HOLD' && coolantHeld) coolantHeld[type] = !coolantHeld[type];
+  log('info', name + (COOLANT_STATES.includes(state) ? ' toggled' : ' not changed. grblHAL ignores the coolant buttons in the state ' + state));
+}
+
+function showCoolant(flood, mist) {
+  coolantOn = { flood, mist };
+  document.getElementById('btnFlood').classList.toggle('active', flood);
+  document.getElementById('btnMist').classList.toggle('active', mist);
+}
+
+// grblHAL sends A: when something changed, and next to Ov: while anything is on.
+// So Ov: without A: means that the coolant is off.
+function coolantOnStatus(parts) {
+  const on = parts.find(p => p.startsWith('A:'));
+  if (on) showCoolant(on.includes('F', 2), on.includes('M', 2));
+  else if (parts.some(p => p.startsWith('Ov:'))) showCoolant(false, false);
+
+  // After a hold, grblHAL sets the coolant back to what it was when the current move was read.
+  // It reports that at once, so put it back to what was on during the hold.
+  if (parts[0].startsWith('Hold')) {
+    if (on || !coolantHeld) coolantHeld = { ...coolantOn };
+    return;
+  }
+  if (parts[0] === 'Run' && on && coolantHeld) {
+    if (coolantOn.flood !== coolantHeld.flood) rtSend('\xA0');
+    if (coolantOn.mist !== coolantHeld.mist) rtSend('\xA1');
+  }
+  coolantHeld = null;
 }

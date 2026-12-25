@@ -189,6 +189,7 @@ function onClose() {
   clearInterval(statusInterval);
   running = false; paused = false; stopping = null; gcodeLocked = false;
   rxInFlight = 0; sentQueue.length = 0;
+  showCoolant(false, false); coolantHeld = null;
   tcClear();
   tcSetup = { mode: null, options: 0, atc: false }; tcHomed = null; tcHasReference = false; tcReading = false; tcSdStopped = 0;
   updateRunButtons();
@@ -409,6 +410,7 @@ function parseStatus(s) {
     }
   }
   if (posKey) updatePosition(posKey, posVals);
+  coolantOnStatus(parts);
   placeOnStatus();
   macOnStatus(parts);
   mstOnStatus();
