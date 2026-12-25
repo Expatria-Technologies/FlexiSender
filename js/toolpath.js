@@ -109,7 +109,19 @@ function parseGcodeToToolpath(lines, wcsShift) {
     const lineNo = !hasN ? i + 1 : t && 'N' in t.words ? t.words.N : null;
     if (lineNo !== null) lineEnds.set(lineNo, segments.length);
   }
-  return { segments, cutCount, rapidCount, lineEnds, limits, badArcs, toolChanges, wcsUsed: [...wcsUsed] };
+  return { segments, cutCount, rapidCount, lineEnds, hasN, limits, badArcs, toolChanges, wcsUsed: [...wcsUsed] };
+}
+
+let executedFrom = 0;          // segments before the line the job started from
+
+function executedSetStart(index) {
+  executedFrom = 0;
+  if (executedLine) executedLine.geometry.setDrawRange(0, 0);
+  // Without N words the map has every line, and with them those that have one
+  for (let i = index - 1; i >= 0; i--) {
+    const m = toolpathHasN ? gcStrip(gcodeLines[i]).match(/^\/?\s*N\s*(\d+)/) : [0, i + 1];
+    if (m) { executedFrom = toolpathLineEnds.get(+m[1]) || 0; return; }
+  }
 }
 
 function buildToolpathMesh(segments) {
@@ -151,5 +163,5 @@ function updateExecutedPath(lineNumber) {
     executedLine.renderOrder = 1; // on top of the cut and rapid lines, which are transparent
     pathGroup.add(executedLine);
   }
-  executedLine.geometry.setDrawRange(0, segIdx * 2);
+  executedLine.geometry.setDrawRange(executedFrom * 2, Math.max(0, segIdx - executedFrom) * 2);
 }

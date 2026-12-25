@@ -1,13 +1,20 @@
 // ═══════════════════════════════════════════════
 // JOB CONTROL — character-counting pump
 // ═══════════════════════════════════════════════
-function startJob(checked) {
+let jobLead = [];            // lines to send before the program, when it starts from a line
+let jobFix = null;           // { index, line }: a program line that needs words from earlier lines
+let jobLast = null;          // last program line the controller answered, null once a job has finished
+let jobEnding = false;       // every line was answered, and the last moves may still run
+let jobWcs = null;           // the WCS that was active when the job started
+
+// checked: the warnings before the job were seen. from: index of the line to start from, see slBegin()
+function startJob(checked, from) {
   if (!connected) { log('err', 'Not connected'); return; }
   if (busyWithoutJob()) { macResume(); return; }
   if (gcodeLines.length === 0) { log('err', 'No file loaded'); return; }
   if (!running && controllerBusy()) { log('err', controllerBusy()); return; }
   if (running && !paused) return;
-  if (!running && !checked && toolpathToolChanges.length) { tcCheckJob(); return; }
+  if (!running && !checked && toolpathToolChanges.some(i => i >= (from || 0))) { tcCheckJob(from); return; }
   if (paused) {
     paused = false;
     rtSend('~');
@@ -15,12 +22,21 @@ function startJob(checked) {
     updateRunButtons();
     return;
   }
+  const start = from === undefined ? { lead: [], fix: null } : slBegin(from);
+  if (!start) return;
+  jobLead = start.lead; jobFix = start.fix;
+  jobLast = from ?? null; jobEnding = false; jobWcs = wcsActive;
+  executedSetStart(from || 0);
   running = true; paused = false;
   tcClear();
-  lineHead = 0; rxInFlight = 0; sentQueue.length = 0; segmentIndex = 0;
+  lineHead = from || 0; rxInFlight = 0; sentQueue.length = 0; segmentIndex = 0;
   esPhase = 'idle';   // ensure settings load can't intercept job oks
   updateRunButtons();
-  log('info', 'Starting job: ' + gcodeLines.length + ' lines  (RX buffer: ' + RX_BUFFER_SIZE + ' bytes)');
+  if (from !== undefined) {
+    cmdSend('', null, { quiet: true });   // after an error, grblHAL refuses G-code until an empty line
+    log('info', 'Starting from line ' + gcodeLineNos[from]);
+  }
+  log('info', 'Starting job: ' + (gcodeLines.length - lineHead) + ' lines  (RX buffer: ' + RX_BUFFER_SIZE + ' bytes)');
   pumpQueue();
 }
 
@@ -34,8 +50,9 @@ function pumpQueue() {
 function _pumpQueue() {
   const hwm = RX_BUFFER_SIZE - 1;
 
-  while (lineHead < gcodeLines.length) {
-    const raw = gcodeLines[lineHead];
+  while (jobLead.length || lineHead < gcodeLines.length) {
+    const lead = jobLead.length > 0, note = gcodeLines[lineHead];
+    const raw = lead ? jobLead[0] : jobFix && jobFix.index === lineHead ? jobFix.line : note;
     const stripped = stripComment(raw).trim().toUpperCase();
 
     // Skip blank/comment-only lines completely — don't send them and don't
@@ -50,8 +67,9 @@ function _pumpQueue() {
     if (rxInFlight + wouldCost > hwm) break;
 
     // Send — cmdSend appends '\n' exactly once.
-    cmdSend(stripped, null, { job: true, note: raw });
+    cmdSend(stripped, null, lead ? { job: true } : { job: true, note, at: lineHead });
     log('tx', stripped);
+    if (lead) { jobLead.shift(); continue; }
     lineHead++;
     updateProgress(lineHead, gcodeLines.length);
 
@@ -62,7 +80,7 @@ function _pumpQueue() {
 
   // Job complete when all lines sent AND all oks received
   if (lineHead >= gcodeLines.length && sentQueue.length === 0 && running) {
-    running = false;
+    running = false; jobEnding = true;
     log('info', '✓ Job complete');
     updateRunButtons();
     tcOnJobEnd();

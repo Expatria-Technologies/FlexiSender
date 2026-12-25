@@ -23,6 +23,18 @@ FlexiSender uses **IOSender-compatible character-counting (aggressive) buffering
 - Real-time commands (`?`, `!`, `~`, `\x18`) bypass the buffer and are never counted
 - Stream halts on error with the offending line clearly identified in the console
 
+### Start From Line
+**START FROM LINE** above the 3D view starts the loaded program at a line you choose, for example after a broken bit or a stopped job.
+
+1. **Pick the line.** Type its number in the file, tap it in the list, or step with the arrows. A white ring in the 3D view shows where the program is before that line. After a stopped job, the panel opens at the line grblHAL last reported. grblHAL only reports lines that have N numbers in the file. Without them it opens at the last line the controller had read, which is later than where the cut ended, so go back to the right line
+2. **Position the spindle.** Jog above that point, within 10 mm in X and Y. The panel shows the distance
+3. **START.** FlexiSender restores the work offset, units, plane, feed, spindle, coolant and tool length offset that the program has at that line. The spindle starts where it is, X and Y are corrected at that height, Z is fed down at the entry feed, and the program continues
+
+- **Changing the bit:** FlexiSender doesn't change it for you. If the panel says that another tool is loaded, send for example `T3 M6` in the console. For a new bit with the same number, set its length first by zeroing Z again, or with `$TCREMEASURE` on an ATC
+- **START stays off** when the state at the line can't be told from the file (after `G10`, `G92`, macros, expressions, or an incremental move from an unknown position), when another work offset is active, when Z is below the resume point, and in laser or lathe mode
+- **Rotary axes** turn to their position at the height where you left the spindle, after X and Y
+- **Tested on the grblHAL simulator only.** Try your first restart in the air
+
 ### Screen Stays On During Jobs
 The screen is kept on while the machine runs, is on hold, or waits for a tool change or a door. This covers streamed jobs, SD card runs, macros, probing and homing. Once the machine is done, the screen can sleep again.
 
