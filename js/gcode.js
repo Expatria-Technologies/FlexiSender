@@ -166,7 +166,7 @@ function gcMove(st, { words, gs }, oldMotion, draw) {
 
   // ── Canned drilling cycles (G81–G89) ──
   if (gcIsCycle(st.motion)) {
-    if (st.motion !== oldMotion) st.cycleR = st.cycleZ = st.cycleP = st.cycleQ = null;
+    if (st.motion !== oldMotion) { st.cycleR = st.cycleZ = st.cycleP = st.cycleQ = null; st.cycleX = st.cycleY = 0; }
     // As in grblHAL, incremental distances count from the current Z, and the depth from the R plane
     if ('R' in words) st.cycleR = st.absolute ? words.R : st.z + words.R;
     const rZ = st.cycleR ?? st.z;
@@ -184,16 +184,18 @@ function gcMove(st, { words, gs }, oldMotion, draw) {
     const { absolute } = st;
     const feedRetract = (st.motion === 85 || st.motion === 89); // boring cycles retract at feed
     const repeats = (!absolute && 'L' in words) ? Math.max(1, Math.round(words.L)) : 1;
-    if ('X' in words) track('X');
-    if ('Y' in words) track('Y');
+    if ('X' in words) { track('X'); st.cycleX = absolute ? words.X - st.x : words.X; }
+    if ('Y' in words) { track('Y'); st.cycleY = absolute ? words.Y - st.y : words.Y; }
     if (st.toR && absolute) st.known.Z = true;
 
     for (let i = 0; i < repeats; i++) {
-      const hx = 'X' in words ? (absolute ? words.X : st.x + words.X) : st.x;
-      const hy = 'Y' in words ? (absolute ? words.Y : st.y + words.Y) : st.y;
+      // Repeats step in X and Y by the last distances of this cycle, also those from earlier lines
+      const stepX = 'X' in words || i && st.cycleX, stepY = 'Y' in words || i && st.cycleY;
+      const hx = !stepX ? st.x : absolute ? words.X : st.x + st.cycleX;
+      const hy = !stepY ? st.y : absolute ? words.Y : st.y + st.cycleY;
       if (draw) {
-        if ('X' in words) draw.reach('X', hx);
-        if ('Y' in words) draw.reach('Y', hy);
+        if (stepX) draw.reach('X', hx);
+        if (stepY) draw.reach('Y', hy);
         draw.reach('Z', rZ); draw.reach('Z', bottomZ);
       }
       if (st.z < rZ) gcGo(st, st.x, st.y, rZ, true, draw);   // climb to R plane before moving sideways

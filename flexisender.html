@@ -123,6 +123,27 @@
   <div class="tc-btns" id="tcButtons"></div>
 </div>
 
+<!-- START FROM LINE PANEL: in the same place as the tool change panel -->
+<div class="tc-panel sl-panel" id="slPanel">
+  <div class="tc-title">Start from line</div>
+  <div class="sl-field">
+    <label for="slInput">Line</label>
+    <input type="number" id="slInput" min="1" step="1" oninput="slTyped()" onchange="slTyped()" onkeydown="if (event.key === 'Enter') this.blur()" />
+    <button class="tb-btn" onclick="slPick(slLine - 1, true)" aria-label="Previous line">▲</button>
+    <button class="tb-btn" onclick="slPick(slLine + 1, true)" aria-label="Next line">▼</button>
+  </div>
+  <div class="sl-list" id="slList"><div id="slRows"></div></div>
+  <div id="slBody"></div>
+  <div class="sl-field">
+    <label for="slFeed">Entry feed</label>
+    <input type="number" id="slFeed" min="1" step="10" value="100" oninput="slRender()" onkeydown="if (event.key === 'Enter') this.blur()" />
+    <span>mm/min</span>
+  </div>
+  <div class="tc-jog show" id="slJog"></div>
+  <div class="sl-tip">START turns the spindle on where it is, moves to the exact X and Y, then feeds Z down. <span id="slTip"></span></div>
+  <div class="tc-btns" id="slButtons"></div>
+</div>
+
 <!-- TAB BAR -->
 <div class="tab-bar">
   <button class="tab-btn active" id="tab-run" onclick="switchTab('run')">RUN</button>
@@ -436,6 +457,7 @@
         <span id="modLockIcon">🔓</span>
         <span id="modLockLabel">UNLOCKED</span>
       </button>
+      <button class="view-btn" onclick="slOpen()">START FROM LINE</button>
       <button class="view-btn active" onclick="setView('iso')">ISO</button>
       <button class="view-btn" onclick="setView('top')">TOP</button>
       <button class="view-btn" onclick="setView('front')">FRONT</button>
@@ -1201,6 +1223,7 @@
 <script src="probing-scripts/probe_z.js"></script>
 <script src="js/macros.js"></script>
 <script src="js/machine-settings.js"></script>
+<script src="js/start-line.js"></script>
 <script src="js/start.js"></script>
 </body>
 </html>

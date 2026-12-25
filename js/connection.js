@@ -40,6 +40,7 @@ let RX_BUFFER_SIZE = 128;
 let rxInFlight = 0;
 const sentQueue = [];
 let gcodeLines = [];
+let gcodeLineNos = [];         // line number in the file, which also has empty lines
 let lineHead = 0;
 let running = false, paused = false;
 let segmentIndex = 0;
@@ -192,6 +193,7 @@ function onClose() {
   probeOnClose();
   mstOnClose();
   vpTravel = null; vpRenderNote();
+  slMode = null; slRender();
   wakeSync();
 }
 
@@ -221,7 +223,7 @@ function linkSend(data) {
 // cmdSend: tracked G-code / $ command, terminated with \n
 // done: optional, called with the 'ok' or 'error:N' that answers this line
 // tag: optional, { job } for a program line, { quiet } to keep errors out of the
-// console, { note } for the comment on a tool change line
+// console, { note } for the comment on a tool change line, { at } for its index in gcodeLines
 function cmdSend(line, done, tag) {
   if (link) { log('err', controllerBusy() + '. Not sent: ' + line); return; }
   const frame = line + '\n';
@@ -273,6 +275,7 @@ function parseResponse(raw) {
     } else {
       if (pendingSettingWrite) { onSettingWriteOk(); }
     }
+    if (sent && sent.at !== undefined) jobLast = sent.at;
     if (sent && sent.done) sent.done(raw);
     tcOnAnswer(sent, raw);
     pumpQueue();
@@ -324,7 +327,7 @@ function parseResponse(raw) {
 
   // Welcome message: the controller has reset, which puts it back in G54 without
   // reporting it. 0x87 asks for a full status report, including WCS: and WCO:.
-  if (raw.startsWith('Grbl')) { wcsStale = true; rtSend('\x87'); tcOnReset('The controller was reset.'); }
+  if (raw.startsWith('Grbl')) { wcsStale = true; jobEnding = false; rtSend('\x87'); tcOnReset('The controller was reset.'); }
 
   if (raw.startsWith('[') || raw.startsWith('Grbl') || raw.startsWith('GrblHAL') || raw.startsWith('>')) {
     log('info', raw); return;
@@ -404,6 +407,7 @@ function parseStatus(s) {
   mstOnStatus();
   probeOnStatus(parts);
   tcOnStatus(parts);
+  slOnStatus();
   document.getElementById('vpStats').innerHTML =
     `X: ${machineX.toFixed(3)}&nbsp;&nbsp;Y: ${machineY.toFixed(3)}&nbsp;&nbsp;Z: ${machineZ.toFixed(3)}<br>` +
     `RX: ${rxInFlight}/${RX_BUFFER_SIZE}B&nbsp;&nbsp;QUEUE: ${sentQueue.length}`;
