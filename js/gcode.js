@@ -12,6 +12,13 @@ const GC_KNOWN_G = new Set([0, 1, 2, 3, 4, 10, 17, 18, 19, 20, 21, 28, 28.1, 30,
   59.1, 59.2, 59.3, 61, 64, 80, 81, 82, 83, 84, 85, 86, 89, 90, 91, 91.1, 92, 93, 94, 95, 97, 98, 99]);
 const GC_KNOWN_M = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 30, 48, 49, 60, 61]);
 
+// Turns a point counterclockwise about 0,0
+function gcRotate(x, y, degrees) {
+  if (!degrees) return { x, y };
+  const a = degrees * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  return { x: x * c - y * s, y: x * s + y * c };
+}
+
 function gcStrip(raw) { return raw.replace(/;.*/, '').replace(/\(.*?\)/g, '').trim().toUpperCase(); }
 
 // Splits a line into { text, words, gs, ms }, or null if there is nothing on it. A line may
@@ -39,6 +46,7 @@ function gcStart(wcsShift) {
     x: 0, y: 0, z: 0,      // position in the current WCS, in mm
     ox: 0, oy: 0, oz: 0,   // zero of the current WCS, seen from that of the first one the program moves in
     A: 0, B: 0, C: 0,      // rotary axes, as written
+    turn: 0,               // rotation of the current WCS against that first one, in degrees
     known: {},             // per axis: true, or false when the program doesn't tell where it is. Unset until it moves
     lost: null,            // { line, text } that made a position unknown
     moved: false,
@@ -63,6 +71,12 @@ function gcStart(wcsShift) {
 
 function gcCopy(st) { return { ...st, known: { ...st.known } }; }
 
+// A point in the current WCS, seen from the first WCS the program moves in
+function gcFromFirst(st, x, y, z) {
+  const p = gcRotate(x, y, st.turn);
+  return { x: p.x + st.ox, y: p.y + st.oy, z: z + st.oz };
+}
+
 function gcIsCycle(motion) { return motion >= 81 && motion <= 89; }
 
 // True if the axis words of a line belong to a G code that is no motion
@@ -71,9 +85,10 @@ function gcOwnsAxes(gs) { return gs.some(g => g === 10 || g === 28 || g === 30 |
 function gcSelectWcs(st, name) {
   if (st.moved && name !== st.wcs) {
     const d = st.wcsShift(st.wcs, name);
-    st.ox += d.x; st.oy += d.y; st.oz += d.z;
+    ({ x: st.ox, y: st.oy, z: st.oz } = gcFromFirst(st, d.x, d.y, d.z));
+    st.turn += d.turn;
     // The machine stays where it is, so its work position changes
-    st.x -= d.x; st.y -= d.y; st.z -= d.z;
+    ({ x: st.x, y: st.y } = gcRotate(st.x - d.x, st.y - d.y, -d.turn)); st.z -= d.z;
     if (st.cycleZ !== null) st.cycleZ -= d.z;
     if (st.cycleR !== null) st.cycleR -= d.z;
     gcLose(st, Object.keys(st.known), 'changes the work offset');

@@ -357,8 +357,8 @@ async function prbStartRoutine() {
     if (mstWaiting()) throw new Error(MST_WAIT_TEXT);
     if (prbTriggered) throw new Error('The probe is already triggered');
     lines = PRB_PARAMS.filter(p => p.key).map(p => `#${p.num}=${prbNumber(p.key, p.check, p.label)}`);
-    // #3031=1 would make the angle scripts rotate the WCS. Off for now, because
-    // grblHAL loses its position after a G10 on a rotated WCS.
+    // #3031=1 makes the angle scripts rotate the WCS. Off until rotation has been
+    // tested on a real machine, see issue #9.
     lines.push('#3030=' + prbMode, '#3031=0');
     const hints = {};
     (item.hints || []).forEach(k => { hints[k] = prbNumber(k, 'pos', PRB_HINTS[k].label); });

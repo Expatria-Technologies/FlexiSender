@@ -246,7 +246,8 @@ function slRender() {
 
   const { st } = plan, todo = slTodo(plan), rows = [];
   if (usable) {
-    slMarker.position.set(st.x + st.ox, st.z + st.oz, -(st.y + st.oy));
+    const at3d = gcFromFirst(st, st.x, st.y, st.z);
+    slMarker.position.set(at3d.x, at3d.z, -at3d.y);
     slMarker.scale.setScalar(spherical.radius / 120);
     const at = ['X', 'Y', 'Z', 'A', 'B', 'C'].filter(a => st.known[a]).map(a => a + ' ' + st[/[XYZ]/.test(a) ? a.toLowerCase() : a].toFixed(3));
     rows.push(['Resume at', at.join('  ') || 'The program has not moved yet']);

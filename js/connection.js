@@ -34,6 +34,9 @@ let mposX = 0, mposY = 0, mposZ = 0;
 // Last work coordinate offset. Grbl only sends WCO: every few reports (or when
 // it changes), so it has to be remembered between status reports.
 let wcoX = 0, wcoY = 0, wcoZ = 0;
+// Rotation of the active WCS in degrees, about its own zero. WCR: follows WCO: while the WCS
+// is rotated, so a WCO: without it means 0. Machine = WCO + work turned by WCR.
+let wcoR = 0;
 
 // ── IOSender-style character-counting aggressive buffer ──────────────────────
 let RX_BUFFER_SIZE = 128;
@@ -350,8 +353,9 @@ function parseStatus(s) {
     }
     if (key === 'WCO') {
       const [x, y, z] = vals.map(v => parseFloat(v) || 0);
-      if (x !== wcoX || y !== wcoY || z !== wcoZ) wcsStale = true;
-      wcoX = x; wcoY = y; wcoZ = z || 0;
+      const wcr = parts.find(p => p.startsWith('WCR:')), r = wcr ? parseFloat(wcr.slice(4)) || 0 : 0;
+      if (x !== wcoX || y !== wcoY || z !== wcoZ || r !== wcoR) wcsStale = true;
+      wcoX = x; wcoY = y; wcoZ = z || 0; wcoR = r;
     }
     if (key === 'FS' || key === 'F') {
       document.getElementById('feedVal').textContent = (vals[0] || 0) + ' mm/m';
@@ -414,17 +418,19 @@ function parseStatus(s) {
   wakeSync();
 }
 
-function fmtPos(v) { return (parseFloat(v) || 0).toFixed(3); }
+// Rounded first, so that a tiny negative value doesn't show as -0.000
+function fmtPos(v) { return (Math.round(v * 1000) / 1000 || 0).toFixed(3); }
 
-// Grbl reports either MPos or WPos depending on $10. Work = Machine - WCO.
+// Grbl reports either MPos or WPos depending on $10. Work = Machine - WCO, turned back by WCR.
 function updatePosition(key, vals) {
   const x = parseFloat(vals[0]) || 0, y = parseFloat(vals[1]) || 0, z = parseFloat(vals[2]) || 0;
   if (key === 'MPos') {
     mposX = x; mposY = y; mposZ = z;
-    machineX = x - wcoX; machineY = y - wcoY; machineZ = z - wcoZ;
+    ({ x: machineX, y: machineY } = gcRotate(x - wcoX, y - wcoY, -wcoR)); machineZ = z - wcoZ;
   } else {
     machineX = x; machineY = y; machineZ = z;
-    mposX = x + wcoX; mposY = y + wcoY; mposZ = z + wcoZ;
+    const at = gcRotate(x, y, wcoR);
+    mposX = at.x + wcoX; mposY = at.y + wcoY; mposZ = z + wcoZ;
   }
   document.getElementById('droX').textContent = fmtPos(machineX);
   document.getElementById('droY').textContent = fmtPos(machineY);
