@@ -1,0 +1,59 @@
+  /* TOUCH KEYBOARD — last item in the page column, so the open tab shrinks to stay above it */
+  #btnKeyboard { margin-left: auto; align-self: center; font-size: 18px; padding: 4px 14px; line-height: 1; }
+  #btnKeyboard.active { background: var(--accent2); border-color: var(--accent); color: #fff; }
+  /* Keep room for the modules above the keyboard; on a small screen the page scrolls to reach them */
+  body.kbd-open .main { overflow-y: auto; }
+  body.kbd-open .center-panel { min-height: 290px; }
+  .touch-kbd-overlay {
+    position: relative; flex-shrink: 0;
+    background: var(--surface); border-top: 2px solid var(--accent2);
+    z-index: 200; padding: 8px 12px 10px 12px;
+    display: none; flex-direction: row; gap: 8px;
+    box-shadow: 0 -8px 32px rgba(0,0,0,0.75);
+  }
+  .touch-kbd-overlay.visible { display: flex; }
+
+  /* Left side: input bar + QWERTY rows */
+  .kbd-main { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
+  .kbd-input-row { display: flex; gap: 6px; align-items: center; }
+  .kbd-input-display {
+    flex: 1; min-width: 0; height: 44px; background: var(--surface3); border: 1px solid var(--accent2);
+    color: var(--text); font-family: var(--mono); font-size: 18px;
+    padding: 0 10px; border-radius: var(--radius-sm); display: flex; align-items: center; gap: 14px;
+  }
+  .kbd-input-display span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #kbdLine  { flex: 1 0 auto; max-width: 100%; }
+  #kbdReply { flex: 0 1 auto; min-width: 0; font-size: 15px; }
+  #kbdRows { display: flex; flex-direction: column; gap: 5px; }
+  .kbd-row { display: flex; gap: 4px; }
+  /* Commands sent earlier: one row, those that don't fit are left out */
+  #kbdTop.recent { flex-wrap: wrap; height: 44px; overflow: hidden; }
+  #kbdTop.recent .kbd-key { display: block; flex: 0 1 auto; min-width: 56px; max-width: 300px; padding: 0 12px; font-size: 16px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kbd-hint { align-self: center; padding: 0 10px; color: var(--text2); font-size: 15px; }
+
+  /* Right side: number pad with the common G-code letters, enough for most commands */
+  .kbd-numpad { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr); gap: 5px 4px; width: clamp(276px, 26vw, 340px); flex-shrink: 0; }
+
+  /* Keys */
+  .kbd-key {
+    background: var(--surface3); border: 1px solid var(--border2);
+    color: var(--text); font-family: var(--mono); font-size: 18px; font-weight: 700;
+    height: 44px; padding: 0 2px; cursor: pointer; border-radius: var(--radius-sm);
+    transition: background 0.06s, transform 0.06s; display: flex; align-items: center;
+    justify-content: center; user-select: none; -webkit-user-select: none; flex: 1;
+    touch-action: manipulation;
+  }
+  .kbd-key:active, .kbd-key.pressed { background: var(--accent2); border-color: var(--accent); color: #fff; transform: scale(0.92); }
+  .kbd-key.action { background: rgba(229,92,0,0.18); border-color: var(--accent2); color: var(--accent); font-family: var(--cond); font-size: var(--btn-fs-sm); letter-spacing: 0.5px; }
+  .kbd-key.action:active { background: var(--accent2); color: #fff; }
+  .kbd-key.send-key { background: rgba(34,197,94,0.18); border-color: var(--green); color: var(--green); font-family: var(--cond); font-size: var(--btn-fs); letter-spacing: 1px; }
+  .kbd-key.send-key:active { background: var(--green2); color: #fff; }
+  .kbd-key.close-key { background: rgba(239,68,68,0.15); border-color: var(--red); color: var(--red); font-size: 20px; }
+  .kbd-key.close-key:active { background: var(--red2); color: #fff; }
+  .kbd-key.np-wide { grid-column: span 2; }
+  .kbd-key.np-word { color: var(--accent); }
+  @media (max-width: 800px) {   /* no room for the letters twice */
+    .kbd-numpad { grid-template-columns: repeat(3, 1fr); width: 148px; }
+    .kbd-key.np-word { display: none; }
+    .kbd-key.np-wide { grid-column: auto; }
+  }

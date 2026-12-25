@@ -1,0 +1,448 @@
+// ═══════════════════════════════════════════════
+// CONNECTION LAYER — WebSocket & USB/Serial
+// ═══════════════════════════════════════════════
+let ws            = null;          // WebSocket instance
+let serialPort    = null;          // Web Serial port
+let serialWriter  = null;          // WritableStreamDefaultWriter
+let serialReader  = null;          // ReadableStreamDefaultReader
+let serialAbort   = null;          // AbortController for read loop
+let connMode      = 'websocket';   // 'websocket' | 'serial'
+let connected     = false;
+
+let jogStepXY = 10, jogStepZ = 1, statusInterval = null;
+let _isJogging = false;
+const POLL_JOG  = 50;
+const POLL_NORM = 100;
+
+function setPollRate(ms) {
+  if (statusInterval) clearInterval(statusInterval);
+  statusInterval = setInterval(() => { if (connected) rtSend('?'); }, ms);
+}
+
+function setJogging(active) {
+  if (_isJogging === active) return;
+  _isJogging = active;
+  if (connected) setPollRate(active ? POLL_JOG : POLL_NORM);
+}
+
+let cmdHistory = [], histIdx = -1;
+let manualCmd = null;          // last console command and its reply, see sendManual()
+// machineX/Y/Z hold the WORK position (active WCS), which is what the DRO,
+// and G0 moves expect. mposX/Y/Z hold machine coords, for the 3D view.
+let machineX = 0, machineY = 0, machineZ = 0;
+let mposX = 0, mposY = 0, mposZ = 0;
+// Last work coordinate offset. Grbl only sends WCO: every few reports (or when
+// it changes), so it has to be remembered between status reports.
+let wcoX = 0, wcoY = 0, wcoZ = 0;
+
+// ── IOSender-style character-counting aggressive buffer ──────────────────────
+let RX_BUFFER_SIZE = 128;
+let rxInFlight = 0;
+const sentQueue = [];
+let gcodeLines = [];
+let lineHead = 0;
+let running = false, paused = false;
+let segmentIndex = 0;
+
+const _enc = new TextEncoder();
+function byteLen(s) { return _enc.encode(s).length; }
+
+function toggleConnect() { connected ? disconnect() : connect(); }
+
+// ── Top-level connect ─────────────────────────────────────────────────────────
+function connect() {
+  if (connMode === 'serial') connectSerial();
+  else connectWs();
+}
+
+function disconnect() {
+  if (connMode === 'serial') disconnectSerial();
+  else disconnectWs();
+}
+
+// ── WebSocket ─────────────────────────────────────────────────────────────────
+function connectWs() {
+  const url = document.getElementById('wsUrl').value.trim();
+  if (!url) return;
+  setStatus('connecting');
+  log('info', 'Connecting to ' + url + '…');
+  try {
+    ws = new WebSocket(url);
+    ws.binaryType = 'arraybuffer';
+    ws.onopen    = onOpen;
+    ws.onmessage = onMessage;
+    ws.onclose   = onClose;
+    ws.onerror   = () => { log('err', 'WebSocket error — check URL and that the controller is reachable'); };
+  } catch(e) { log('err', 'Connection failed: ' + e.message); setStatus('disconnected'); }
+}
+
+function disconnectWs() { if (ws) ws.close(); }
+
+function onMessage(evt) {
+  rxFeed(typeof evt.data === 'string' ? evt.data : new TextDecoder().decode(evt.data));
+}
+
+// Input from either connection. A file transfer takes all of it while it runs
+function rxFeed(text) {
+  if (link) { linkInput(text); return; }
+  _rxBuf += text;
+  let nl;
+  while ((nl = _rxBuf.indexOf('\n')) !== -1) {
+    const line = _rxBuf.slice(0, nl).replace(/\r$/, '').trim();
+    _rxBuf = _rxBuf.slice(nl + 1);
+    if (line) parseResponse(line);
+  }
+}
+
+// ── USB / Serial ──────────────────────────────────────────────────────────────
+async function connectSerial() {
+  if (!navigator.serial) {
+    log('err', 'Web Serial API not supported — use Chrome or Edge');
+    return;
+  }
+  try {
+    setStatus('connecting');
+    log('info', 'Opening port picker…');
+    serialPort = await navigator.serial.requestPort();
+    const baud     = parseInt(document.getElementById('optBaudRate').value)  || 115200;
+    const dataBits = parseInt(document.getElementById('optDataBits').value)  || 8;
+    const stopBits = parseInt(document.getElementById('optStopBits').value)  || 1;
+    const parity   = document.getElementById('optParity').value || 'none';
+    await serialPort.open({ baudRate: baud, dataBits, stopBits, parity });
+
+    // Update port label with port info
+    const info = serialPort.getInfo();
+    const label = info.usbVendorId
+      ? `USB ${info.usbVendorId.toString(16).toUpperCase()}:${(info.usbProductId||0).toString(16).toUpperCase()} @ ${baud}`
+      : `Serial @ ${baud}`;
+    document.getElementById('serialPortLabel').textContent = label;
+
+    serialAbort  = new AbortController();
+    serialWriter = serialPort.writable.getWriter();
+    serialReader = serialPort.readable.getReader();
+
+    // Kick off async read loop
+    serialReadLoop();
+
+    onOpen();
+    log('info', `Serial connected — ${baud} baud`);
+  } catch(e) {
+    if (e.name !== 'NotFoundError') log('err', 'Serial error: ' + e.message);
+    setStatus('disconnected');
+    serialPort = null; serialWriter = null; serialReader = null;
+  }
+}
+
+async function serialReadLoop() {
+  try {
+    while (true) {
+      const { value, done } = await serialReader.read();
+      if (done) break;
+      // value is Uint8Array — decode and feed into the same rx buffer
+      rxFeed(new TextDecoder().decode(value));
+    }
+  } catch(e) {
+    if (e.name !== 'AbortError') log('err', 'Serial read error: ' + e.message);
+  } finally {
+    // Port closed or error — trigger disconnect cleanup
+    if (connected) onClose();
+  }
+}
+
+async function disconnectSerial() {
+  try {
+    if (serialReader) { await serialReader.cancel(); serialReader.releaseLock(); serialReader = null; }
+    if (serialWriter) { serialWriter.releaseLock(); serialWriter = null; }
+    if (serialPort)   { await serialPort.close(); serialPort = null; }
+  } catch(e) { /* ignore close errors */ }
+  document.getElementById('serialPortLabel').textContent = 'No port selected';
+  onClose();
+}
+
+// ── Shared open / close handlers ─────────────────────────────────────────────
+function onOpen() {
+  connected = true;
+  rxInFlight = 0;
+  sentQueue.length = 0;
+  wcsTable = {}; wcsStale = true;
+  _rxBuf = '';
+  setStatus('connected');
+  log('info', connMode === 'serial' ? 'Serial connected' : 'WebSocket connected');
+  document.getElementById('connectBtn').textContent = 'DISCONNECT';
+  setPollRate(POLL_NORM);
+  rtSend('\x18');
+  setTimeout(() => { sentQueue.length = 0; rxInFlight = 0; cmdSend('$I+', async () => { await tcReadSetup(); vpReadTravel(); }); }, 600);
+  const fb = document.getElementById('limitsFrameBtn');
+  if (fb && progLimits) fb.disabled = false;
+}
+
+function onClose() {
+  connected = false;
+  setStatus('disconnected');
+  log('info', 'Disconnected');
+  document.getElementById('connectBtn').textContent = 'CONNECT';
+  clearInterval(statusInterval);
+  running = false; paused = false;
+  rxInFlight = 0; sentQueue.length = 0;
+  tcClear();
+  tcSetup = { mode: null, options: 0, atc: false }; tcHomed = null; tcHasReference = false; tcReading = false; tcSdStopped = 0;
+  updateRunButtons();
+  const fb = document.getElementById('limitsFrameBtn');
+  if (fb) fb.disabled = true;
+  probeOnClose();
+  mstOnClose();
+  vpTravel = null; vpRenderNote();
+  wakeSync();
+}
+
+// Receive buffer shared by both WS and Serial paths
+let _rxBuf = '';
+let link = null;               // open file transfer session, see linkSession()
+let macRun = null;             // { slot, title, ended, idle, reason } while a macro runs, see macStart()
+let macSdActive = false;       // the controller is reading a file from the card
+
+// ── Send helpers ──────────────────────────────────────────────────────────────
+
+// rtSend: real-time byte(s) — no newline, not tracked in byte counter
+function rtSend(char) {
+  if (link) linkRealtime(char);
+  else linkSend(char);
+}
+
+// linkSend: text or bytes, straight to the open connection
+function linkSend(data) {
+  if (connMode === 'serial') {
+    if (serialWriter) serialWriter.write(typeof data === 'string' ? _enc.encode(data) : data).catch(() => {});
+  } else {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(data);
+  }
+}
+
+// cmdSend: tracked G-code / $ command, terminated with \n
+// done: optional, called with the 'ok' or 'error:N' that answers this line
+// tag: optional, { job } for a program line, { quiet } to keep errors out of the
+// console, { note } for the comment on a tool change line
+function cmdSend(line, done, tag) {
+  if (link) { log('err', controllerBusy() + '. Not sent: ' + line); return; }
+  const frame = line + '\n';
+  const bytes = byteLen(frame);
+  if (connMode === 'serial') {
+    if (!serialWriter) return;
+    serialWriter.write(new TextEncoder().encode(frame)).catch(() => {});
+  } else {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(frame);
+  }
+  rxInFlight += bytes;
+  if (/G10/i.test(line)) wcsStale = true;
+  const sent = { line, bytes, done, ...tag };
+  sentQueue.push(sent);
+  tcOnSent(sent);
+}
+
+// ── Response parser ───────────────────────────────────────────────────────────
+function parseResponse(raw) {
+  if (raw.includes(' in SD file at line ')) tcSdJob = false;   // the program ends on an error
+  if (macRun && macOnLine(raw)) return;
+
+  // Status report — real-time push, not tied to any sent command
+  if (raw.startsWith('<') && raw.endsWith('>')) { parseStatus(raw.slice(1, -1)); return; }
+
+  if (placeOnLine(raw)) return;
+
+  // ok / error answers the oldest entry in sentQueue and frees its bytes
+  const answer = raw === 'ok' || raw.startsWith('error:');
+  const sent = answer ? sentQueue.shift() : undefined;
+  if (sent) rxInFlight = Math.max(0, rxInFlight - sent.bytes);
+  const hasOwner = !!(sent && sent.done);   // the sender of the line wants this answer
+
+  // Settings engine gets first look at every line during load phases
+  if (!hasOwner && esPhase !== 'idle' && settingsIntercept(raw)) return;
+
+  // Tool table accumulator — must run BEFORE the generic ok handler so it
+  // can catch the terminating 'ok' that closes the $TTLIST response stream.
+  if (!hasOwner && ttPhase === 'loading' && toolTableIntercept(raw)) return;
+
+  if (answer) {
+    if (raw !== 'ok') {
+      if (!(sent && sent.quiet)) log('err', raw + (sent ? '  ← "' + sent.line + '"' : ''));
+      onSettingWriteErr(raw);
+      // During a manual tool change no job lines are in flight, so an error
+      // comes from a jog, a touch-off or a typed command. The job survives it.
+      if (running && !tcManual() && !(sent && sent.quiet)) { running = false; updateRunButtons(); log('alarm', 'Stream halted on error. Fix G-code and restart.'); }
+    } else {
+      if (pendingSettingWrite) { onSettingWriteOk(); }
+    }
+    if (sent && sent.done) sent.done(raw);
+    tcOnAnswer(sent, raw);
+    pumpQueue();
+    updateBufDisplay();
+    return;
+  }
+
+  // $N=value lines arriving outside of load phase (e.g. user typed $$)
+  if (tryInterceptValue(raw)) { log('rx', raw); return; }
+
+  // [AXS:3:XYZ] from $I+ — update axis list for axis mask widgets
+  if (raw.startsWith('[AXS:')) {
+    const m = raw.match(/\[AXS:\d+:([A-Z]+)\]/);
+    if (m) { controllerAxes = m[1].split(''); log('info', 'Axes: ' + controllerAxes.join(',')); }
+    log('info', raw); return;
+  }
+
+  if (raw.startsWith('ALARM:')) {
+    log('alarm', raw);
+    setMachineState('ALARM');
+    running = false;
+    tcOnAlarm(raw);
+    updateRunButtons();
+    probeAbort(raw);
+    return;
+  }
+
+  if (raw.startsWith('[')) probeOnMessage(raw);
+  if (raw.startsWith('[MSG:')) tcOnMessage(raw.slice(5).replace(/\]$/, ''));
+
+  // [OPT:V,15,128] — parse actual RX buffer size from build info
+  if (raw.startsWith('[OPT:')) {
+    const m = raw.match(/\[OPT:[^,]*,(\d+),(\d+)/);
+    if (m) {
+      const reportedRx = parseInt(m[2]);
+      if (reportedRx > 0) {
+        RX_BUFFER_SIZE = reportedRx;
+        log('info', 'RX buffer: ' + RX_BUFFER_SIZE + ' bytes  planner blocks: ' + m[1]);
+      }
+    }
+    log('info', raw); return;
+  }
+
+  // [SETTING:...] lines from $ES arriving outside of esPhase guard
+  if (raw.startsWith('[SETTING:')) { tryParseSettingLine(raw); return; }
+
+  // Legacy $N=value lines from $$ outside of esPhase (e.g. user types $$)
+  if (raw.match(/^\$\d+=/) ) { tryParseSettingLine(raw); log('rx', raw); return; }
+
+  // Welcome message: the controller has reset, which puts it back in G54 without
+  // reporting it. 0x87 asks for a full status report, including WCS: and WCO:.
+  if (raw.startsWith('Grbl')) { wcsStale = true; rtSend('\x87'); tcOnReset('The controller was reset.'); }
+
+  if (raw.startsWith('[') || raw.startsWith('Grbl') || raw.startsWith('GrblHAL') || raw.startsWith('>')) {
+    log('info', raw); return;
+  }
+  log('rx', raw);
+}
+
+function parseStatus(s) {
+  const parts = s.split('|');
+  setMachineState(parts[0]);
+  let posKey = null, posVals = null;
+  for (let i = 1; i < parts.length; i++) {
+    const colon = parts[i].indexOf(':');
+    if (colon === -1) continue;
+    const key = parts[i].slice(0, colon);
+    const vals = parts[i].slice(colon + 1).split(',');
+    if (key === 'MPos' || key === 'WPos') {
+      // Applied after the loop, because WCO: can come later in the same report
+      posKey = key; posVals = vals;
+    }
+    if (key === 'WCO') {
+      const [x, y, z] = vals.map(v => parseFloat(v) || 0);
+      if (x !== wcoX || y !== wcoY || z !== wcoZ) wcsStale = true;
+      wcoX = x; wcoY = y; wcoZ = z || 0;
+    }
+    if (key === 'FS' || key === 'F') {
+      document.getElementById('feedVal').textContent = (vals[0] || 0) + ' mm/m';
+      document.getElementById('spindleVal').textContent = (vals[1] || 0) + ' RPM';
+    }
+    if (key === 'T') {
+      const tn = parseInt(vals[0]);
+      if (!isNaN(tn) && tn !== currentToolNumber) {
+        currentToolNumber = tn;
+        if (ttEntries.length) renderToolTable();
+      }
+    }
+    if (key === 'Ln' && !macRun) {   // a macro's line numbers mean nothing to the toolpath
+      const ln = parseInt(vals[0]);
+      if (tcSkipLine(ln)) continue;
+      document.getElementById('lineVal').textContent = ln;
+      segmentIndex = ln;
+      updateExecutedPath(segmentIndex);
+    }
+    if (key === 'Bf') {
+      // Display only — do NOT use Bf: to adjust rxInFlight.
+      // The Bf: value arrives asynchronously and reflects a past state;
+      // adjusting rxInFlight from it causes the exact desync bugs we are fixing.
+      document.getElementById('bufVal').textContent = vals[0] + ' blk / ' + vals[1] + ' B';
+    }
+    if (key === 'Ov') {
+      // Ov:feed,rapid,spindle  — actual values from controller, update sliders
+      const feed = parseInt(vals[0]), rapid = parseInt(vals[1]), spin = parseInt(vals[2]);
+      if (!isNaN(feed))  updateOvrDisplay('feed',    feed);
+      if (!isNaN(rapid)) updateOvrDisplay('rapid',   rapid);
+      if (!isNaN(spin))  updateOvrDisplay('spindle', spin);
+    }
+    if (key === 'Ct') {
+      const ct = parseInt(vals[0]);
+      if (!isNaN(ct) && ct !== currentToolNumber) {
+        currentToolNumber = ct;
+        if (document.getElementById('tabpanel-tooltable').classList.contains('active')) {
+          renderToolTableRows();
+        }
+        renderModTT();
+      }
+    }
+    if (key === 'WCS') {
+      const wcs = vals[0] && vals[0].toUpperCase();
+      if (WCS_NAMES.includes(wcs)) wcsActive = wcs;
+      const sel = document.getElementById('wcsSelect');
+      if (sel && [...sel.options].some(o => o.value === wcs)) sel.value = wcs;
+    }
+  }
+  if (posKey) updatePosition(posKey, posVals);
+  placeOnStatus();
+  macOnStatus(parts);
+  mstOnStatus();
+  probeOnStatus(parts);
+  tcOnStatus(parts);
+  document.getElementById('vpStats').innerHTML =
+    `X: ${machineX.toFixed(3)}&nbsp;&nbsp;Y: ${machineY.toFixed(3)}&nbsp;&nbsp;Z: ${machineZ.toFixed(3)}<br>` +
+    `RX: ${rxInFlight}/${RX_BUFFER_SIZE}B&nbsp;&nbsp;QUEUE: ${sentQueue.length}`;
+  wakeSync();
+}
+
+function fmtPos(v) { return (parseFloat(v) || 0).toFixed(3); }
+
+// Grbl reports either MPos or WPos depending on $10. Work = Machine - WCO.
+function updatePosition(key, vals) {
+  const x = parseFloat(vals[0]) || 0, y = parseFloat(vals[1]) || 0, z = parseFloat(vals[2]) || 0;
+  if (key === 'MPos') {
+    mposX = x; mposY = y; mposZ = z;
+    machineX = x - wcoX; machineY = y - wcoY; machineZ = z - wcoZ;
+  } else {
+    machineX = x; machineY = y; machineZ = z;
+    mposX = x + wcoX; mposY = y + wcoY; mposZ = z + wcoZ;
+  }
+  document.getElementById('droX').textContent = fmtPos(machineX);
+  document.getElementById('droY').textContent = fmtPos(machineY);
+  document.getElementById('droZ').textContent = fmtPos(machineZ);
+  const mxEl=document.getElementById('droMX'); if(mxEl) mxEl.textContent='M: '+fmtPos(mposX);
+  const myEl=document.getElementById('droMY'); if(myEl) myEl.textContent='M: '+fmtPos(mposY);
+  const mzEl=document.getElementById('droMZ'); if(mzEl) mzEl.textContent='M: '+fmtPos(mposZ);
+}
+
+function setMachineState(s) {
+  const badge = document.getElementById('stateBadge');
+  badge.className = 'state-badge';
+  const sl = s.toLowerCase().split(':')[0];
+  if (['idle','run','hold','alarm','jog','home','door','check','sleep','tool'].includes(sl)) badge.classList.add(sl);
+  document.getElementById('stateText').textContent = s.toUpperCase();
+}
+
+function setStatus(s) {
+  document.getElementById('statusDot').className = 'status-dot ' + s;
+  document.getElementById('statusText').textContent = s.toUpperCase();
+}
+
+function updateBufDisplay() {
+  document.getElementById('bufVal').textContent = 'RX: ' + rxInFlight + '/' + RX_BUFFER_SIZE + 'B';
+}
