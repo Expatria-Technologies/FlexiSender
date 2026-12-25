@@ -143,6 +143,7 @@ const pathGroup = new THREE.Group();   // holds the lines, placed at the program
 scene.add(pathGroup);
 let toolpathSegments = []; // [{from, to, isRapid}], from the program's work zero
 let toolpathLineEnds = new Map(); // G-code line number → segments drawn up to the end of that line
+let toolpathToolChanges = []; // lines with M6, counted from 0
 let totalMoves = 0, totalRapids = 0;
 
 // Live trace line (executed so far)

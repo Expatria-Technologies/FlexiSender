@@ -33,7 +33,8 @@ A browser-based sender for grblHAL CNC controllers with a 3D toolpath view. Plai
 | `commands.js` | `sendCmd` for buttons, reset, unlock, homing, zero, WCS selection |
 | `job-control.js` | Streaming a job (character counting), hold, resume, stop |
 | `program.js` | Loading a G-code file, progress |
-| `toolpath.js` | G-code parser, toolpath lines, executed path |
+| `gcode.js` | G-code tokenizer, and the machine state after each line of a program (`gc`) |
+| `toolpath.js` | Toolpath lines and program limits, drawn from `gcode.js`. Executed path |
 | `viewport.js` | Three.js scene, camera views, machine travel and grid (`vp`) |
 | `job-placement.js` | Work offsets, and where the job sits in the machine's travel (`place`, `wcs`) |
 | `program-limits.js` | Program extents and FRAME |
