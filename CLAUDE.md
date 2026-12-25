@@ -1,0 +1,68 @@
+# FlexiSender
+
+A browser-based sender for grblHAL CNC controllers with a 3D toolpath view. Plain HTML, CSS and JavaScript: no framework, no packages, no build step. `readme.md` describes each feature in detail. Read only the section you need.
+
+## Rules
+
+- **Browser only.** No local server, bridge or helper process. Everything goes over the open WebSocket or USB serial connection.
+- **grblHAL only.** Prefer grblHAL's own features (M6, `$TPW`, `$F=`, macros, YMODEM) to reimplementing them here.
+- Ask before a significant architectural change.
+- Zero buttons and the DRO always apply to the **active WCS** (`G10 L20 P0`). The DRO shows work coordinates.
+- WCS rotation is disabled on purpose, see issue #9. Don't turn it back on as part of other work.
+- Values that describe the machine (probe settings, camera offset) go in `flexisender.json` on the SD card, through `MST_FIELDS`. Layout, colors and connection settings stay in `localStorage`.
+- Buttons need large, readable text: `var(--btn-fs)` or `var(--btn-fs-sm)`, colored `--text` or `--text2`, never `--text3`.
+- It is used on touch screens. Give each input a label or `aria-label`, which the touch keyboard shows as the field name.
+- RUN page tiles stay inside the 3D viewer and never cover each other.
+- Probing scripts are original work. Probe Basic is GPL and this project is MIT, so don't copy its code.
+
+## Editing and publishing
+
+- Edit the source files, never `dist/`. `tools/join.py` joins them into the single `flexisender.html` that a merge to `main` publishes.
+- A new file needs its tag in `flexisender.html`, or the join fails.
+- Scripts are classic scripts sharing one global scope, not modules. They run in tag order, so code that runs while loading can only use files above it. Prefix new globals like the rest of their file.
+- A source file can't contain `</script`, `</style` or `<!--`.
+- Update `readme.md` when behavior changes.
+
+## Where things are
+
+`flexisender.html` holds all the markup. Search for `<!-- TAB: NAME -->` or an element id instead of reading it whole. The main global prefix is in brackets.
+
+| File in `js/` | What it does |
+|---|---|
+| `connection.js` | WebSocket and serial, `cmdSend` / `rtSend`, parsing of responses and status reports, DRO |
+| `commands.js` | `sendCmd` for buttons, reset, unlock, homing, zero, WCS selection |
+| `job-control.js` | Streaming a job (character counting), hold, resume, stop |
+| `program.js` | Loading a G-code file, progress |
+| `toolpath.js` | G-code parser, toolpath lines, executed path |
+| `viewport.js` | Three.js scene, camera views, machine travel and grid (`vp`) |
+| `job-placement.js` | Work offsets, and where the job sits in the machine's travel (`place`, `wcs`) |
+| `program-limits.js` | Program extents and FRAME |
+| `tool-change.js` | M6, all `$341` modes and the FlexiHAL ATC (`tc`) |
+| `jog.js`, `overrides.js` | Jogging. Overrides, spindle and coolant |
+| `console.js`, `keyboard.js` | Console log and command line. Touch keyboard (`kbd`) |
+| `probing.js` | Probing tab and routines (`prb`), also `controllerBusy()` |
+| `probing-scripts.js` | Installing and editing the scripts. Their default text is in `probing-scripts/` |
+| `file-transfer.js` | YMODEM upload, listing and reading files (`link`, `ymodem`) |
+| `macros.js` | Macros on the SD card, MACROS tab, state of `$F=` runs (`mac`) |
+| `sd-card.js` | SD card panel |
+| `machine-settings.js` | Syncing `flexisender.json` with the SD card (`mst`) |
+| `settings.js` | grblHAL settings tab (`$ESH`, `$$`) |
+| `tool-table.js`, `camera.js` | Tool table (`tt`). Camera tab (`cam`) |
+| `modules.js` | RUN page tiles: place, snap, resize, lock (`mod`) |
+| `options.js`, `tabs.js` | OPTIONS tab (`opt`). Tab switching |
+| `wake-lock.js` | Keeping the screen on (`wake`) |
+| `start.js` | First render, runs last |
+
+In `css/`, `base.css` has the colors, toolbar and tab bar, `run-page.css` the RUN page and what is inside each tile, `modules.css` the tile frames, and the others match their feature.
+
+## Sending to the controller
+
+- Use `sendCmd` for user actions. It refuses during probing, file transfers, macros and tool changes (`controllerBusy()`), except for what a manual tool change needs. Use `cmdSend` for tracked lines that need their own answer, and `rtSend` only for real-time bytes. Don't write to the socket directly, because that breaks the buffer count.
+- After an error, grblHAL refuses G-code until it gets an empty line or a `$` command.
+- While a file runs from the SD card, grblHAL drops everything except real-time commands, without an `ok`.
+- No job lines may be sent after `M6` until the tool change is over.
+- A soft reset returns to G54 without reporting it.
+
+## Testing
+
+There is no test suite in the repo. Check in a browser, and check anything that talks to the controller against the [grblHAL simulator](https://github.com/grblHAL/Simulator). Serve the page from `localhost`, and run `python3 tools/join.py` to confirm that it still joins. Say in the pull request what was not tested on real hardware.
