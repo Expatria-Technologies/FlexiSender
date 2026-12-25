@@ -67,6 +67,26 @@
   .tc-jog-steps span { width: 24px; color: var(--text2); font-family: var(--cond); font-weight: 700; }
   .tc-jog-steps .step-btn { flex: 1; }
 
+  /* START FROM LINE PANEL */
+  .sl-panel { width: 400px; }
+  .sl-field { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 15px; color: var(--text2); }
+  .sl-field label { flex-shrink: 0; }
+  .sl-field input { flex: 1; min-width: 0; background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--mono); font-size: 18px; padding: 7px 10px; outline: none; border-radius: var(--radius-sm); }
+  .sl-field input:focus { border-color: var(--accent); }
+  .sl-field .tb-btn { padding: 8px 14px; }
+  .sl-panel .tc-btns { position: sticky; bottom: -16px; margin: 0 -16px -16px; padding: 12px 16px 16px; background: var(--surface); }
+  .sl-list { position: relative; height: 140px; margin-top: 8px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border2); border-radius: var(--radius-sm); }
+  #slRows { position: relative; }
+  .sl-row { position: absolute; left: 0; right: 0; height: 28px; line-height: 28px; padding-right: 8px; font-family: var(--mono); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .sl-row span { display: inline-block; min-width: 56px; padding-right: 10px; text-align: right; color: var(--text2); }
+  .sl-row.active { background: var(--accent2); }
+  .sl-row.active span { color: #fff; }
+  .sl-facts { margin-top: 10px; font-size: 15px; line-height: 1.5; border-collapse: collapse; }
+  .sl-facts td { vertical-align: top; }
+  .sl-facts td:first-child { color: var(--text2); padding-right: 14px; white-space: nowrap; }
+  .sl-facts td:last-child { font-family: var(--mono); white-space: pre-wrap; }
+  .sl-tip { margin-top: 12px; color: var(--text2); line-height: 1.45; }
+
   /* JOG MODE TOGGLE */
   .jog-mode-toggle { display: flex; align-items: center; gap: 5px; margin-left: auto; margin-right: 4px; flex-shrink: 0; }
   .jog-mode-label { font-family: var(--cond); font-weight: 700; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: var(--text2); line-height: 1; transition: color 0.15s; white-space: nowrap; }

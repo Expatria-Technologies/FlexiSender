@@ -73,14 +73,14 @@ function tcFullReport() {
 }
 
 // ── Checks before a job starts ────────────────────────────────────────────────
-async function tcCheckJob() {
+async function tcCheckJob(from) {
   if (tc && tc.kind === 'check') return;
-  const check = tc = { kind: 'check', warnings: null };
+  const check = tc = { kind: 'check', warnings: null, from };
   await Promise.race([tcReadSetup(), new Promise(resolve => setTimeout(resolve, 2000))]);
   if (tc !== check) return;
   check.warnings = tcJobWarnings();
   if (check.warnings.length) tcRender();
-  else startJob(true);
+  else { tc = null; startJob(true, from); }
 }
 
 function tcJobWarnings() {
@@ -404,7 +404,7 @@ function tcView() {
   return tc.kind === 'macro' ? tcMacroView() : tcManualView();
 }
 
-function tcStartAnyway() { tc = null; tcRender(); startJob(true); }
+function tcStartAnyway() { const { from } = tc; tc = null; tcRender(); startJob(true, from); }
 
 function tcMacroView() {
   const held = tc.state === 'Hold';

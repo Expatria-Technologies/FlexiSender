@@ -84,8 +84,10 @@ function handleDrop(e) {
 }
 
 function processGcode(text, name) {
-  gcodeLines=text.split('\n').map(l=>l.trim()).filter(l=>l.length>0);
-  lineHead=0; segmentIndex=0;
+  gcodeLines=[]; gcodeLineNos=[];
+  text.split('\n').forEach((l,i)=>{ l=l.trim(); if(l) { gcodeLines.push(l); gcodeLineNos.push(i+1); } });
+  lineHead=0; segmentIndex=0; jobLast=null; jobWcs=null; executedFrom=0;
+  slReset();
   document.getElementById('fileName').textContent=name;
   updateProgress(0,gcodeLines.length);
 
