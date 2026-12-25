@@ -57,7 +57,7 @@ The RUN page is built from floating module tiles laid over the 3D viewport. Turn
 
 The **⌨** button at the right of the tab bar opens a touch keyboard on any tab. It types into the focused text or number field. With no field focused, it sends console commands and shows the controller's reply, also when the Console module is off. Tap an earlier command above the keys, or in the console log, to put it back in the line and send it again.
 
-The position display always shows work coordinates in the active WCS. The zero buttons, on the position display and on the camera tab, also apply to the active WCS. FlexiSender tracks the controller's `WCO:` offset, so it shows the correct values whether `$10` reports machine or work position.
+The position display always shows work coordinates in the active WCS. The zero buttons, on the position display and on the camera tab, also apply to the active WCS. FlexiSender tracks the controller's `WCO:` offset, so it shows the correct values whether `$10` reports machine or work position. It also follows a rotated WCS (`G10 L2 P1 R5`) if the firmware reports the rotation as `WCR:`. grblHAL's own releases don't do that yet, and the position is wrong there while a WCS is rotated.
 
 ### SD Card
 - **Upload & Open** loads a file into the sender and uploads it to the controller's SD card over HTTP
@@ -119,7 +119,7 @@ The routines are grblHAL macros (`probe_*.macro`) that run on the controller. In
 - Needs grblHAL build 20241116 or later with `NGC_EXPRESSIONS_ENABLE`, and an SD card or littlefs as the root file system
 - Uploads use YMODEM over the open WebSocket or USB connection, so nothing else has to run on the computer. The firmware needs `SDCARD_ENABLE` set to 2 (`YM` in the `[NEWOPT:]` line of `$I+`). Without it, use **SAVE A COPY** and put the scripts on the card yourself
 - Every upload is read back and compared. If an upload is interrupted, the script on the controller may be left empty and has to be uploaded again
-- Edge angles are measured and shown, but the work coordinates are not rotated to follow the stock. That option is off until problems with WCS rotation in grblHAL are sorted out
+- Edge angles are measured and shown, but the work coordinates are not rotated to follow the stock. That option is off until WCS rotation has been tested on a real machine
 - Distances and feed rates are in mm
 - Parameters are passed in `#3013`–`#3032`, with Probe Basic's numbers where it has the same setting
 - **Try new or edited scripts in the air first, with a hand on the stop button.** The scripts have been tested on the grblHAL simulator, but not yet on a real machine

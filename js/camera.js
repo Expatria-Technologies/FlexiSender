@@ -234,11 +234,14 @@ function setCrosshairColor(color) {
 }
 
 // ── Position display ───────────────────────────────────────────────────────
+// The offset is along the machine's axes. This gives it along those of the active WCS
+function camWorkOffset() { return gcRotate(camOffsetX, camOffsetY, -wcoR); }
+
 function updateCamPositionDisplay() {
   // Spindle = current machine pos
   const sx = machineX, sy = machineY;
   // Camera pos = spindle + offset
-  const cx = sx + camOffsetX, cy = sy + camOffsetY;
+  const off = camWorkOffset(), cx = sx + off.x, cy = sy + off.y;
   document.getElementById('camSpindlePos').textContent =
     'X:' + sx.toFixed(3) + ' Y:' + sy.toFixed(3);
   document.getElementById('camCameraPos').textContent =
@@ -254,7 +257,7 @@ function updateCamPositionDisplay() {
 function measureOffset() {
   if (!connected) { log('err', 'Not connected'); return; }
   if (!camMeasuring) {
-    camMeasureStartPos = { x: machineX, y: machineY };
+    camMeasureStartPos = { x: mposX, y: mposY };
     camMeasuring = true;
     log('info', 'Camera offset: spindle position recorded at X:' + machineX.toFixed(3) + ' Y:' + machineY.toFixed(3));
     log('info', 'Now jog so the camera crosshair is over the same point, then click MEASURE OFFSET again.');
@@ -262,8 +265,8 @@ function measureOffset() {
     document.querySelector('[onclick="measureOffset()"]').classList.add('primary');
   } else {
     // Second click — compute offset
-    camSetOffset('X', (machineX - camMeasureStartPos.x).toFixed(4));
-    camSetOffset('Y', (machineY - camMeasureStartPos.y).toFixed(4));
+    camSetOffset('X', (mposX - camMeasureStartPos.x).toFixed(4));
+    camSetOffset('Y', (mposY - camMeasureStartPos.y).toFixed(4));
     camMeasuring = false;
     document.querySelector('[onclick="measureOffset()"]').textContent = '📏 MEASURE OFFSET';
     document.querySelector('[onclick="measureOffset()"]').classList.remove('primary');
@@ -296,8 +299,7 @@ function goToCamera() {
   // Camera is at machineX+offsetX, machineY+offsetY
   // To put camera at origin (0,0 WCS), move spindle to -offset
   // But typical use: move spindle to camera's current ground position
-  const tx = machineX + camOffsetX;
-  const ty = machineY + camOffsetY;
+  const off = camWorkOffset(), tx = machineX + off.x, ty = machineY + off.y;
   sendCmd('G0 X' + tx.toFixed(4) + ' Y' + ty.toFixed(4));
   log('info', 'Moving spindle to camera position');
 }
@@ -305,8 +307,7 @@ function goToCamera() {
 // Move BACK — move spindle back by offset (camera had been at the point, now spindle goes there)
 function goToSpindle() {
   if (!camReady()) return;
-  const tx = machineX - camOffsetX;
-  const ty = machineY - camOffsetY;
+  const off = camWorkOffset(), tx = machineX - off.x, ty = machineY - off.y;
   sendCmd('G0 X' + tx.toFixed(4) + ' Y' + ty.toFixed(4));
   log('info', 'Moving spindle back from camera position');
 }
@@ -319,7 +320,8 @@ function zeroAtCrosshair() {
   // knowing the pixel-to-mm scale we can only zero at camera center
   // Set WCS origin at camera position: G10 L20 sets current position to 0
   // but we need to account for the offset, so we move spindle there first
-  sendCmd('G10 L20 P0 X' + camOffsetX.toFixed(4) + ' Y' + camOffsetY.toFixed(4));
+  const off = camWorkOffset();
+  sendCmd('G10 L20 P0 X' + off.x.toFixed(4) + ' Y' + off.y.toFixed(4));
   log('info', 'WCS zeroed at camera position');
 }
 

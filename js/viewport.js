@@ -277,8 +277,9 @@ function setView(v) {
 function fitView() {
   if (toolpathSegments.length === 0) return;
   const box = new THREE.Box3();
-  toolpathSegments.forEach(s => { box.expandByPoint(s.from); box.expandByPoint(s.to); });
-  box.translate(pathGroup.position);
+  const p = new THREE.Vector3();
+  pathGroup.updateMatrix();
+  toolpathSegments.forEach(s => [s.from, s.to].forEach(v => box.expandByPoint(p.copy(v).applyMatrix4(pathGroup.matrix))));
   const center = new THREE.Vector3(); box.getCenter(center);
   const size = new THREE.Vector3(); box.getSize(size);
   target.copy(center);

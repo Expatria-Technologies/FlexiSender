@@ -1,7 +1,8 @@
 // ═══════════════════════════════════════════════
 // TOOLPATH BUILDER — draws what gcStep() reads from the program
 // ═══════════════════════════════════════════════
-// wcsShift(from, to) gives how far the zero of work offset `to` is from that of `from`.
+// wcsShift(from, to) gives where the zero of work offset `to` is in `from`, and how far `to` is
+// turned against it: { x, y, z, turn }.
 // Names are 'G54' to 'G59.3', or null for the one that is active when the program starts.
 function parseGcodeToToolpath(lines, wcsShift) {
   const segments = [];
@@ -14,7 +15,7 @@ function parseGcodeToToolpath(lines, wcsShift) {
   const st = gcStart(wcsShift);
 
   // Z → Three.js Y (up), Y → Three.js -Z (away from viewer)
-  const toVec = p => new THREE.Vector3(p.X + st.ox, p.Z + st.oz, -(p.Y + st.oy));
+  const toVec = p => { const q = gcFromFirst(st, p.X, p.Y, p.Z); return new THREE.Vector3(q.x, q.z, -q.y); };
   const move = (a, b, isRapid) => {
     const from = toVec(a), to = toVec(b);
     if (from.distanceTo(to) < 0.0001) return;

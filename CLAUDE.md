@@ -8,7 +8,7 @@ A browser-based sender for grblHAL CNC controllers with a 3D toolpath view. Plai
 - **grblHAL only.** Prefer grblHAL's own features (M6, `$TPW`, `$F=`, macros, YMODEM) to reimplementing them here.
 - Ask before a significant architectural change.
 - Zero buttons and the DRO always apply to the **active WCS** (`G10 L20 P0`). The DRO shows work coordinates.
-- WCS rotation is disabled on purpose, see issue #9. Don't turn it back on as part of other work.
+- The DRO, 3D view and camera follow a rotated WCS (`WCR:` in the status report), but the probing scripts are kept from setting a rotation on purpose, see issue #9. Don't turn that on as part of other work.
 - Values that describe the machine (probe settings, camera offset) go in `flexisender.json` on the SD card, through `MST_FIELDS`. Layout, colors and connection settings stay in `localStorage`.
 - Buttons need large, readable text: `var(--btn-fs)` or `var(--btn-fs-sm)`, colored `--text` or `--text2`, never `--text3`.
 - It is used on touch screens. Give each input a label or `aria-label`, which the touch keyboard shows as the field name.
