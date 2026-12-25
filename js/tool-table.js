@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════
 // TOOL TABLE
-// Sends $TTLIST and parses LinuxCNC-format lines:
+// Sends $TTLIST and parses LinuxCNC-format lines, which may be wrapped in [TOOL: ]:
 //   P<pocket> T<tool> [X<off>] [Y<off>] [Z<off>] [D<dia>] [; name]
 // Pocket > 0 → tool physically in carousel slot.
 // Pocket = 0 → tool known but hand-loaded / stored.
@@ -11,9 +11,11 @@ let ttEntries       = [];     // parsed entries from last $TTLIST response
 let currentToolNumber = 0;   // updated from Ct: status field
 let ttPhase         = 'idle'; // 'idle' | 'loading'
 let _ttLines        = [];     // raw lines accumulating during load
+let ttPlain         = false;  // the plain $TTLIST is being tried
 
 // ── Parse one LinuxCNC tool-table line ────────────────────────────────────────
 function parseToolTableLine(line) {
+  line = line.replace(/^\[TOOL:(.*)\]$/, '$1');
   const semi  = line.indexOf(';');
   const name  = semi >= 0 ? line.slice(semi + 1).trim() : '';
   const body  = semi >= 0 ? line.slice(0, semi) : line;
@@ -197,7 +199,10 @@ function loadToolTable() {
   ttPhase    = 'loading';
   if (tabBtn) tabBtn.disabled = true;
   if (modBtn) modBtn.disabled = true;
-  sendCmd('$TTLIST');
+  // grblHAL refuses the plain $TTLIST since build 20261204, unless the plugin says
+  // that it takes no arguments. Then an older build can refuse the =, so try both
+  ttPlain = false;
+  sendCmd('$TTLIST=');
 }
 
 // ── Intercept $TTLIST response lines inside parseResponse ─────────────────────
@@ -216,6 +221,12 @@ function toolTableIntercept(raw) {
     log('info', 'Tool table: ' + ttEntries.length + ' entr' + (ttEntries.length === 1 ? 'y' : 'ies'));
     return true;
   }
+  if (raw === 'error:3' && !ttPlain) {
+    ttPlain  = true;
+    _ttLines = [];
+    sendCmd('$TTLIST');
+    return true;
+  }
   if (raw.startsWith('error:')) {
     ttPhase  = 'idle';
     _ttLines = [];
@@ -225,6 +236,7 @@ function toolTableIntercept(raw) {
     if (tabBtn) tabBtn.disabled = false;
     if (modBtn) modBtn.disabled = false;
     log('err', '$TTLIST: ' + raw);
+    cmdSend('', null, { quiet: true });   // grblHAL refuses G-code after an error until an empty line
     return true;
   }
   // Accumulate any data line — $TTLIST emits one LinuxCNC-format entry per tool

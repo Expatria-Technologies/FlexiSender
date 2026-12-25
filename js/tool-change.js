@@ -160,7 +160,8 @@ function tcOnStatus(parts) {
     if (!tcSdJob) tcStartSd();
     if (tcSdLinesOff && !macRun) tcShowSdProgress(parseFloat(fields.SD));
   }
-  else if (!full) tcSdStopped = 0;
+  // The macro's own reports leave out SD: too, so give the stop a second to be handled
+  else if (!full && Math.abs(Date.now() - tcSdStopped) > 1000) tcSdStopped = 0;
   if (full) tcReportWaiters.splice(0).forEach(resolve => resolve());
 
   const over = ['Idle', 'Run', 'Check'].includes(state);
@@ -190,7 +191,10 @@ function tcOnStatus(parts) {
   if (tcMacroRan && state === 'Idle' && !running && !tcSdJob) tcOnJobEnd();
 }
 
-function tcStartSd() { tcSdJob = true; tcSdLinesOff = false; tcSdChange = false; tcMessages = []; }
+function tcStartSd() {
+  if (tc && tc.kind === 'failed') tc = null;   // a message from the job before
+  tcSdJob = true; tcSdStopped = 0; tcSdLinesOff = false; tcSdChange = false; tcMessages = [];
+}
 
 function tcBeginManual() {
   tc = { kind: 'manual', tool: tcGate ? tcGate.tool : null, name: tcGate ? tcGate.name : '', state: 'Tool', still: 0, pos: null,
@@ -264,7 +268,7 @@ function tcFail(title, text) {
 }
 
 function tcFailStuck() {
-  tcFail('Restart the controller', 'It still has the SD card program open and takes no more commands. RESET does not clear this, so switch the controller off and on.');
+  tcFail('Restart the controller', 'It takes no more commands after a stop in the middle of a tool change from the SD card. RESET does not clear this, so switch the controller off and on.');
   tcSdStopped = Infinity;   // say it once
 }
 
@@ -291,7 +295,7 @@ function tcOnReset(text) {
 // STOP and RESET in FlexiSender
 function tcOnStop() {
   if (tcSdJob) tcSdStopped = Date.now();
-  const macro = tcSetup.atc && (!!tcGate || (tc && tc.kind === 'macro'));
+  const macro = tcSetup.atc && (!!tcGate || tcSdChange);
   tcClear();
   tcStopping = true;
   if (macro) tc = { kind: 'failed', title: 'The tool change was stopped', lines: ['Check the spindle, the drawbar and the carousel, and which tool is loaded, before you go on.'] };
@@ -416,6 +420,8 @@ function tcMacroView() {
     sub: tcGate ? tcGate.name : '',
     notes: held ? (paused ? ['On hold.'] : asks.length ? asks : latest.length ? latest : ['Waiting for a cycle start.'])
                 : ['The controller is changing the tool. Jogging and commands are off until it is done.', ...latest],
+    // Older versions of the plugin's tc.macro leave it on
+    warnings: held && !paused && asks.length && tcSpindleOn ? ['The spindle is on. Do not touch the tool. Press STOP, and put a tc.macro on the SD card that stops the spindle.'] : [],
     buttons: [['CONTINUE', 'tcContinue', held, 'success'], ['STOP', 'tcStop', true, 'danger']] };
 }
 
@@ -459,4 +465,8 @@ function tcManualView() {
   return view;
 }
 
-setInterval(() => { if (tcActive()) tcRender(); }, 500);
+setInterval(() => {
+  // It can also stop answering altogether
+  if (tcSdStopped && Date.now() - Math.max(tcSdStopped, tcLastReport) > 3000) tcFailStuck();
+  if (tcActive()) tcRender();
+}, 500);
