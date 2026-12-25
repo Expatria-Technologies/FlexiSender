@@ -7,7 +7,7 @@ function startJob(checked) {
   if (gcodeLines.length === 0) { log('err', 'No file loaded'); return; }
   if (!running && controllerBusy()) { log('err', controllerBusy()); return; }
   if (running && !paused) return;
-  if (!running && !checked && gcodeLines.some(tcIsChange)) { tcCheckJob(); return; }
+  if (!running && !checked && toolpathToolChanges.length) { tcCheckJob(); return; }
   if (paused) {
     paused = false;
     rtSend('~');
