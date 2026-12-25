@@ -186,6 +186,8 @@ function tcOnStatus(parts) {
     // The program is on the controller, so its M6 cannot be seen. A pause can.
     // Macro buttons use HOLD and RUN for their own pauses
     tc = state === 'Hold' && (tcSdChange || !macRun) ? { kind: 'macro', sd: true, state } : null;
+  } else if (tc && tc.sd) {
+    tc = null;   // the program ended before a report showed that the pause was over
   }
   tcRender();
   if (tcMacroRan && state === 'Idle' && !running && !tcSdJob) tcOnJobEnd();
