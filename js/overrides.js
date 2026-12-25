@@ -93,9 +93,9 @@ function setSpindle(mode) {
 
 // Coolant buttons are overrides too, so they work during a job, a macro, probing and on hold.
 // They light up from the A: field of the status report, so they show what is really on.
+// After a hold, grblHAL can put the coolant back to what it was. That is left as it is.
 const COOLANT_STATES = ['IDLE', 'RUN', 'HOLD'];   // grblHAL ignores the bytes in every other state
 let coolantOn = { flood: false, mist: false };
-let coolantHeld = null;    // what is on during a hold, see coolantOnStatus()
 
 function toggleCoolant(type) {
   if (!connected) { log('err', 'Not connected'); return; }
@@ -112,7 +112,6 @@ function toggleCoolant(type) {
   }
   rtSend(type === 'flood' ? '\xA0' : '\xA1');
   const state = macState().split(':')[0];
-  if (state === 'HOLD' && coolantHeld) coolantHeld[type] = !coolantHeld[type];
   log('info', name + (COOLANT_STATES.includes(state) ? ' toggled' : ' not changed. grblHAL ignores the coolant buttons in the state ' + state));
 }
 
@@ -128,16 +127,4 @@ function coolantOnStatus(parts) {
   const on = parts.find(p => p.startsWith('A:'));
   if (on) showCoolant(on.includes('F', 2), on.includes('M', 2));
   else if (parts.some(p => p.startsWith('Ov:'))) showCoolant(false, false);
-
-  // After a hold, grblHAL sets the coolant back to what it was when the current move was read.
-  // It reports that at once, so put it back to what was on during the hold.
-  if (parts[0].startsWith('Hold')) {
-    if (on || !coolantHeld) coolantHeld = { ...coolantOn };
-    return;
-  }
-  if (parts[0] === 'Run' && on && coolantHeld) {
-    if (coolantOn.flood !== coolantHeld.flood) rtSend('\xA0');
-    if (coolantOn.mist !== coolantHeld.mist) rtSend('\xA1');
-  }
-  coolantHeld = null;
 }

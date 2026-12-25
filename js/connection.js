@@ -189,7 +189,7 @@ function onClose() {
   clearInterval(statusInterval);
   running = false; paused = false; stopping = null; gcodeLocked = false;
   rxInFlight = 0; sentQueue.length = 0;
-  showCoolant(false, false); coolantHeld = null;
+  showCoolant(false, false);
   tcClear();
   tcSetup = { mode: null, options: 0, atc: false }; tcHomed = null; tcHasReference = false; tcReading = false; tcSdStopped = 0;
   updateRunButtons();
