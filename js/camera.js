@@ -293,6 +293,7 @@ function camReady() {
 }
 
 // ── Move commands ──────────────────────────────────────────────────────────
+// The targets are absolute and in mm, whatever the last program left active
 // Move TO camera position — spindle moves to where camera currently is
 function goToCamera() {
   if (!camReady()) return;
@@ -300,7 +301,7 @@ function goToCamera() {
   // To put camera at origin (0,0 WCS), move spindle to -offset
   // But typical use: move spindle to camera's current ground position
   const off = camWorkOffset(), tx = machineX + off.x, ty = machineY + off.y;
-  sendCmd('G0 X' + tx.toFixed(4) + ' Y' + ty.toFixed(4));
+  sendCmd('G21 G90 G0 X' + tx.toFixed(4) + ' Y' + ty.toFixed(4));
   log('info', 'Moving spindle to camera position');
 }
 
@@ -308,7 +309,7 @@ function goToCamera() {
 function goToSpindle() {
   if (!camReady()) return;
   const off = camWorkOffset(), tx = machineX - off.x, ty = machineY - off.y;
-  sendCmd('G0 X' + tx.toFixed(4) + ' Y' + ty.toFixed(4));
+  sendCmd('G21 G90 G0 X' + tx.toFixed(4) + ' Y' + ty.toFixed(4));
   log('info', 'Moving spindle back from camera position');
 }
 
@@ -321,7 +322,7 @@ function zeroAtCrosshair() {
   // Set WCS origin at camera position: G10 L20 sets current position to 0
   // but we need to account for the offset, so we move spindle there first
   const off = camWorkOffset();
-  sendCmd('G10 L20 P0 X' + off.x.toFixed(4) + ' Y' + off.y.toFixed(4));
+  sendCmd('G21 G10 L20 P0 X' + off.x.toFixed(4) + ' Y' + off.y.toFixed(4));
   log('info', 'WCS zeroed at camera position');
 }
 

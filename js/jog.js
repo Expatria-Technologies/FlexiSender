@@ -1,6 +1,8 @@
 // ═══════════════════════════════════════════════
 // JOGGING — step sizes, jog buttons and arrow keys
 // ═══════════════════════════════════════════════
+// Jogs are in mm. A program can leave the controller in inches (G20), so each one says G21,
+// which only counts for that jog.
 function setStepXY(v) {
   jogStepXY = v;
   document.querySelectorAll('.xy-step-btn').forEach(b => b.classList.toggle('active', parseFloat(b.textContent) === v));
@@ -12,7 +14,7 @@ function setStepZ(v) {
 }
 
 function startJog(dir) {
-  if (!connected || macBusy()) return;
+  if (!connected || macBusy() || jobRefuses('Jog')) return;
   const f = document.getElementById('jogFeed').value;
   const step = jogStepXY;
 
@@ -23,7 +25,7 @@ function startJog(dir) {
     const xSign = xPart[1] === '+' ? '' : '-';
     const ySign = yPart[1] === '+' ? '' : '-';
     setJogging(true);
-    sendCmd('$J=G91 X' + xSign + step + ' Y' + ySign + step + ' F' + f);
+    sendCmd('$J=G91 G21 X' + xSign + step + ' Y' + ySign + step + ' F' + f);
     return;
   }
 
@@ -31,7 +33,7 @@ function startJog(dir) {
   const axis = dir[0], sign = dir[1] === '+' ? '' : '-';
   const axisStep = axis === 'Z' ? jogStepZ : jogStepXY;
   setJogging(true);
-  sendCmd('$J=G91 ' + axis + sign + axisStep + ' F' + f);
+  sendCmd('$J=G91 G21 ' + axis + sign + axisStep + ' F' + f);
 }
 
 function stopJog() {
@@ -142,7 +144,7 @@ document.addEventListener('keydown', e => {
   const axis = dir[0], sign = dir[1] === '+' ? '' : '-';
   // Highlight the corresponding jog button
   highlightJogBtn(dir, true);
-  sendCmd('$J=G91 ' + axis + sign + KEYBOARD_JOG_DIST + ' F' + f);
+  sendCmd('$J=G91 G21 ' + axis + sign + KEYBOARD_JOG_DIST + ' F' + f);
 });
 
 document.addEventListener('keyup', e => {
@@ -160,6 +162,14 @@ function cancelKbJog() {
   kbJogKey    = null;
   stopJog();
 }
+
+// The browser doesn't report a release that happens in another window, so stop a held jog now
+function jogRelease() {
+  cancelKbJog();
+  if (_jogHoldActive) { _jogHoldActive = false; stopJog(); }
+}
+window.addEventListener('blur', jogRelease);
+document.addEventListener('visibilitychange', () => { if (document.hidden) jogRelease(); });
 
 function highlightJogBtn(dir, on) {
   // Map dir to the button text content for visual feedback

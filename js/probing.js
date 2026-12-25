@@ -175,7 +175,7 @@ let prbBuild = 0, prbNewOpt = null;   // from $I+
 function prbEl(id) { return document.getElementById(id); }
 function probeBusy() { return prbRun !== null; }
 // Says what keeps the controller from taking other commands, or ''
-function controllerBusy() { return probeBusy() ? 'Probing is running' : prbFileBusy ? 'Files are being transferred' : tcActive() ? 'A tool change is in progress' : macBusy() ? 'A macro is running' : ''; }
+function controllerBusy() { return stopping ? 'The machine is stopping' : probeBusy() ? 'Probing is running' : prbFileBusy ? 'Files are being transferred' : tcActive() ? 'A tool change is in progress' : macBusy() ? 'A macro is running' : ''; }
 
 function prbLoadState() {
   PRB_PARAMS.forEach(p => { if (p.key) prbValues[p.key] = String(p.def); });
@@ -393,6 +393,5 @@ async function prbStartRoutine() {
 
 function prbStop() {
   if (!probeBusy()) return;
-  rtSend('!');
-  setTimeout(sendReset, 150);
+  holdThenReset(sendReset);
 }

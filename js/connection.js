@@ -46,6 +46,7 @@ let gcodeLines = [];
 let gcodeLineNos = [];         // line number in the file, which also has empty lines
 let lineHead = 0;
 let running = false, paused = false;
+let gcodeLocked = false;       // the last answer was an error, see sendCmd()
 let segmentIndex = 0;
 
 const _enc = new TextEncoder();
@@ -186,7 +187,7 @@ function onClose() {
   log('info', 'Disconnected');
   document.getElementById('connectBtn').textContent = 'CONNECT';
   clearInterval(statusInterval);
-  running = false; paused = false;
+  running = false; paused = false; stopping = null; gcodeLocked = false;
   rxInFlight = 0; sentQueue.length = 0;
   tcClear();
   tcSetup = { mode: null, options: 0, atc: false }; tcHomed = null; tcHasReference = false; tcReading = false; tcSdStopped = 0;
@@ -258,6 +259,7 @@ function parseResponse(raw) {
   // ok / error answers the oldest entry in sentQueue and frees its bytes
   const answer = raw === 'ok' || raw.startsWith('error:');
   const sent = answer ? sentQueue.shift() : undefined;
+  if (answer) gcodeLocked = raw !== 'ok';
   if (sent) rxInFlight = Math.max(0, rxInFlight - sent.bytes);
   const hasOwner = !!(sent && sent.done);   // the sender of the line wants this answer
 
@@ -341,6 +343,7 @@ function parseResponse(raw) {
 function parseStatus(s) {
   const parts = s.split('|');
   setMachineState(parts[0]);
+  stopOnStatus(parts[0]);
   let posKey = null, posVals = null;
   for (let i = 1; i < parts.length; i++) {
     const colon = parts[i].indexOf(':');

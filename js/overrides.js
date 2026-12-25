@@ -77,6 +77,7 @@ function applyOverride(type, target) {
 }
 
 function setSpindle(mode) {
+  if (jobRefuses('Spindle')) return;
   const rpm = parseInt(document.getElementById('spindleRPM').value) || 0;
   if (mode === 'CW')  sendCmd('M3 S' + rpm);
   if (mode === 'CCW') sendCmd('M4 S' + rpm);
@@ -91,6 +92,7 @@ function setSpindle(mode) {
 
 let floodOn = false, mistOn = false;
 function toggleCoolant(type) {
+  if (jobRefuses('Coolant')) return;
   if (type === 'flood') {
     floodOn = !floodOn;
     document.getElementById('btnFlood').classList.toggle('active', floodOn);

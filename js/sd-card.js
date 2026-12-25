@@ -115,8 +115,7 @@ function sdRunSelected() {
   if (!connected) { log('err', 'Not connected — cannot run SD file'); return; }
   // GrblHAL / FluidNC: $F=/filename.nc
   const cmd = '$F=/' + file.replace(/^\/+/, '');
-  sendCmd(cmd);
-  log('info', `Running SD file: ${file}`);
+  if (sendCmd(cmd)) log('info', `Running SD file: ${file}`);
   closeSdPanel();
 }
 

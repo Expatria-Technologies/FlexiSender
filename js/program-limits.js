@@ -47,7 +47,7 @@ function renderProgLimits() {
 }
 
 function frameProgram() {
-  if (!connected || !progLimits) return;
+  if (!connected || !progLimits || jobRefuses('FRAME')) return;
   const safeZ = parseFloat(document.getElementById('limitsSafeZ').value);
   if (isNaN(safeZ)) { log('err', 'Frame: invalid Safe Z value'); return; }
 
