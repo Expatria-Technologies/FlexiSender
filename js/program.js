@@ -1,8 +1,15 @@
 // ═══════════════════════════════════════════════
 // FILE LOADING
 // ═══════════════════════════════════════════════
+// The job is sent from the loaded file, so another one can't replace it while it runs
+function jobKeepsFile() {
+  if (running) log('err', 'A job is running. Stop it before you open another file');
+  return running;
+}
+
 function loadFile(input) {
   const file=input.files[0]; if(!file) return;
+  if (jobKeepsFile()) { input.value = ''; return; }
   const reader=new FileReader();
   reader.onload=e=>processGcode(e.target.result,file.name);
   reader.readAsText(file);
@@ -11,6 +18,7 @@ function loadFile(input) {
 function uploadAndOpenFile(input) {
   const file = input.files[0];
   if (!file) return;
+  if (jobKeepsFile()) { input.value = ''; return; }
 
   // Load into sender immediately (same as Open)
   const reader = new FileReader();
@@ -84,6 +92,7 @@ function handleDrop(e) {
 }
 
 function processGcode(text, name) {
+  if (jobKeepsFile()) return;   // a job can start while the file is being read
   gcodeLines=[]; gcodeLineNos=[];
   text.split('\n').forEach((l,i)=>{ l=l.trim(); if(l) { gcodeLines.push(l); gcodeLineNos.push(i+1); } });
   lineHead=0; segmentIndex=0; jobLast=null; jobWcs=null; executedFrom=0;

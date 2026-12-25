@@ -82,8 +82,8 @@ function macError(text) {
 }
 
 function macResume() { if (macHeld()) rtSend('~'); }
-function macHold()   { rtSend(macHeld() ? '~' : '!'); }
-function macStop()   { rtSend('!'); setTimeout(sendReset, 150); }
+function macHold()   { rtSend('!'); }
+function macStop()   { holdThenReset(sendReset); }
 
 // Sees every line while a macro runs. Returns true when the line needs nothing else
 function macOnLine(raw) {

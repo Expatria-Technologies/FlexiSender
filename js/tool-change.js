@@ -374,7 +374,7 @@ function tcContinue() {
   tcRender();
 }
 
-function tcStop() { if (running) stopJob(); else sendReset(); }
+function tcStop() { if (running) stopJob(); else holdThenReset(sendReset); }
 function tcClose() { tc = null; tcRender(); }
 
 // ── Panel ─────────────────────────────────────────────────────────────────────

@@ -22,6 +22,9 @@ FlexiSender uses **IOSender-compatible character-counting (aggressive) buffering
 - Auto-detects buffer size from `[OPT:]` - works with 128B, 256B, or larger buffers
 - Real-time commands (`?`, `!`, `~`, `\x18`) bypass the buffer and are never counted
 - Stream halts on error with the offending line clearly identified in the console
+- **HOLD** only holds. **RUN** resumes
+- **STOP** slows the machine down first and resets once it stands still, so that the position is kept. If the hold has no effect it resets anyway, after 5 seconds at the latest. **RESET** is immediate and loses the position while the machine moves
+- While a job runs, everything that would send a command into it is refused: the console, jogging, zero, WCS, XY0, home, frame, spindle and coolant. Overrides, HOLD, STOP and RESET work, and so does what a manual tool change needs. Another file can't be opened until the job ends
 
 ### Start From Line
 **START FROM LINE** above the 3D view starts the loaded program at a line you choose, for example after a broken bit or a stopped job.
@@ -47,7 +50,7 @@ The RUN page is built from floating module tiles laid over the 3D viewport. Turn
 | Module | What it shows |
 |---|---|
 | Machine Position | Work (WCS) position for each axis, with machine position underneath, a G54–G59.3 selector, zero buttons, machine state and feed/spindle readouts |
-| Jogging | XY pad and Z buttons, separate XY and Z step sizes, jog feed rate, and an optional hold-to-jog mode |
+| Jogging | XY pad and Z buttons, separate XY and Z step sizes, jog feed rate, and an optional hold-to-jog mode. Always in mm, also after an inch program |
 | Overrides | Feed, rapid and spindle override sliders |
 | Spindle / Coolant | CW / CCW / OFF, RPM entry, flood and mist |
 | Macros | A button for each macro on the SD card (see [Macros Tab](#macros-tab)) |

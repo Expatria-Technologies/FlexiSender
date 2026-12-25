@@ -9,6 +9,7 @@ let jobWcs = null;           // the WCS that was active when the job started
 
 // checked: the warnings before the job were seen. from: index of the line to start from, see slBegin()
 function startJob(checked, from) {
+  if (stopping) return;
   if (!connected) { log('err', 'Not connected'); return; }
   if (busyWithoutJob()) { macResume(); return; }
   if (gcodeLines.length === 0) { log('err', 'No file loaded'); return; }
@@ -32,10 +33,8 @@ function startJob(checked, from) {
   lineHead = from || 0; rxInFlight = 0; sentQueue.length = 0; segmentIndex = 0;
   esPhase = 'idle';   // ensure settings load can't intercept job oks
   updateRunButtons();
-  if (from !== undefined) {
-    cmdSend('', null, { quiet: true });   // after an error, grblHAL refuses G-code until an empty line
-    log('info', 'Starting from line ' + gcodeLineNos[from]);
-  }
+  cmdSend('', null, { quiet: true });   // after an error, grblHAL refuses G-code until an empty line
+  if (from !== undefined) log('info', 'Starting from line ' + gcodeLineNos[from]);
   log('info', 'Starting job: ' + (gcodeLines.length - lineHead) + ' lines  (RX buffer: ' + RX_BUFFER_SIZE + ' bytes)');
   pumpQueue();
 }
@@ -87,24 +86,52 @@ function _pumpQueue() {
   }
 }
 
+// Only ever holds, so that a second tap doesn't start the machine again. RUN resumes
 function pauseJob() {
+  if (stopping) return;
   if (busyWithoutJob()) { macHold(); return; }
   if (!running) return;
-  paused = !paused;
-  rtSend(paused ? '!' : '~');
-  log('info', paused ? 'Feed hold sent' : 'Cycle resume sent');
+  paused = true;
+  rtSend('!');
+  log('info', 'Feed hold sent');
   updateRunButtons();
 }
 
+// A reset while the machine still moves loses its position (ALARM:3), so STOP holds first
+// and resets once the machine stands still.
+let stopping = null;         // { reset } between the hold and the reset
+const STOP_LONGEST = 5000;   // ms until it resets anyway, for example when the hold has no effect
+
+function holdThenReset(reset) {
+  if (stopping) return;
+  const stop = stopping = { reset };
+  rtSend('!');
+  rtSend('?');
+  setTimeout(() => { if (stopping === stop) stopNow(); }, STOP_LONGEST);
+  updateRunButtons();
+}
+
+function stopNow() {
+  const { reset } = stopping;
+  stopping = null;
+  reset();
+  updateRunButtons();
+}
+
+// Hold:1 is slowing down, Hold:0 stands still. Reports from before the hold can still arrive
+function stopOnStatus(state) {
+  if (stopping && !/^(Run|Jog|Hold:1)/.test(state)) stopNow();
+}
+
 function stopJob() {
+  if (stopping) return;
   if (busyWithoutJob()) { macStop(); return; }
   if (!running && !paused) return;
   running = false; paused = false;
-  rtSend('!');
-  setTimeout(() => rtSend('\x18'), 150);
+  holdThenReset(() => { rtSend('\x18'); log('info', 'Soft reset sent'); });
   rxInFlight = 0; sentQueue.length = 0; lineHead = 0;
   tcOnStop();
-  log('info', 'Job stopped — soft reset sent');
+  log('info', 'Job stopped');
   updateRunButtons();
 }
 
@@ -125,4 +152,5 @@ function updateRunButtons() {
     document.getElementById('btnPause').disabled = tcManual();
     document.getElementById('btnStop').disabled = false;
   }
+  if (stopping) ['btnStart', 'btnPause', 'btnStop'].forEach(id => { document.getElementById(id).disabled = true; });
 }
