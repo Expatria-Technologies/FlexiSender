@@ -118,7 +118,10 @@ o<probe_corner_angle> sub
   o200 if [#3030 EQ 0]
     o210 if [#3031 EQ 1]
       (Origin on the corner, with the axes turned to follow the stock)
-      G10 L2 P[#5220] X[#<x> + #[5201 + 20 * #5220]] Y[#<y> + #[5202 + 20 * #5220]] Z[#<z> + #[5203 + 20 * #5220]] R[#<angle>]
+      (G92 turns with the axes, which would move the origin. This makes up for it)
+      #<gx> = [#5211 - #5211 * COS[#<angle>] + #5212 * SIN[#<angle>]]
+      #<gy> = [#5212 - #5211 * SIN[#<angle>] - #5212 * COS[#<angle>]]
+      G10 L2 P[#5220] X[#<x> + #[5201 + 20 * #5220] + #<gx>] Y[#<y> + #[5202 + 20 * #5220] + #<gy>] Z[#<z> + #[5203 + 20 * #5220]] R[#<angle>]
     o210 else
       G10 L2 P[#5220] X[#<x> + #[5201 + 20 * #5220]] Y[#<y> + #[5202 + 20 * #5220]] Z[#<z> + #[5203 + 20 * #5220]]
     o210 endif
