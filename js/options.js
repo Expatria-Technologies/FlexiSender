@@ -19,6 +19,7 @@ function optSaveConnSettings() {
   try {
     localStorage.setItem('fs-opt-conn', JSON.stringify({
       mode:     connMode,
+      url:      document.getElementById('wsUrl').value.trim(),
       baud:     document.getElementById('optBaudRate').value,
       dataBits: document.getElementById('optDataBits').value,
       stopBits: document.getElementById('optStopBits').value,
@@ -30,6 +31,7 @@ function optSaveConnSettings() {
 function optLoadConnSettings() {
   try {
     const s = JSON.parse(localStorage.getItem('fs-opt-conn') || '{}');
+    if (s.url)      document.getElementById('wsUrl').value       = s.url;
     if (s.baud)     document.getElementById('optBaudRate').value = s.baud;
     if (s.dataBits) document.getElementById('optDataBits').value = s.dataBits;
     if (s.stopBits) document.getElementById('optStopBits').value = s.stopBits;

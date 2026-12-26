@@ -9,7 +9,12 @@ function jobKeepsFile() {
 
 function loadFile(input) {
   const file=input.files[0]; if(!file) return;
-  if (jobKeepsFile()) { input.value = ''; return; }
+  input.value='';   // or choosing the same file again would do nothing
+  openFile(file);
+}
+
+function openFile(file) {
+  if (jobKeepsFile()) return;
   const reader=new FileReader();
   reader.onload=e=>processGcode(e.target.result,file.name);
   reader.readAsText(file);
@@ -83,13 +88,24 @@ function uploadAndOpenFile(input) {
   xhr.send(formData);
 }
 
-function handleDrop(e) {
-  e.preventDefault(); document.getElementById('dropZone').classList.remove('drag');
-  const file=e.dataTransfer.files[0]; if(!file) return;
-  const reader=new FileReader();
-  reader.onload=ev=>processGcode(ev.target.result,file.name);
-  reader.readAsText(file);
-}
+// A file dropped on the RUN page opens like OPEN. Anywhere else it is ignored, because the
+// browser would leave this page to show the file, and lose the connection.
+function dropOnRun(e) { return !!e.target.closest && !!e.target.closest('#tabpanel-run'); }
+function dropMark(on) { document.querySelector('.viewport-wrap').classList.toggle('drag', on); }
+window.addEventListener('dragover', e => {
+  if (!e.dataTransfer.types.includes('Files')) return;
+  e.preventDefault();
+  const open = dropOnRun(e) && !running;
+  e.dataTransfer.dropEffect = open ? 'copy' : 'none';
+  dropMark(open);
+});
+window.addEventListener('dragleave', e => { if (!e.relatedTarget) dropMark(false); });
+window.addEventListener('drop', e => {
+  if (!e.dataTransfer.types.includes('Files')) return;
+  e.preventDefault();
+  dropMark(false);
+  if (dropOnRun(e) && e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0]);
+});
 
 function processGcode(text, name) {
   if (jobKeepsFile()) return;   // a job can start while the file is being read

@@ -52,3 +52,13 @@ function setWCS(code) {
   if (!sendCmd(code)) { document.getElementById('wcsSelect').value = wcsActive; return; }
   log('info', 'WCS set to ' + code);
 }
+
+// The arrow keys choose a WCS while the list has the focus, so give it up after a click or tap.
+// Otherwise the next arrow key would change the WCS instead of jogging.
+{
+  const list = document.getElementById('wcsSelect');
+  let clicked = false;
+  list.addEventListener('pointerdown', () => { clicked = true; });
+  list.addEventListener('keydown', () => { clicked = false; });
+  list.addEventListener('change', () => { if (clicked) list.blur(); });
+}

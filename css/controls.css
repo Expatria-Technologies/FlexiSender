@@ -61,11 +61,6 @@
     box-shadow: 0 0 12px rgba(59,130,246,0.4);
   }
 
-  .drop-zone { border: 2px dashed var(--border2); padding: 16px; text-align: center; cursor: pointer; transition: all 0.2s; border-radius: var(--radius); }
-  .drop-zone:hover, .drop-zone.drag { border-color: var(--accent); background: rgba(229,92,0,0.09); }
-  .drop-zone-icon { font-size: 22px; margin-bottom: 4px; }
-  .drop-zone-text { font-family: var(--cond); font-size: 10px; letter-spacing: 1.5px; color: var(--text3); text-transform: uppercase; }
-
   input[type=file] { display: none; }
   ::-webkit-scrollbar { width: 5px; height: 5px; }
   ::-webkit-scrollbar-track { background: transparent; }
@@ -75,6 +70,7 @@
 
   .viewport-stats { position: absolute; top: 8px; right: 8px; background: rgba(15,15,23,0.9); border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 8px 12px; font-family: var(--mono); font-size: 10px; color: var(--text3); pointer-events: none; line-height: 1.8; }
   .viewport-wrap { position: relative; flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .viewport-wrap.drag::after { content: ''; position: absolute; inset: 0; border: 3px dashed var(--accent); pointer-events: none; }
 
   /* PROGRAM LIMITS MODULE */
   .limits-table { width: 100%; border-collapse: collapse; }

@@ -39,7 +39,18 @@ function startJog(dir) {
 function stopJog() {
   if (!_isJogging) return;
   rtSend('\x85');           // jog cancel real-time byte
+  sentQueue.forEach(s => { if (s.line.startsWith('$J=')) s.cancelled = true; });
+  jogIdleReports = 0;
   setJogging(false);
+}
+
+// A jog cancel also drops jogs that grblHAL has not read yet, and those never get an answer.
+// Forget them once the machine rests, or every later answer would go to the wrong line.
+let jogIdleReports = 0;
+function jogOnStatus(state) {
+  if (state !== 'Idle') { jogIdleReports = 0; return; }
+  if (++jogIdleReports < 2) return;
+  while (sentQueue.length && sentQueue[0].cancelled) rxInFlight = Math.max(0, rxInFlight - sentQueue.shift().bytes);
 }
 
 // ── Jog Hold / Click mode ─────────────────────────────────────────────────
@@ -120,9 +131,29 @@ const KB_JOG_MAP = {
   'PageDown':   'Z-', 'PageUp':     'Z+',
 };
 
+// With soft limits on, grblHAL refuses a jog that would leave the travel (error:15), unless $40
+// lets it shorten the jog instead. Without $40 the jog has to end at the limit by itself.
+const JOG_LIMIT_SETTINGS = [20, 21, 27, 40, 132];   // read with the travel, see vpReadTravel()
+
+// Where a jog in this direction has to end, in machine coordinates. null when nothing limits it.
+// The same calculation as limits_set_work_envelope() in grblHAL
+function jogLimit(axis, positive) {
+  const n = 'XYZ'.indexOf(axis), set = id => parseFloat(settingsValues[id]) || 0;
+  const travel = set(130 + n);
+  if (!set(20) || set(40) || !(travel > 0) || wcoR) return null;
+  if (!tcHomed || !(tcHomed.all || tcHomed.mask & 1 << n)) return null;
+  const pulloff = set(21) & 1 ? set(27) : 0;
+  let min = pulloff - travel, max = -pulloff;
+  if (set(22) & 8) {   // the origin is at the homing switch
+    max = set(23) & 1 << n ? travel - pulloff : 0;
+    min = set(23) & 1 << n ? 0 : pulloff - travel;
+  }
+  return positive ? max - 0.01 : min + 0.01;
+}
+
 function isInputFocused() {
   const tag = document.activeElement?.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA';
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 }
 
 document.addEventListener('keydown', e => {
@@ -136,15 +167,22 @@ document.addEventListener('keydown', e => {
   // If a different key was held, cancel first
   if (kbJogActive) cancelKbJog();
 
+  const axis = dir[0], positive = dir[1] === '+', limit = jogLimit(axis, positive);
+  const at = { X: mposX, Y: mposY, Z: mposZ }[axis];
+  if (limit !== null && (positive ? at >= limit - 0.02 : at <= limit + 0.02)) {
+    if (!e.repeat) log('info', axis + ' is at the end of its travel');
+    return;
+  }
+
   kbJogActive = true;
   kbJogKey = e.key;
   setJogging(true);
 
   const f    = document.getElementById('jogFeed').value;
-  const axis = dir[0], sign = dir[1] === '+' ? '' : '-';
   // Highlight the corresponding jog button
   highlightJogBtn(dir, true);
-  sendCmd('$J=G91 G21 ' + axis + sign + KEYBOARD_JOG_DIST + ' F' + f);
+  sendCmd('$J=' + (limit !== null ? 'G53 G90 G21 ' + axis + limit.toFixed(3)
+    : 'G91 G21 ' + axis + (positive ? '' : '-') + KEYBOARD_JOG_DIST) + ' F' + f);
 });
 
 document.addEventListener('keyup', e => {

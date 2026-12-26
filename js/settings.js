@@ -20,7 +20,7 @@ let activeGroupId    = null;
 let settingsLoaded   = false;
 let esPhase          = 'idle';   // 'groups' | 'defs' | 'values' | 'done'
 let esPendingOks     = 0;
-let pendingSettingWrite = null;
+let settingsShown    = {};       // id → the result shown on its button, until it is cleared
 let controllerAxes   = ['X','Y','Z'];
 
 // dtype string → numeric code matching our widget switch
@@ -380,35 +380,55 @@ function markDirty(id, val) {
   document.getElementById('btnWriteAll').disabled = false;
 }
 
+// Resolves to true once the controller has stored the value, or to false if it refused.
+// The row may be drawn again while waiting, so its button is looked up each time.
 function writeSetting(id) {
-  if (!connected) { log('err','Not connected'); return; }
   const val = settingsDirty[id] !== undefined ? settingsDirty[id] : settingsValues[id];
-  if (val === undefined) return;
-  const btn = document.getElementById('wbtn-' + id);
-  if (btn) { btn.className='setting-write pending'; btn.textContent='WRITING\u2026'; }
-  pendingSettingWrite = { id, btn };
-  cmdSend('$' + id + '=' + val);
-  log('tx', '$' + id + '=' + val);
+  if (val === undefined) return Promise.resolve(false);
+  const show = (cls, text) => {
+    const btn = document.getElementById('wbtn-' + id);
+    if (btn) { btn.className = 'setting-write' + cls; btn.textContent = text; }
+  };
+  const showFor = (ms, cls, text) => {
+    show(cls, text);
+    const mark = settingsShown[id] = {};
+    setTimeout(() => { if (settingsShown[id] === mark) show('', 'WRITE $' + id); }, ms);
+  };
+  return new Promise(resolve => {
+    const sent = sendCmd('$' + id + '=' + val, raw => {
+      if (raw === 'ok') {
+        if (settingsDirty[id] === val) {
+          delete settingsDirty[id];
+          const row = document.getElementById('srow-' + id);
+          if (row) row.classList.remove('dirty');
+        }
+        showFor(2000, ' ok', 'SAVED \u2713');
+      } else showFor(3000, ' err', 'ERR: ' + raw.replace('error:', ''));
+      resolve(raw === 'ok');
+    });
+    if (!sent) { resolve(false); return; }
+    settingsShown[id] = null;
+    show(' pending', 'WRITING\u2026');
+  });
 }
 
-function onSettingWriteOk() {
-  if (!pendingSettingWrite) return;
-  const { id, btn } = pendingSettingWrite;
-  if (settingsDirty[id] !== undefined) { settingsValues[id] = settingsDirty[id]; delete settingsDirty[id]; }
+// One at a time, so that a long list doesn't overfill the controller's receive buffer
+async function writeAllDirty() {
+  for (const id of Object.keys(settingsDirty)) {
+    if (!connected || jobRefuses('Settings')) return;
+    await writeSetting(parseInt(id));
+  }
+}
+
+// Called for each line that got an ok, also a typed one
+function settingOnStored(line) {
+  const m = line.match(/^\$(\d+)=(.*)$/);
+  if (!m) return;
+  const id = parseInt(m[1]);
+  settingsValues[id] = m[2];
+  if (id === 13) reportSetUnit(m[2]);
   if ([22, 23, 130, 131].includes(id)) vpSetTravel();
-  const row = document.getElementById('srow-' + id); if (row) row.classList.remove('dirty');
-  if (btn) { btn.className='setting-write ok'; btn.textContent='SAVED \u2713'; setTimeout(()=>{if(btn){btn.className='setting-write';btn.textContent='WRITE $'+id;}},2000); }
-  pendingSettingWrite = null;
 }
-
-function onSettingWriteErr(raw) {
-  if (!pendingSettingWrite) return;
-  const { id, btn } = pendingSettingWrite;
-  if (btn) { btn.className='setting-write err'; btn.textContent='ERR: '+raw.replace('error:',''); setTimeout(()=>{if(btn){btn.className='setting-write';btn.textContent='WRITE $'+id;}},3000); }
-  pendingSettingWrite = null;
-}
-
-function writeAllDirty() { Object.keys(settingsDirty).forEach(id => writeSetting(parseInt(id))); }
 
 function filterSettings(q) {
   if (!q.trim()) { showGroup(activeGroupId); return; }

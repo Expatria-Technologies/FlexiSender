@@ -93,7 +93,7 @@ function placeOnStatus() {
 function placeOnLine(raw) {
   const m = raw.match(/^\[(G5\d(?:\.\d)?):([^:\]]+):?([-\d.]*)/);
   if (m && WCS_NAMES.includes(m[1])) {
-    const [x, y, z] = m[2].split(',').map(parseFloat);
+    const [x, y, z] = m[2].split(',').map(v => parseFloat(v) * reportUnit);
     wcsTable[m[1]] = { x, y, z, turn: parseFloat(m[3]) || 0 };
   }
   return !!(sentQueue[0] && sentQueue[0].offsets) && raw.startsWith('[') && !raw.startsWith('[MSG:');

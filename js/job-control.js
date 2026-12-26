@@ -14,13 +14,15 @@ function startJob(checked, from) {
   if (busyWithoutJob()) { macResume(); return; }
   if (gcodeLines.length === 0) { log('err', 'No file loaded'); return; }
   if (!running && controllerBusy()) { log('err', controllerBusy()); return; }
-  if (running && !paused) return;
+  const held = running && (paused || macHeld());   // on HOLD, or at an M0 in the program
+  if (running && !held) return;
   if (!running && !checked && toolpathToolChanges.some(i => i >= (from || 0))) { tcCheckJob(from); return; }
-  if (paused) {
+  if (held) {
     paused = false;
     rtSend('~');
     log('info', 'Resumed');
     updateRunButtons();
+    pumpQueue();   // the last answers may have come during the hold
     return;
   }
   const start = from === undefined ? { lead: [], fix: null } : slBegin(from);
@@ -29,6 +31,7 @@ function startJob(checked, from) {
   jobLast = from ?? null; jobEnding = false; jobWcs = wcsActive;
   executedSetStart(from || 0);
   running = true; paused = false;
+  jobErrorClose();
   tcClear();
   lineHead = from || 0; rxInFlight = 0; sentQueue.length = 0; segmentIndex = 0;
   esPhase = 'idle';   // ensure settings load can't intercept job oks
@@ -135,6 +138,27 @@ function stopJob() {
   updateRunButtons();
 }
 
+// ── Notice after an error ended the job ───────────────────────────────────────
+// grblHAL refuses the rest of the program after an error, but turns nothing off
+let jobError = '';           // text of the notice, empty when it is closed
+
+function jobErrorShow(raw, sent) {
+  const line = sent && sent.at !== undefined ? ` at line ${gcodeLineNos[sent.at]}` : '';
+  jobError = `The job stopped${line} with ${raw}${sent ? ': ' + sent.line : ''}.`;
+  jobErrorRender();
+}
+
+function jobErrorRender() {
+  document.getElementById('jobError').classList.toggle('show', !!jobError);
+  if (!jobError) return;
+  const on = [spindleOn && 'spindle', (coolantOn.flood || coolantOn.mist) && 'coolant'].filter(Boolean);
+  document.getElementById('jobErrorText').textContent = jobError;
+  document.getElementById('jobErrorOn').textContent = on.length ? `The ${on.join(' and ')} ${on.length > 1 ? 'are' : 'is'} still on.` : '';
+  document.getElementById('jobErrorOff').style.display = on.length ? '' : 'none';
+}
+
+function jobErrorClose() { jobError = ''; jobErrorRender(); }
+
 // True while the controller works on something that is not being streamed: a macro,
 // a file from the card, or moves left in its buffer after the last line was sent.
 // HOLD and STOP have to work then too.
@@ -143,7 +167,7 @@ function busyWithoutJob() {
 }
 
 function updateRunButtons() {
-  ['btnStart'].forEach(id => { document.getElementById(id).disabled = running && !paused || tcManual(); });
+  ['btnStart'].forEach(id => { document.getElementById(id).disabled = running && !paused && !macHeld() || tcManual(); });
   ['btnPause'].forEach(id => { document.getElementById(id).disabled = !running || tcManual(); });
   ['btnStop'].forEach(id => { document.getElementById(id).disabled = !running && !paused; });
 

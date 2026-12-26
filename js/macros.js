@@ -115,7 +115,7 @@ function macOnStatus(parts) {
     }
   }
   const active = busyWithoutJob();
-  if (active || macWasActive) updateRunButtons();
+  if (active || macWasActive || running) updateRunButtons();   // a program can hold at an M0
   macWasActive = active;
   macUpdateButtons();
   if (!macRead && prbNewOpt && macReady() && !sentQueue.length && !settingsLoading() && ttPhase === 'idle') macLoad(true);
