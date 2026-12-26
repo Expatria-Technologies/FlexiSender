@@ -22,9 +22,10 @@ FlexiSender uses **IOSender-compatible character-counting (aggressive) buffering
 - Auto-detects buffer size from `[OPT:]` - works with 128B, 256B, or larger buffers
 - Real-time commands (`?`, `!`, `~`, `\x18`) bypass the buffer and are never counted
 - Stream halts on error with the offending line clearly identified in the console
-- **HOLD** only holds. **RUN** resumes
+- When a job stops on an error, a notice names the line, and FlexiSender turns the spindle and coolant off with `M5 M9`. That happens after the moves the controller had already planned, so the spindle stops where the tool ends up
+- **HOLD** only holds. **RUN** resumes, also at an `M0` in the program
 - **STOP** slows the machine down first and resets once it stands still, so that the position is kept. If the hold has no effect it resets anyway, after 5 seconds at the latest. **RESET** is immediate and loses the position while the machine moves
-- While a job runs, everything that would send a command into it is refused: the console, jogging, zero, WCS, XY0, home, frame and spindle. Overrides, flood and mist, HOLD, STOP and RESET work, and so does what a manual tool change needs. Another file can't be opened until the job ends
+- While a job runs, everything that would send a command into it is refused: the console, jogging, zero, WCS, XY0, home, frame, spindle and controller settings. Overrides, flood and mist, HOLD, STOP and RESET work, and so does what a manual tool change needs. Another file can't be opened until the job ends
 
 ### Start From Line
 **START FROM LINE** above the 3D view starts the loaded program at a line you choose, for example after a broken bit or a stopped job.
@@ -50,9 +51,9 @@ The RUN page is built from floating module tiles laid over the 3D viewport. Turn
 | Module | What it shows |
 |---|---|
 | Machine Position | Work (WCS) position for each axis, with machine position underneath, a G54–G59.3 selector, zero buttons, machine state and feed/spindle readouts |
-| Jogging | XY pad and Z buttons, separate XY and Z step sizes, jog feed rate, and an optional hold-to-jog mode. Always in mm, also after an inch program |
-| Overrides | Feed, rapid and spindle override sliders |
-| Spindle / Coolant | CW / CCW / OFF, RPM entry, flood and mist. Flood and mist are sent as overrides, so they also work while the machine runs or is on hold. They light up when the controller reports them on. After a hold, grblHAL can put them back to what they were before it. grblHAL ignores them while jogging, homing or in an alarm |
+| Jogging | XY pad and Z buttons, separate XY and Z step sizes, jog feed rate, and an optional hold-to-jog mode. Always in mm, also after an inch program. The arrow keys jog X and Y, Page Up and Page Down jog Z, until the key is released. With soft limits on they stop at the end of the travel |
+| Overrides | Feed, rapid and spindle override sliders. Feed and spindle go from 10% to 200%, which is grblHAL's range |
+| Spindle / Coolant | CW / CCW / OFF, RPM entry, flood and mist. Flood and mist are sent as overrides, so they also work while the machine runs or is on hold. All of the buttons light up from what the controller reports, also when a program or the console changed it. After a hold, grblHAL can put them back to what they were before it. grblHAL ignores them while jogging, homing or in an alarm |
 | Macros | A button for each macro on the SD card (see [Macros Tab](#macros-tab)) |
 | Console | TX/RX log, manual G-code entry with history (↑/↓), and adjustable line count |
 | Tool Table | Tool offsets, pockets and the active tool |
@@ -62,7 +63,10 @@ The **⌨** button at the right of the tab bar opens a touch keyboard on any tab
 
 The position display always shows work coordinates in the active WCS. The zero buttons, on the position display and on the camera tab, also apply to the active WCS. FlexiSender tracks the controller's `WCO:` offset, so it shows the correct values whether `$10` reports machine or work position. It also follows a rotated WCS (`G10 L2 P1 R5`) if the firmware reports the rotation as `WCR:`. grblHAL's own releases don't do that yet, and the position is wrong there while a WCS is rotated.
 
+Everything is shown in mm. If the controller reports in inches (`$13` = 1), FlexiSender converts it.
+
 ### SD Card
+- **Open** loads a file into the sender. Dropping a file on the RUN page does the same
 - **Upload & Open** loads a file into the sender and uploads it to the controller's SD card over HTTP
 - The SD panel lists the files on the card and runs one with `$F=` (untested on hardware)
 
@@ -147,7 +151,7 @@ Everything set on the left of the **PROBING** tab, calibration offset included, 
 - Without an SD card, the values stay in the browser. Saving needs the same firmware support as the probing scripts
 
 ### Options
-- Connection type and settings (WebSocket or serial)
+- Connection type and settings (WebSocket or serial). The controller's address is remembered in the browser
 - 3D viewport extents and grid, read from the controller's travel (`$130`, `$131`) and homing settings (`$22`, `$23`) when homing is on. Typed values override it on that device
 - Colour theme editor, with reset per colour or for all
 - Tab access control, to hide tabs from operators

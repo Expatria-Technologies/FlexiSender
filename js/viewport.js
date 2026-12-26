@@ -333,13 +333,13 @@ function vpRenderNote() {
 // below zero, except when homing sets the origin at the switch ($22 bit 3) and the axis
 // homes in the negative direction ($23). Without homing, zero can be anywhere.
 async function vpReadTravel() {
-  const ids = [22, 23, 130, 131];
-  let failed = false;
-  for (const id of ids) {
+  const ids = [13, 22, 23, 130, 131, ...JOG_LIMIT_SETTINGS];
+  // All at once, so that nothing else gets in between
+  const answers = await Promise.all(ids.map(id => {
     delete settingsValues[id];
-    if (await new Promise(resolve => cmdSend('$' + id, resolve, { quiet: true })) !== 'ok') failed = true;
-  }
-  if (failed) cmdSend('');     // grblHAL refuses G-code after an error until an empty line
+    return new Promise(resolve => cmdSend('$' + id, resolve, { quiet: true }));
+  }));
+  if (answers.some(a => a !== 'ok')) cmdSend('');     // grblHAL refuses G-code after an error until an empty line
   vpSetTravel();
 }
 

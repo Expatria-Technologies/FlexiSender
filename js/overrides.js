@@ -10,27 +10,58 @@
 // Current known controller values (updated from Ov: status field)
 let ovrCurrent = { feed: 100, rapid: 100, spindle: 100 };
 
+// Values the user asked for that the controller has not reported yet, by type:
+// { value, expected, tries, timer }
+let ovrTarget = {};
+const OVR_MIN = 10, OVR_MAX = 200;   // grblHAL's limits for feed and spindle
+const OVR_BYTES = 12;                // grblHAL queues 15 at most and drops the rest
+const OVR_WAIT = 500;                // ms until a report must show the change
+
+function showOverride(type, value) {
+  const [slider, text] = { feed: ['ovrFeedSlider', 'ovrFeedVal'], rapid: ['ovrRapidSlider', 'ovrRapidVal'], spindle: ['ovrSpinSlider', 'ovrSpinVal'] }[type];
+  document.getElementById(slider).value = value;
+  document.getElementById(text).textContent = value + '%';
+}
+
+// A value from the controller. While it is on its way to the chosen one, that one stays on show
 function updateOvrDisplay(type, value) {
   ovrCurrent[type] = value;
-  const sliderMap = { feed: 'ovrFeedSlider', rapid: 'ovrRapidSlider', spindle: 'ovrSpinSlider' };
-  const valMap    = { feed: 'ovrFeedVal',    rapid: 'ovrRapidVal',    spindle: 'ovrSpinVal'    };
-  const slider = document.getElementById(sliderMap[type]);
-  const valEl  = document.getElementById(valMap[type]);
-  if (slider) slider.value = value;
-  if (valEl)  valEl.textContent = value + '%';
+  const want = ovrTarget[type];
+  if (!want) showOverride(type, value);
+  else if (value === want.expected) { want.tries = 0; ovrStep(type); }
 }
 
 function resetOverride(type) {
   if (!connected) return;
   const resetByte = { feed: '\x90', rapid: '\x95', spindle: '\x99' }[type];
   if (!resetByte) return;
+  if (ovrTarget[type]) { clearTimeout(ovrTarget[type].timer); delete ovrTarget[type]; }
   rtSend(resetByte);
-  // Optimistically update UI — Ov: in next status will confirm
-  updateOvrDisplay(type, 100);
+  showOverride(type, 100);   // the next Ov: confirms it
 }
 
-// Called by slider oninput — drives the controller from current value to target
-// using the minimum set of +10/-10/+1/-1 increment bytes.
+// Sends the next steps towards the chosen value, starting from the reported one
+function ovrStep(type) {
+  const want = ovrTarget[type];
+  clearTimeout(want.timer);
+  const delta = want.value - ovrCurrent[type];
+  // After three rounds without the expected answer, show what the controller has
+  if (!delta || !connected || ++want.tries > 3) {
+    delete ovrTarget[type];
+    showOverride(type, ovrCurrent[type]);
+    return;
+  }
+  const [tenUp, tenDown, oneUp, oneDown] = { feed: '\x91\x92\x93\x94', spindle: '\x9A\x9B\x9C\x9D' }[type];
+  let tens = Math.trunc(delta / 10), ones = delta - tens * 10;
+  const steps = (up, down, n) => (n > 0 ? up : down).repeat(Math.abs(n));
+  tens = Math.sign(tens) * Math.min(Math.abs(tens), OVR_BYTES);
+  ones = Math.sign(ones) * Math.min(Math.abs(ones), OVR_BYTES - Math.abs(tens));
+  want.expected = ovrCurrent[type] + tens * 10 + ones;
+  [...steps(tenUp, tenDown, tens) + steps(oneUp, oneDown, ones)].forEach(rtSend);
+  want.timer = setTimeout(() => { if (ovrTarget[type] === want) ovrStep(type); }, OVR_WAIT);
+}
+
+// Called by slider oninput. grblHAL has no byte to set a value, only steps of 10% and 1%
 function applyOverride(type, target) {
   // Update display immediately for responsive feel
   const valMap = { feed: 'ovrFeedVal', rapid: 'ovrRapidVal', spindle: 'ovrSpinVal' };
@@ -54,27 +85,10 @@ function applyOverride(type, target) {
     return;
   }
 
-  // Feed and spindle: use increment bytes to reach target from current controller value.
-  // We use the last known controller value (ovrCurrent) as the starting point.
-  const incBig  = { feed: '\x91', spindle: '\x9A' }[type]; // +10%
-  const decBig  = { feed: '\x92', spindle: '\x9B' }[type]; // -10%
-  const incSmall= { feed: '\x93', spindle: '\x9C' }[type]; // +1%
-  const decSmall= { feed: '\x94', spindle: '\x9D' }[type]; // -1%
-
-  let current = ovrCurrent[type];
-  let delta = target - current;
-
-  // Cap commands to avoid flooding — max 20 bytes per slider move
-  let cmds = 0;
-  const MAX = 20;
-
-  // Send 10% steps first, then 1% steps
-  while (delta >= 10 && cmds < MAX)  { rtSend(incBig);   delta -= 10; current += 10; cmds++; }
-  while (delta <= -10 && cmds < MAX) { rtSend(decBig);   delta += 10; current -= 10; cmds++; }
-  while (delta >= 1 && cmds < MAX)   { rtSend(incSmall); delta -= 1;  current += 1;  cmds++; }
-  while (delta <= -1 && cmds < MAX)  { rtSend(decSmall); delta += 1;  current -= 1;  cmds++; }
-
-  ovrCurrent[type] = current;
+  target = Math.min(OVR_MAX, Math.max(OVR_MIN, target));
+  if (ovrTarget[type]) { ovrTarget[type].value = target; ovrTarget[type].tries = 0; return; }
+  ovrTarget[type] = { value: target, tries: 0 };
+  ovrStep(type);
 }
 
 function setSpindle(mode) {
@@ -83,12 +97,17 @@ function setSpindle(mode) {
   if (mode === 'CW')  sendCmd('M3 S' + rpm);
   if (mode === 'CCW') sendCmd('M4 S' + rpm);
   if (mode === 'OFF') sendCmd('M5');
-  document.getElementById('btnSpinCW').classList.remove('active','active-off');
-  document.getElementById('btnSpinCCW').classList.remove('active','active-off');
-  document.getElementById('btnSpinOFF').classList.remove('active','active-off');
-  if (mode === 'CW')  document.getElementById('btnSpinCW').classList.add('active');
-  if (mode === 'CCW') document.getElementById('btnSpinCCW').classList.add('active');
-  if (mode === 'OFF') document.getElementById('btnSpinOFF').classList.add('active-off');
+}
+
+// The spindle buttons light up from the A: field too, whoever turned it on or off
+let spindleOn = '';          // 'CW', 'CCW' or ''
+
+// dir: 'CW', 'CCW', '' for off, or null when it is not known
+function showSpindle(dir) {
+  spindleOn = dir || '';
+  document.getElementById('btnSpinCW').classList.toggle('active', dir === 'CW');
+  document.getElementById('btnSpinCCW').classList.toggle('active', dir === 'CCW');
+  document.getElementById('btnSpinOFF').classList.toggle('active-off', dir === '');
 }
 
 // Coolant buttons are overrides too, so they work during a job, a macro, probing and on hold.
@@ -122,9 +141,11 @@ function showCoolant(flood, mist) {
 }
 
 // grblHAL sends A: when something changed, and next to Ov: while anything is on.
-// So Ov: without A: means that the coolant is off.
-function coolantOnStatus(parts) {
+// So Ov: without A: means that everything is off.
+function accessoriesOnStatus(parts) {
   const on = parts.find(p => p.startsWith('A:'));
-  if (on) showCoolant(on.includes('F', 2), on.includes('M', 2));
-  else if (parts.some(p => p.startsWith('Ov:'))) showCoolant(false, false);
+  if (!on && !parts.some(p => p.startsWith('Ov:'))) return;
+  const has = c => !!on && on.includes(c, 2);
+  showCoolant(has('F'), has('M'));
+  showSpindle(has('S') ? 'CW' : has('C') ? 'CCW' : '');
 }

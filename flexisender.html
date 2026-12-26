@@ -24,7 +24,7 @@
   <div class="ws-section" id="connSection">
     <div class="status-dot" id="statusDot"></div>
     <!-- WebSocket mode -->
-    <input class="ws-input" id="wsUrl" aria-label="Address" type="text" value="ws://192.168.5.1:80" placeholder="ws://host:port" />
+    <input class="ws-input" id="wsUrl" aria-label="Address" type="text" value="ws://192.168.5.1:80" placeholder="ws://host:port" onchange="optSaveConnSettings()" />
     <!-- Serial mode -->
     <span class="serial-port-label" id="serialPortLabel">No port selected</span>
     <button class="tb-btn primary" id="connectBtn" onclick="toggleConnect()">CONNECT</button>
@@ -58,6 +58,14 @@
 <div class="serial-unsupported-bar">⚠ Web Serial API not supported in this browser — use Chrome or Edge for USB/Serial connections</div>
 
 <div class="notices">
+  <!-- JOB ENDED ON AN ERROR -->
+  <div class="wake-notice" id="jobError" role="alert">
+    <div><div id="jobErrorText"></div><strong id="jobErrorOn"></strong></div>
+    <div class="mst-btns">
+      <button class="tb-btn danger" id="jobErrorOff" onclick="sendCmd('M5 M9')">TURN OFF</button>
+      <button class="tb-btn" onclick="jobErrorClose()">CLOSE</button>
+    </div>
+  </div>
   <!-- SCREEN MAY SLEEP NOTICE -->
   <div class="wake-notice" id="wakeNotice" role="status">
     <span id="wakeText"></span>
@@ -174,7 +182,7 @@
     </div>
     <div class="module-body">
       <div class="status-wcs-row" style="padding:2px 0 0">
-        <div class="state-badge idle" id="stateBadge"><span id="stateText">IDLE</span></div>
+        <div class="state-badge" id="stateBadge"><span id="stateText">OFFLINE</span></div>
         <div class="wcs-select-wrap">
           <span class="wcs-label">WCS</span>
           <select class="wcs-select" id="wcsSelect" onchange="setWCS(this.value)">
@@ -311,7 +319,7 @@
       <div class="override-section">
         <div class="ovr-row">
           <button class="ovr-label ovr-reset-btn" onclick="resetOverride('feed')" title="Reset to 100%">FEED</button>
-          <input type="range" class="ovr-slider" id="ovrFeedSlider" min="1" max="999" value="100" oninput="applyOverride('feed', parseInt(this.value))" />
+          <input type="range" class="ovr-slider" id="ovrFeedSlider" min="10" max="200" value="100" oninput="applyOverride('feed', parseInt(this.value))" />
           <span class="ovr-val" id="ovrFeedVal">100%</span>
         </div>
         <div class="ovr-row">

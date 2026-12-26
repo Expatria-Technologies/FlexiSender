@@ -2,6 +2,8 @@
 // CONNECTION LAYER — WebSocket & USB/Serial
 // ═══════════════════════════════════════════════
 let ws            = null;          // WebSocket instance
+let wsTrying      = '';            // address of the last connection attempt
+let serialOpening = false;         // the port picker is open, or the port is being opened
 let serialPort    = null;          // Web Serial port
 let serialWriter  = null;          // WritableStreamDefaultWriter
 let serialReader  = null;          // ReadableStreamDefaultReader
@@ -46,13 +48,19 @@ let gcodeLines = [];
 let gcodeLineNos = [];         // line number in the file, which also has empty lines
 let lineHead = 0;
 let running = false, paused = false;
+let reportUnit = 1;            // mm per unit in the reports: 25.4 while $13 = 1 (report in inches)
 let gcodeLocked = false;       // the last answer was an error, see sendCmd()
 let segmentIndex = 0;
 
 const _enc = new TextEncoder();
 function byteLen(s) { return _enc.encode(s).length; }
 
-function toggleConnect() { connected ? disconnect() : connect(); }
+let connClickedAt = 0;
+function toggleConnect() {
+  if (Date.now() - connClickedAt < 500) return;   // the second click of a double click
+  connClickedAt = Date.now();
+  connected ? disconnect() : connect();
+}
 
 // ── Top-level connect ─────────────────────────────────────────────────────────
 function connect() {
@@ -69,6 +77,13 @@ function disconnect() {
 function connectWs() {
   const url = document.getElementById('wsUrl').value.trim();
   if (!url) return;
+  if (ws && ws.readyState === WebSocket.CONNECTING) {
+    if (url === wsTrying) return;
+    ws.onclose = ws.onerror = null;   // the address was corrected, so give up on the old one
+    ws.close();
+  }
+  wsTrying = url;
+  optSaveConnSettings();
   setStatus('connecting');
   log('info', 'Connecting to ' + url + '…');
   try {
@@ -105,6 +120,8 @@ async function connectSerial() {
     log('err', 'Web Serial API not supported — use Chrome or Edge');
     return;
   }
+  if (serialOpening) return;
+  serialOpening = true;
   try {
     setStatus('connecting');
     log('info', 'Opening port picker…');
@@ -136,6 +153,7 @@ async function connectSerial() {
     setStatus('disconnected');
     serialPort = null; serialWriter = null; serialReader = null;
   }
+  serialOpening = false;
 }
 
 async function serialReadLoop() {
@@ -176,7 +194,7 @@ function onOpen() {
   document.getElementById('connectBtn').textContent = 'DISCONNECT';
   setPollRate(POLL_NORM);
   rtSend('\x18');
-  setTimeout(() => { sentQueue.length = 0; rxInFlight = 0; cmdSend('$I+', async () => { await tcReadSetup(); vpReadTravel(); }); }, 600);
+  setTimeout(() => { sentQueue.length = 0; rxInFlight = 0; cmdSend('$I+', () => { vpReadTravel(); tcReadSetup(); }); }, 600);
   const fb = document.getElementById('limitsFrameBtn');
   if (fb && progLimits) fb.disabled = false;
 }
@@ -184,12 +202,14 @@ function onOpen() {
 function onClose() {
   connected = false;
   setStatus('disconnected');
+  setMachineState('Offline');
   log('info', 'Disconnected');
   document.getElementById('connectBtn').textContent = 'CONNECT';
   clearInterval(statusInterval);
   running = false; paused = false; stopping = null; gcodeLocked = false;
   rxInFlight = 0; sentQueue.length = 0;
-  showCoolant(false, false);
+  showCoolant(false, false); showSpindle(null);
+  ovrTarget = {}; jobErrorClose(); jobErrorStep = '';
   tcClear();
   tcSetup = { mode: null, options: 0, atc: false }; tcHomed = null; tcHasReference = false; tcReading = false; tcSdStopped = 0;
   updateRunButtons();
@@ -250,6 +270,7 @@ function cmdSend(line, done, tag) {
 // ── Response parser ───────────────────────────────────────────────────────────
 function parseResponse(raw) {
   if (raw.includes(' in SD file at line ')) tcSdJob = false;   // the program ends on an error
+  if (raw.startsWith('$13=')) reportSetUnit(raw.slice(4));
   if (macRun && macOnLine(raw)) return;
 
   // Status report — real-time push, not tied to any sent command
@@ -274,16 +295,19 @@ function parseResponse(raw) {
   if (answer) {
     if (raw !== 'ok') {
       if (!(sent && sent.quiet)) log('err', raw + (sent ? '  ← "' + sent.line + '"' : ''));
-      onSettingWriteErr(raw);
       // During a manual tool change no job lines are in flight, so an error
       // comes from a jog, a touch-off or a typed command. The job survives it.
-      if (running && !tcManual() && !(sent && sent.quiet)) { running = false; updateRunButtons(); log('alarm', 'Stream halted on error. Fix G-code and restart.'); }
-    } else {
-      if (pendingSettingWrite) { onSettingWriteOk(); }
-    }
+      if (running && !tcManual() && !(sent && sent.quiet)) {
+        running = false; updateRunButtons();
+        log('alarm', 'Stream halted on error. Fix G-code and restart.');
+        jobErrorStep = 'wait';
+        if (!(tcGate && sent === tcGate.sent)) jobErrorShow(raw, sent);   // a failed M6 has its own panel
+      }
+    } else if (sent) settingOnStored(sent.line);
     if (sent && sent.at !== undefined) jobLast = sent.at;
     if (sent && sent.done) sent.done(raw);
     tcOnAnswer(sent, raw);
+    jobErrorOnAnswer();
     pumpQueue();
     updateBufDisplay();
     return;
@@ -302,7 +326,7 @@ function parseResponse(raw) {
   if (raw.startsWith('ALARM:')) {
     log('alarm', raw);
     setMachineState('ALARM');
-    running = false;
+    running = false; jobErrorStep = '';
     tcOnAlarm(raw);
     updateRunButtons();
     probeAbort(raw);
@@ -333,7 +357,7 @@ function parseResponse(raw) {
 
   // Welcome message: the controller has reset, which puts it back in G54 without
   // reporting it. 0x87 asks for a full status report, including WCS: and WCO:.
-  if (raw.startsWith('Grbl')) { wcsStale = true; jobEnding = false; rtSend('\x87'); tcOnReset('The controller was reset.'); }
+  if (raw.startsWith('Grbl')) { wcsStale = true; jobEnding = false; jobErrorStep = ''; rtSend('\x87'); tcOnReset('The controller was reset.'); }
 
   if (raw.startsWith('[') || raw.startsWith('Grbl') || raw.startsWith('GrblHAL') || raw.startsWith('>')) {
     log('info', raw); return;
@@ -345,6 +369,7 @@ function parseStatus(s) {
   const parts = s.split('|');
   setMachineState(parts[0]);
   stopOnStatus(parts[0]);
+  jogOnStatus(parts[0]);
   let posKey = null, posVals = null;
   for (let i = 1; i < parts.length; i++) {
     const colon = parts[i].indexOf(':');
@@ -356,13 +381,13 @@ function parseStatus(s) {
       posKey = key; posVals = vals;
     }
     if (key === 'WCO') {
-      const [x, y, z] = vals.map(v => parseFloat(v) || 0);
+      const [x, y, z] = vals.map(v => (parseFloat(v) || 0) * reportUnit);
       const wcr = parts.find(p => p.startsWith('WCR:')), r = wcr ? parseFloat(wcr.slice(4)) || 0 : 0;
       if (x !== wcoX || y !== wcoY || z !== wcoZ || r !== wcoR) wcsStale = true;
       wcoX = x; wcoY = y; wcoZ = z || 0; wcoR = r;
     }
     if (key === 'FS' || key === 'F') {
-      document.getElementById('feedVal').textContent = (vals[0] || 0) + ' mm/m';
+      document.getElementById('feedVal').textContent = +((vals[0] || 0) * reportUnit).toFixed(1) + ' mm/m';
       document.getElementById('spindleVal').textContent = (vals[1] || 0) + ' RPM';
     }
     if (key === 'T') {
@@ -410,7 +435,8 @@ function parseStatus(s) {
     }
   }
   if (posKey) updatePosition(posKey, posVals);
-  coolantOnStatus(parts);
+  accessoriesOnStatus(parts);
+  jobErrorRender();
   placeOnStatus();
   macOnStatus(parts);
   mstOnStatus();
@@ -423,12 +449,21 @@ function parseStatus(s) {
   wakeSync();
 }
 
+// $13 = 1 makes grblHAL report positions, offsets and feed rates in inches. Everything here is in mm
+function reportSetUnit(value) {
+  const unit = parseInt(value) ? 25.4 : 1;
+  if (unit === reportUnit) return;
+  reportUnit = unit;
+  wcsStale = true;
+  rtSend('\x87');   // the offsets were read in the other unit
+}
+
 // Rounded first, so that a tiny negative value doesn't show as -0.000
 function fmtPos(v) { return (Math.round(v * 1000) / 1000 || 0).toFixed(3); }
 
 // Grbl reports either MPos or WPos depending on $10. Work = Machine - WCO, turned back by WCR.
 function updatePosition(key, vals) {
-  const x = parseFloat(vals[0]) || 0, y = parseFloat(vals[1]) || 0, z = parseFloat(vals[2]) || 0;
+  const [x, y, z] = vals.map(v => (parseFloat(v) || 0) * reportUnit);
   if (key === 'MPos') {
     mposX = x; mposY = y; mposZ = z;
     ({ x: machineX, y: machineY } = gcRotate(x - wcoX, y - wcoY, -wcoR)); machineZ = z - wcoZ;

@@ -239,6 +239,7 @@ function toggleModule(id, forceState) {
   if (enable && isHidden) modOrder = [...modOrder.filter(o => o !== id), id]; // fits in around the others
   card.classList.toggle('mod-hidden', !enable);
   if (cfgCard) cfgCard.classList.toggle('enabled', enable);
+  if (id === 'tooltable') renderModTT();   // a hidden tile isn't kept up to date
   modLayout();
   modSaveState();
 }
