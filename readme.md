@@ -22,7 +22,7 @@ FlexiSender uses **IOSender-compatible character-counting (aggressive) buffering
 - Auto-detects buffer size from `[OPT:]` - works with 128B, 256B, or larger buffers
 - Real-time commands (`?`, `!`, `~`, `\x18`) bypass the buffer and are never counted
 - Stream halts on error with the offending line clearly identified in the console
-- When a job stops on an error, a notice names the line and says if the spindle or coolant is still on. grblHAL leaves them as they are, and **TURN OFF** in the notice sends `M5 M9`
+- When a job stops on an error, a notice names the line, and FlexiSender turns the spindle and coolant off with `M5 M9`. That happens after the moves the controller had already planned, so the spindle stops where the tool ends up
 - **HOLD** only holds. **RUN** resumes, also at an `M0` in the program
 - **STOP** slows the machine down first and resets once it stands still, so that the position is kept. If the hold has no effect it resets anyway, after 5 seconds at the latest. **RESET** is immediate and loses the position while the machine moves
 - While a job runs, everything that would send a command into it is refused: the console, jogging, zero, WCS, XY0, home, frame, spindle and controller settings. Overrides, flood and mist, HOLD, STOP and RESET work, and so does what a manual tool change needs. Another file can't be opened until the job ends

@@ -209,7 +209,7 @@ function onClose() {
   running = false; paused = false; stopping = null; gcodeLocked = false;
   rxInFlight = 0; sentQueue.length = 0;
   showCoolant(false, false); showSpindle(null);
-  ovrTarget = {}; jobErrorClose();
+  ovrTarget = {}; jobErrorClose(); jobErrorStep = '';
   tcClear();
   tcSetup = { mode: null, options: 0, atc: false }; tcHomed = null; tcHasReference = false; tcReading = false; tcSdStopped = 0;
   updateRunButtons();
@@ -300,12 +300,14 @@ function parseResponse(raw) {
       if (running && !tcManual() && !(sent && sent.quiet)) {
         running = false; updateRunButtons();
         log('alarm', 'Stream halted on error. Fix G-code and restart.');
+        jobErrorStep = 'wait';
         if (!(tcGate && sent === tcGate.sent)) jobErrorShow(raw, sent);   // a failed M6 has its own panel
       }
     } else if (sent) settingOnStored(sent.line);
     if (sent && sent.at !== undefined) jobLast = sent.at;
     if (sent && sent.done) sent.done(raw);
     tcOnAnswer(sent, raw);
+    jobErrorOnAnswer();
     pumpQueue();
     updateBufDisplay();
     return;
@@ -324,7 +326,7 @@ function parseResponse(raw) {
   if (raw.startsWith('ALARM:')) {
     log('alarm', raw);
     setMachineState('ALARM');
-    running = false;
+    running = false; jobErrorStep = '';
     tcOnAlarm(raw);
     updateRunButtons();
     probeAbort(raw);
@@ -355,7 +357,7 @@ function parseResponse(raw) {
 
   // Welcome message: the controller has reset, which puts it back in G54 without
   // reporting it. 0x87 asks for a full status report, including WCS: and WCO:.
-  if (raw.startsWith('Grbl')) { wcsStale = true; jobEnding = false; rtSend('\x87'); tcOnReset('The controller was reset.'); }
+  if (raw.startsWith('Grbl')) { wcsStale = true; jobEnding = false; jobErrorStep = ''; rtSend('\x87'); tcOnReset('The controller was reset.'); }
 
   if (raw.startsWith('[') || raw.startsWith('Grbl') || raw.startsWith('GrblHAL') || raw.startsWith('>')) {
     log('info', raw); return;

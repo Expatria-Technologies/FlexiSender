@@ -31,7 +31,7 @@ function startJob(checked, from) {
   jobLast = from ?? null; jobEnding = false; jobWcs = wcsActive;
   executedSetStart(from || 0);
   running = true; paused = false;
-  jobErrorClose();
+  jobErrorClose(); jobErrorStep = '';
   tcClear();
   lineHead = from || 0; rxInFlight = 0; sentQueue.length = 0; segmentIndex = 0;
   esPhase = 'idle';   // ensure settings load can't intercept job oks
@@ -139,8 +139,26 @@ function stopJob() {
 }
 
 // ── Notice after an error ended the job ───────────────────────────────────────
-// grblHAL refuses the rest of the program after an error, but turns nothing off
+// grblHAL refuses the rest of the program after an error, but leaves the spindle and coolant on.
+// So M5 M9 follows. It takes effect after the moves that grblHAL had already planned.
 let jobError = '';           // text of the notice, empty when it is closed
+let jobErrorStep = '';       // 'wait' for the answers to the lines already sent, then 'off' until M5 M9 is answered
+
+// Called after each answer. The receive buffer can be full until the last one
+function jobErrorOnAnswer() {
+  if (jobErrorStep !== 'wait' || sentQueue.length) return;
+  jobErrorStep = 'off';
+  cmdSend('', () => {}, { quiet: true });   // or grblHAL refuses G-code after the error
+  log('tx', 'M5 M9');
+  cmdSend('M5 M9', async () => {
+    await tcFullReport();
+    if (jobErrorStep !== 'off') return;
+    jobErrorStep = '';
+    // grblHAL skips M9 for coolant that the buttons turned on, because the program never did
+    if (coolantOn.flood) rtSend('\xA0');
+    if (coolantOn.mist) rtSend('\xA1');
+  });
+}
 
 function jobErrorShow(raw, sent) {
   const line = sent && sent.at !== undefined ? ` at line ${gcodeLineNos[sent.at]}` : '';
@@ -153,11 +171,11 @@ function jobErrorRender() {
   if (!jobError) return;
   const on = [spindleOn && 'spindle', (coolantOn.flood || coolantOn.mist) && 'coolant'].filter(Boolean);
   document.getElementById('jobErrorText').textContent = jobError;
-  document.getElementById('jobErrorOn').textContent = on.length ? `The ${on.join(' and ')} ${on.length > 1 ? 'are' : 'is'} still on.` : '';
-  document.getElementById('jobErrorOff').style.display = on.length ? '' : 'none';
+  document.getElementById('jobErrorOn').textContent = on.length ? `The ${on.join(' and ')} ${on.length > 1 ? 'are' : 'is'} still on${jobErrorStep ? ' and will be turned off after the last move' : ''}.` : '';
+  document.getElementById('jobErrorOff').style.display = on.length && !jobErrorStep ? '' : 'none';
 }
 
-function jobErrorClose() { jobError = ''; jobErrorRender(); }
+function jobErrorClose() { jobError = ''; jobErrorRender(); }   // the turning off goes on
 
 // True while the controller works on something that is not being streamed: a macro,
 // a file from the card, or moves left in its buffer after the last line was sent.
