@@ -42,6 +42,13 @@ function sendReset() {
 
 function unlockAlarm() { sendCmd('$X'); }
 function sendHome()    { sendCmd('$H'); }
+
+// HOME is green while the controller reports all of its homing axes as homed
+function showHomed(state) {
+  const homed = !!tcHomed && tcHomed.all && state !== 'Home', btn = document.getElementById('btnHome');
+  btn.classList.toggle('success', homed);
+  btn.title = homed ? 'The machine is homed' : '';
+}
 function goToXY0()     { sendCmd('G0 X0 Y0'); }
 
 // P0 means the active WCS, so the controller picks the right one even when a

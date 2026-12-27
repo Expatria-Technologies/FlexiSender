@@ -147,6 +147,7 @@ function tcOnStatus(parts) {
     const h = fields.H.split(',');
     tcHomed = { all: h[0] === '1', mask: h.length > 1 ? parseInt(h[1]) : null };
   } else if (full) tcHomed = null;
+  showHomed(state);
   if ('TLR' in fields) {
     tcHasReference = fields.TLR === '1';
     if (!tcHasReference) tcReferenceStale = false;
