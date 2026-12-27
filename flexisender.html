@@ -43,9 +43,9 @@
   </div>
   <div class="tb-group">
     <div class="tb-sep"></div>
-    <button class="tb-btn success" id="btnStart" onclick="startJob()" disabled>▶  RUN</button>
-    <button class="tb-btn" id="btnPause" onclick="pauseJob()" disabled>⏸ HOLD</button>
-    <button class="tb-btn danger" id="btnStop" onclick="stopJob()" disabled>■ STOP</button>
+    <button class="tb-btn success" id="btnStart" onclick="startJob()" disabled><span class="ico ico-run" aria-hidden="true"></span>RUN</button>
+    <button class="tb-btn warn" id="btnPause" onclick="pauseJob()" disabled><span class="ico ico-hold" aria-hidden="true"></span>HOLD</button>
+    <button class="tb-btn danger" id="btnStop" onclick="stopJob()" disabled><span class="ico ico-stop" aria-hidden="true"></span>STOP</button>
   </div>
   <div class="tb-group">
     <div class="tb-sep"></div>
@@ -101,7 +101,7 @@
     </div>
     <div class="sd-panel-actions">
       <span class="sd-file-info" id="sdFileInfo"></span>
-      <button class="tb-btn success sd-run-btn" id="sdRunBtn" onclick="sdRunSelected()" disabled>▶ RUN FROM SD</button>
+      <button class="tb-btn success sd-run-btn" id="sdRunBtn" onclick="sdRunSelected()" disabled><span class="ico ico-run" aria-hidden="true"></span>RUN FROM SD</button>
     </div>
   </div>
 </div>
@@ -748,8 +748,8 @@
       </div>
 
       <div style="display:flex;gap:5px">
-        <button class="cam-btn primary" id="camStartBtn" onclick="startCamera()" style="flex:1">▶ START</button>
-        <button class="cam-btn danger"  id="camStopBtn"  onclick="stopCamera()"  style="flex:1" disabled>■ STOP</button>
+        <button class="cam-btn primary" id="camStartBtn" onclick="startCamera()" style="flex:1"><span class="ico ico-run" aria-hidden="true"></span>START</button>
+        <button class="cam-btn danger"  id="camStopBtn"  onclick="stopCamera()"  style="flex:1" disabled><span class="ico ico-stop" aria-hidden="true"></span>STOP</button>
       </div>
 
       <div class="cam-divider"></div>
@@ -895,8 +895,8 @@
         <button id="prbModeSet" onclick="prbSetMode(0)">Set work zero</button>
         <button id="prbModeMeasure" onclick="prbSetMode(1)">Measure only</button>
       </div>
-      <button class="tb-btn success" id="prbStart" onclick="prbStartRoutine()">▶ START PROBING</button>
-      <button class="tb-btn danger" id="prbStop" onclick="prbStop()" disabled>■ STOP</button>
+      <button class="tb-btn success" id="prbStart" onclick="prbStartRoutine()"><span class="ico ico-run" aria-hidden="true"></span>START PROBING</button>
+      <button class="tb-btn danger" id="prbStop" onclick="prbStop()" disabled><span class="ico ico-stop" aria-hidden="true"></span>STOP</button>
       <div class="prb-status" id="prbStatus"></div>
       <div class="prb-title">Probe input</div>
       <div><span class="prb-led" id="prbLed"></span><span id="prbLedText">Controller not connected</span></div>
