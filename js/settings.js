@@ -428,6 +428,7 @@ function settingOnStored(line) {
   settingsValues[id] = m[2];
   if (id === 13) reportSetUnit(m[2]);
   if ([22, 23, 130, 131].includes(id)) vpSetTravel();
+  if (JOG_RATE_SETTINGS.includes(id)) jogSetRates();
 }
 
 function filterSettings(q) {

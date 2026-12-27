@@ -13,9 +13,42 @@ function setStepZ(v) {
   document.querySelectorAll('.z-step-btn').forEach(b => b.classList.toggle('active', parseFloat(b.textContent) === v));
 }
 
-function startJog(dir) {
+// Maximum rate of each axis in mm/min, from $110 to $112. Missing when the controller didn't tell
+const JOG_RATE_SETTINGS = [110, 111, 112];
+let jogMaxRate = {};
+
+// The slider goes up to the fastest axis. grblHAL slows a jog down to what its axes can do
+function jogSetRates() {
+  jogMaxRate = {};
+  JOG_RATE_SETTINGS.forEach((id, n) => {
+    const rate = Math.floor(parseFloat(settingsValues[id]));
+    if (rate > 0) jogMaxRate['XYZ'[n]] = rate;
+  });
+  const slider = document.getElementById('jogFeed'), max = Math.max(0, ...Object.values(jogMaxRate));
+  if (!max) return;
+  slider.step = max >= 1000 && max % 10 === 0 ? 10 : 1;   // the maximum has to be a whole number of steps
+  slider.max = max;                                       // lowers the value when it is above
+  jogShowFeed();
+}
+
+function jogShowFeed() {
+  document.getElementById('jogFeedVal').textContent = document.getElementById('jogFeed').value;
+}
+
+// Feed for a jog of these axes, for example 'XY'. Fast is as fast as G0: the slowest axis then
+// decides, like in a rapid. null when the slider is at zero, which grblHAL would refuse
+function jogFeed(axes, fast, quiet) {
+  const slider = document.getElementById('jogFeed');
+  if (fast) return Math.ceil(Math.hypot(...[...axes].map(a => jogMaxRate[a] || Number(slider.max))));
+  if (Number(slider.value) > 0) return slider.value;
+  if (!quiet) log('info', 'The jog feed is at zero');
+  return null;
+}
+
+function startJog(dir, fast) {
   if (!connected || macBusy() || jobRefuses('Jog')) return;
-  const f = document.getElementById('jogFeed').value;
+  const f = jogFeed(dir.replace(/[+-]/g, ''), fast);
+  if (f === null) return;
   const step = jogStepXY;
 
   // Diagonal: dir looks like 'X+Y+', 'X-Y+', etc.
@@ -86,13 +119,17 @@ function _jogBtnUp(e) {
 
 // Attach click / hold listeners to all jog buttons after DOM is ready
 document.addEventListener('DOMContentLoaded', function() {
+  // The arrow keys jog again after the slider was dragged, instead of moving the slider
+  const slider = document.getElementById('jogFeed');
+  slider.addEventListener('pointerup', () => slider.blur());
+
   document.querySelectorAll('.jog-btn[data-dir]').forEach(function(btn) {
     const dir = btn.dataset.dir;
 
     // ── Click mode ──────────────────────────────────────────────────────
     btn.addEventListener('click', function(e) {
       if (jogHoldMode) return;   // hold mode ignores clicks
-      startJog(dir);
+      startJog(dir, e.shiftKey);
     });
 
     // ── Hold mode — mouse ───────────────────────────────────────────────
@@ -100,7 +137,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if (!jogHoldMode) return;
       e.preventDefault();
       _jogHoldActive = true;
-      startJog(dir);
+      startJog(dir, e.shiftKey);
     });
     btn.addEventListener('mouseup',    function(e) { _jogBtnUp(e); });
     btn.addEventListener('mouseleave', function(e) { _jogBtnUp(e); });
@@ -110,7 +147,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if (!jogHoldMode) return;
       e.preventDefault();
       _jogHoldActive = true;
-      startJog(dir);
+      startJog(dir, e.shiftKey);
     }, { passive: false });
     btn.addEventListener('touchend',    function(e) { if (jogHoldMode) { e.preventDefault(); _jogBtnUp(e); } }, { passive: false });
     btn.addEventListener('touchcancel', function(e) { if (jogHoldMode) { e.preventDefault(); _jogBtnUp(e); } }, { passive: false });
@@ -173,12 +210,13 @@ document.addEventListener('keydown', e => {
     if (!e.repeat) log('info', axis + ' is at the end of its travel');
     return;
   }
+  const f = jogFeed(axis, e.shiftKey, e.repeat);
+  if (f === null) return;
 
   kbJogActive = true;
   kbJogKey = e.key;
   setJogging(true);
 
-  const f    = document.getElementById('jogFeed').value;
   // Highlight the corresponding jog button
   highlightJogBtn(dir, true);
   sendCmd('$J=' + (limit !== null ? 'G53 G90 G21 ' + axis + limit.toFixed(3)

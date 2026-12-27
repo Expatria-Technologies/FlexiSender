@@ -275,8 +275,8 @@
       </div>
       <div class="feed-row" style="margin-top:2px">
         <span class="feed-label">JOG F</span>
-        <input type="range" class="feed-slider" min="100" max="3000" value="1000" id="jogFeed"
-          oninput="document.getElementById('jogFeedVal').textContent=this.value" />
+        <input type="range" class="feed-slider" min="0" max="3000" step="10" value="1000" id="jogFeed" aria-label="Jog feed rate"
+          title="Hold Shift while jogging to go at the maximum speed" oninput="jogShowFeed()" />
         <span class="feed-val" id="jogFeedVal">1000</span>
       </div>
       <div class="jog-step-axis-row">
