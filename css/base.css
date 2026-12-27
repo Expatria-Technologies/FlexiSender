@@ -76,6 +76,13 @@
   .tb-btn.danger:hover { background: rgba(239,68,68,0.25); }
   .tb-btn.success { background: rgba(34,197,94,0.15); border-color: rgba(34,197,94,0.4); color: var(--green); }
   .tb-btn.success:hover { background: rgba(34,197,94,0.25); }
+  .tb-btn.warn { background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.4); color: var(--yellow); }
+  .tb-btn.warn:hover { background: rgba(245,158,11,0.25); }
+  /* Run, hold and stop icons. Drawn here because tablets show the ▶ and ⏸ characters as emoji */
+  .ico { display: inline-block; width: 0.6em; height: 0.65em; margin-right: 0.35em; background: currentColor; }
+  .ico-run { clip-path: polygon(0 0, 100% 50%, 0 100%); }
+  .ico-hold { clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%); }
+  .ico-stop { height: 0.6em; }
   .tb-btn.upload-open-btn { background: rgba(59,130,246,0.15); border-color: rgba(59,130,246,0.5); color: var(--blue); }
   .tb-btn.upload-open-btn:hover { background: rgba(59,130,246,0.3); border-color: var(--blue); }
   .tb-btn.upload-open-btn.uploading { background: rgba(59,130,246,0.3); border-color: var(--blue2); color: #fff; animation: pulse 0.8s infinite; cursor: not-allowed; }

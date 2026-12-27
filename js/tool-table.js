@@ -72,7 +72,7 @@ function renderToolTableRows() {
 
     let statusPill;
     if (isCurrent) {
-      statusPill = `<span class="tt-status-pill active">▶ ACTIVE</span>`;
+      statusPill = `<span class="tt-status-pill active"><span class="ico ico-run" aria-hidden="true"></span>ACTIVE</span>`;
     } else if (inCarousel) {
       statusPill = `<span class="tt-status-pill carousel">⬡ POCKET ${e.pocket}</span>`;
     } else {
@@ -151,7 +151,7 @@ function renderModTT() {
       : `<span style="color:var(--text3)">P0</span>`;
 
     let statusPill;
-    if (isCurrent)       statusPill = `<span class="tt-status-pill active">▶ ACTIVE</span>`;
+    if (isCurrent)       statusPill = `<span class="tt-status-pill active"><span class="ico ico-run" aria-hidden="true"></span>ACTIVE</span>`;
     else if (inCarousel) statusPill = `<span class="tt-status-pill carousel">⬡ ${e.pocket}</span>`;
     else                 statusPill = `<span class="tt-status-pill hand">○</span>`;
 
