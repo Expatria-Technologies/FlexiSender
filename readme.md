@@ -14,6 +14,7 @@ A browser-based GrblHAL sender with a live 3D toolpath visualizer, published as 
 - Connects to GrblHAL controllers over WebSocket (`ws://host:port`) or USB serial (Web Serial, in Chrome and Edge only), with baud rate, data bits, stop bits and parity set on the **OPTIONS** tab
 - Auto-detects controller capabilities via `$I+` on connect - axis count, RX buffer size, available features
 - Parses `[OPT:]` to configure the streaming engine for your specific firmware build
+- The **HOME** button is green while the controller reports the machine as homed
 
 ### Streaming Engine
 FlexiSender uses **IOSender-compatible character-counting (aggressive) buffering** - the same method used by IOSender's "Aggressive Buffering" mode. Rather than waiting for one `ok` before sending the next line, it tracks the exact byte occupancy of the controller's RX buffer and keeps it saturated at all times. This eliminates planner starvation on fast or short-move programs.
