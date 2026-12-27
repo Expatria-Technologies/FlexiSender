@@ -32,11 +32,11 @@ def join():
     for tag, pattern in TAGS.items():
         page = pattern.sub(lambda m: inline(tag, m[1]), page)
 
-    files = {p.relative_to(ROOT).as_posix() for d in ('css', 'js', 'probing-scripts') for p in (ROOT / d).iterdir()}
+    files = {p.relative_to(ROOT).as_posix() for d in ('css', 'js', 'lib', 'probing-scripts') for p in (ROOT / d).iterdir()}
     if files != used:
         sys.exit('Not loaded by flexisender.html: ' + ', '.join(sorted(files - used)))
-    # A tag written another way would be left out of the joined page without a word
-    if left := re.findall(r'<(?:script|link)\b[^>]*\b(?:src|href)="(?!https?:)[^"]*"[^>]*>', page):
+    # Catches a tag written another way, and a file loaded from the internet: the page has to work offline
+    if left := re.findall(r'<(?:script|link)\b[^>]*\b(?:src|href)="[^"]*"[^>]*>', page):
         sys.exit('Not joined: ' + ', '.join(left))
     return page, len(used)
 

@@ -18,6 +18,7 @@ A browser-based sender for grblHAL CNC controllers with a 3D toolpath view. Plai
 ## Editing and publishing
 
 - Edit the source files, never `dist/`. `tools/join.py` joins them into the single `flexisender.html` that a merge to `main` publishes.
+- The published page has to work offline. Three.js r128 and the fonts are in `lib/`; don't load anything from the internet, and don't edit or read those files, they are large.
 - A new file needs its tag in `flexisender.html`, or the join fails.
 - Scripts are classic scripts sharing one global scope, not modules. They run in tag order, so code that runs while loading can only use files above it. Prefix new globals like the rest of their file.
 - A source file can't contain `</script`, `</style` or `<!--`.
