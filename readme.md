@@ -128,6 +128,7 @@ The routines are grblHAL macros (`probe_*.macro`) that run on the controller. In
 - Uploads use YMODEM over the open WebSocket or USB connection, so nothing else has to run on the computer. The firmware needs `SDCARD_ENABLE` set to 2 (`YM` in the `[NEWOPT:]` line of `$I+`). Without it, use **SAVE A COPY** and put the scripts on the card yourself
 - Every upload is read back and compared. If an upload is interrupted, the script on the controller may be left empty and has to be uploaded again
 - Edge angles are measured and shown, but the work coordinates are not rotated to follow the stock. That option is off until WCS rotation has been tested on a real machine
+- **Probe input** shows whether the probe is triggered, as the controller reports it. It shows **Probe disconnected** when grblHAL reports that, which needs a probe disconnected input or the `0xA4` real-time command. Without those, grblHAL always takes the probe as connected
 - Distances and feed rates are in mm
 - Parameters are passed in `#3013`–`#3032`, with Probe Basic's numbers where it has the same setting
 - **Try new or edited scripts in the air first, with a hand on the stop button.** The scripts have been tested on the grblHAL simulator, but not yet on a real machine

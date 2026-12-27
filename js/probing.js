@@ -268,9 +268,13 @@ function prbShowResults(results) {
 // ── Input from the controller ─────────────────────────────────────────────────
 function probeOnStatus(parts) {
   const pn = parts.find(p => p.startsWith('Pn:'));
-  prbTriggered = !!pn && pn.slice(3).includes('P');
+  const pins = pn ? pn.slice(3) : '';
+  prbTriggered = pins.includes('P');
   prbEl('prbLed').classList.toggle('on', prbTriggered);
-  prbEl('prbLedText').textContent = prbTriggered ? 'Triggered' : 'Not triggered';
+  // O is grblHAL's own probe disconnected flag, set by an input pin or command 0xA4
+  prbEl('prbLedText').textContent = pins.includes('O')
+    ? (prbTriggered ? 'Probe disconnected, triggered' : 'Probe disconnected')
+    : (prbTriggered ? 'Triggered' : 'Not triggered');
 }
 
 function probeOnMessage(raw) {
@@ -309,7 +313,7 @@ function probeOnClose() {
   prbRenderFiles();
   prbShowWarning();
   prbEl('prbLed').classList.remove('on');
-  prbEl('prbLedText').textContent = 'Not connected';
+  prbEl('prbLedText').textContent = 'Controller not connected';
 }
 
 // ── Running a routine ─────────────────────────────────────────────────────────
