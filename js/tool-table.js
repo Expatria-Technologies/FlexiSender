@@ -13,6 +13,11 @@ let ttPhase         = 'idle'; // 'idle' | 'loading'
 let _ttLines        = [];     // raw lines accumulating during load
 let ttPlain         = false;  // the plain $TTLIST is being tried
 
+// Current tool in the position module, T0 is no tool. A dash until the controller has reported it
+function showTool(known) {
+  document.getElementById('droToolNumber').textContent = known ? 'T' + currentToolNumber : '—';
+}
+
 // ── Parse one LinuxCNC tool-table line ────────────────────────────────────────
 function parseToolTableLine(line) {
   line = line.replace(/^\[TOOL:(.*)\]$/, '$1');

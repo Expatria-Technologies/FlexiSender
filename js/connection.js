@@ -212,7 +212,7 @@ function onClose() {
   ovrTarget = {}; jobErrorClose(); jobErrorStep = '';
   tcClear();
   tcSetup = { mode: null, options: 0, atc: false }; tcHomed = null; tcHasReference = false; tcReading = false; tcSdStopped = 0;
-  showHomed();
+  showHomed(); showTool(false);
   updateRunButtons();
   const fb = document.getElementById('limitsFrameBtn');
   if (fb) fb.disabled = true;
@@ -397,6 +397,7 @@ function parseStatus(s) {
         currentToolNumber = tn;
         if (ttEntries.length) renderToolTable();
       }
+      showTool(true);
     }
     if (key === 'Ln' && !macRun) {   // a macro's line numbers mean nothing to the toolpath
       const ln = parseInt(vals[0]);
@@ -427,6 +428,7 @@ function parseStatus(s) {
         }
         renderModTT();
       }
+      showTool(true);
     }
     if (key === 'WCS') {
       const wcs = vals[0] && vals[0].toUpperCase();

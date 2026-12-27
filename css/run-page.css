@@ -39,6 +39,7 @@
   .wcs-label { font-family: var(--cond); font-weight: 700; font-size: 10px; letter-spacing: 1.5px; color: var(--text3); text-transform: uppercase; }
   .wcs-select { background: transparent; border: none; color: var(--accent); font-family: var(--cond); font-weight: 700; font-size: 17px; letter-spacing: 0.5px; outline: none; cursor: pointer; padding: 0; appearance: none; -webkit-appearance: none; }
   .wcs-select option { background: var(--surface2); color: var(--text); }
+  .dro-tool { color: var(--text); font-family: var(--cond); font-weight: 700; font-size: 17px; letter-spacing: 0.5px; white-space: nowrap; }
   .state-badge       { background: var(--surface3); color: var(--text3); }
   .state-badge.idle  { background: var(--surface3); color: var(--text2); }
   .state-badge.run   { background: var(--green2); color: #fff; }
@@ -208,7 +209,8 @@
   #mod-position[data-mod-size="normal"] .dro-mini-label   { font-size: 10px; }
   #mod-position[data-mod-size="normal"] .dro-mini-value   { font-size: 13px; }
   #mod-position[data-mod-size="normal"] .state-badge      { font-size: 13px; }
-  #mod-position[data-mod-size="normal"] .wcs-select       { font-size: 17px; }
+  #mod-position[data-mod-size="normal"] .wcs-select,
+  #mod-position[data-mod-size="normal"] .dro-tool         { font-size: 17px; }
   /* large */
   #mod-position[data-mod-size="large"] .dro-axis-label    { font-size: 32px; width: 34px; }
   #mod-position[data-mod-size="large"] .dro-axis-wpos     { font-size: 28px; }
@@ -217,7 +219,8 @@
   #mod-position[data-mod-size="large"] .dro-mini-label    { font-size: 12px; }
   #mod-position[data-mod-size="large"] .dro-mini-value    { font-size: 16px; }
   #mod-position[data-mod-size="large"] .state-badge       { font-size: 16px; padding: 8px 20px; }
-  #mod-position[data-mod-size="large"] .wcs-select        { font-size: 20px; }
+  #mod-position[data-mod-size="large"] .wcs-select,
+  #mod-position[data-mod-size="large"] .dro-tool          { font-size: 20px; }
   #mod-position[data-mod-size="large"] .wcs-label         { font-size: 12px; }
   /* xl */
   #mod-position[data-mod-size="xl"] .dro-axis-label       { font-size: 42px; width: 44px; }
@@ -227,7 +230,8 @@
   #mod-position[data-mod-size="xl"] .dro-mini-label       { font-size: 13px; }
   #mod-position[data-mod-size="xl"] .dro-mini-value       { font-size: 20px; }
   #mod-position[data-mod-size="xl"] .state-badge          { font-size: 20px; padding: 10px 24px; }
-  #mod-position[data-mod-size="xl"] .wcs-select           { font-size: 20px; }
+  #mod-position[data-mod-size="xl"] .wcs-select,
+  #mod-position[data-mod-size="xl"] .dro-tool             { font-size: 20px; }
   #mod-position[data-mod-size="xl"] .wcs-label            { font-size: 14px; }
   /* xxl */
   #mod-position[data-mod-size="xxl"] .dro-axis-label      { font-size: 54px; width: 56px; }
@@ -237,7 +241,8 @@
   #mod-position[data-mod-size="xxl"] .dro-mini-label      { font-size: 15px; }
   #mod-position[data-mod-size="xxl"] .dro-mini-value      { font-size: 26px; }
   #mod-position[data-mod-size="xxl"] .state-badge         { font-size: 24px; padding: 12px 28px; }
-  #mod-position[data-mod-size="xxl"] .wcs-select          { font-size: 24px; }
+  #mod-position[data-mod-size="xxl"] .wcs-select,
+  #mod-position[data-mod-size="xxl"] .dro-tool            { font-size: 24px; }
   #mod-position[data-mod-size="xxl"] .wcs-label           { font-size: 16px; }
 
   /* ── Overrides module ────────────────────────────────────────────────────── */
