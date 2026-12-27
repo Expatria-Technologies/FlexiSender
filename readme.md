@@ -52,7 +52,7 @@ The RUN page is built from floating module tiles laid over the 3D viewport. Turn
 | Module | What it shows |
 |---|---|
 | Machine Position | Work (WCS) position for each axis, with machine position underneath, a G54–G59.3 selector, zero buttons, machine state and feed/spindle readouts |
-| Jogging | XY pad and Z buttons, separate XY and Z step sizes, jog feed rate, and an optional hold-to-jog mode. Always in mm, also after an inch program. The arrow keys jog X and Y, Page Up and Page Down jog Z, until the key is released. With soft limits on they stop at the end of the travel |
+| Jogging | XY pad and Z buttons, separate XY and Z step sizes, jog feed rate up to the machine's maximum (`$110` to `$112`), and an optional hold-to-jog mode. Hold Shift with a button or key to jog at the maximum speed, as fast as `G0`. Always in mm, also after an inch program. The arrow keys jog X and Y, Page Up and Page Down jog Z, until the key is released. With soft limits on they stop at the end of the travel |
 | Overrides | Feed, rapid and spindle override sliders. Feed and spindle go from 10% to 200%, which is grblHAL's range |
 | Spindle / Coolant | CW / CCW / OFF, RPM entry, flood and mist. Flood and mist are sent as overrides, so they also work while the machine runs or is on hold. All of the buttons light up from what the controller reports, also when a program or the console changed it. After a hold, grblHAL can put them back to what they were before it. grblHAL ignores them while jogging, homing or in an alarm |
 | Macros | A button for each macro on the SD card (see [Macros Tab](#macros-tab)) |
