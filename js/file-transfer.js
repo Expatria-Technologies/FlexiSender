@@ -38,10 +38,10 @@ function linkFail(reason) {
 
 // Called for real-time commands while a session is open. Only stops matter then
 function linkRealtime(char) {
-  if (char !== '\x18' && char !== '!') return;
+  if (!'!\x19\x18'.includes(char)) return;
   // Inside a YMODEM transfer the controller would take the character as data,
   // so it is sent when the transfer has been cancelled
-  if (link.ymodem) link.urgent = char === '\x18' || link.urgent === '\x18' ? '\x18' : char;
+  if (link.ymodem) link.urgent = ['\x18', '\x19', '!'].find(c => c === char || c === link.urgent);
   else linkSend(char);
   linkFail('Stopped');
 }

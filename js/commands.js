@@ -29,13 +29,9 @@ function jobRefuses(what) {
 
 function sendReset() {
   if (!connected) return;
-  stopping = null;
+  stopping = false;
   rtSend('\x18');
-  running = false; paused = false;
-  rxInFlight = 0; sentQueue.length = 0; lineHead = 0;
-  macEnd('was stopped');
-  probeAbort('Stopped');
-  tcOnStop();
+  dropWork();
   log('info', 'Soft reset');
   updateRunButtons();
 }
