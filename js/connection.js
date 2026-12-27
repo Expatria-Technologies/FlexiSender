@@ -206,7 +206,7 @@ function onClose() {
   log('info', 'Disconnected');
   document.getElementById('connectBtn').textContent = 'CONNECT';
   clearInterval(statusInterval);
-  running = false; paused = false; stopping = null; gcodeLocked = false;
+  running = false; paused = false; stopping = false; gcodeLocked = false;
   rxInFlight = 0; sentQueue.length = 0;
   showCoolant(false, false); showSpindle(null);
   ovrTarget = {}; jobErrorClose(); jobErrorStep = '';
@@ -327,7 +327,7 @@ function parseResponse(raw) {
   if (raw.startsWith('ALARM:')) {
     log('alarm', raw);
     setMachineState('ALARM');
-    running = false; jobErrorStep = '';
+    running = false; paused = false; jobErrorStep = '';
     tcOnAlarm(raw);
     updateRunButtons();
     probeAbort(raw);
@@ -369,7 +369,7 @@ function parseResponse(raw) {
 function parseStatus(s) {
   const parts = s.split('|');
   setMachineState(parts[0]);
-  stopOnStatus(parts[0]);
+  if (/^(Idle|Alarm)/.test(parts[0])) stopEnded();
   jogOnStatus(parts[0]);
   let posKey = null, posVals = null;
   for (let i = 1; i < parts.length; i++) {

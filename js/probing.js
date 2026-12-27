@@ -394,8 +394,3 @@ async function prbStartRoutine() {
   prbRun = null;
   prbRenderButtons();
 }
-
-function prbStop() {
-  if (!probeBusy()) return;
-  holdThenReset(sendReset);
-}

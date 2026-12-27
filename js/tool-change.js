@@ -27,7 +27,7 @@ let tcSdStopped = 0;           // time at which the SD program was stopped, unti
 let tcReading = false;         // tcReadSetup() is waiting for answers
 let tcMacroLine = null;        // last line number reported by a macro
 let tcMacroRan = false;        // tool lengths may have changed
-let tcStopping = false;        // reset sent, the old Tool state may still be reported
+let tcStopping = false;        // stop or reset sent, the old Tool state may still be reported
 let tcLastReport = 0;
 let tcReportWaiters = [];
 
@@ -234,7 +234,7 @@ function tcFinish() {
 
 function tcOnMessage(text) {
   text = text.trim();
-  if (text === 'Stop') { tcOnReset('The controller stopped.'); return; }
+  if (text === 'Stop') { stopEnded(); tcOnReset('The controller stopped.'); return; }
   if (text === 'Pgm End') { tcSdJob = false; tcOnJobEnd(); }
   if (tcSdJob && tcSetup.atc) {
     if (text.startsWith('ATC: tool change complete')) { tcSdChange = false; tcMessages = []; return; }
@@ -375,7 +375,6 @@ function tcContinue() {
   tcRender();
 }
 
-function tcStop() { if (running) stopJob(); else holdThenReset(sendReset); }
 function tcClose() { tc = null; tcRender(); }
 
 // ── Panel ─────────────────────────────────────────────────────────────────────
@@ -425,7 +424,7 @@ function tcMacroView() {
                 : ['The controller is changing the tool. Jogging and commands are off until it is done.', ...latest],
     // Older versions of the plugin's tc.macro leave it on
     warnings: held && !paused && asks.length && tcSpindleOn ? ['The spindle is on. Do not touch the tool. Press STOP, and put a tc.macro on the SD card that stops the spindle.'] : [],
-    buttons: [['CONTINUE', 'tcContinue', held, 'success'], ['STOP', 'tcStop', true, 'danger']] };
+    buttons: [['CONTINUE', 'tcContinue', held, 'success'], ['STOP', 'stopJob', true, 'danger']] };
 }
 
 function tcManualView() {
@@ -436,7 +435,7 @@ function tcManualView() {
     title: tc.tool !== null ? 'Tool change: fit T' + tc.tool : 'Tool change',
     sub: [tc.name && tc.name + '.', 'T' + currentToolNumber + ' was loaded before.'].filter(Boolean).join(' '),
     jog: !tc.loading, notes: [tc.busy, tc.note], warnings: [], buttons: [] };
-  const stop = ['STOP', 'tcStop', true, 'danger'];
+  const stop = ['STOP', 'stopJob', true, 'danger'];
   const go = enabled => ['CONTINUE', 'tcContinue', free && enabled, 'success'];
 
   if (tcSpindleOn && !tc.resuming) view.warnings.push('The spindle is on. Stop it before you touch the tool' + (mode === 0 ? ', and start it again before you continue. This mode does neither.' : '.'));

@@ -65,6 +65,7 @@ In `css/`, `base.css` has the colors, toolbar and tab bar, `run-page.css` the RU
 - While a file runs from the SD card, grblHAL drops everything except real-time commands, without an `ok`.
 - No job lines may be sent after `M6` until the tool change is over.
 - A soft reset returns to G54 without reporting it.
+- Every STOP button sends only `0x19`, as ioSender does. It keeps the position, homing and WCS, and grblHAL answers `[MSG:Stop]`. It clears an alarm, so it is not sent in one.
 
 ## Testing
 

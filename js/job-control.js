@@ -100,41 +100,34 @@ function pauseJob() {
   updateRunButtons();
 }
 
-// A reset while the machine still moves loses its position (ALARM:3), so STOP holds first
-// and resets once the machine stands still.
-let stopping = null;         // { reset } between the hold and the reset
-const STOP_LONGEST = 5000;   // ms until it resets anyway, for example when the hold has no effect
-
-function holdThenReset(reset) {
-  if (stopping) return;
-  const stop = stopping = { reset };
-  rtSend('!');
-  rtSend('?');
-  setTimeout(() => { if (stopping === stop) stopNow(); }, STOP_LONGEST);
-  updateRunButtons();
-}
-
-function stopNow() {
-  const { reset } = stopping;
-  stopping = null;
-  reset();
-  updateRunButtons();
-}
-
-// Hold:1 is slowing down, Hold:0 stands still. Reports from before the hold can still arrive
-function stopOnStatus(state) {
-  if (stopping && !/^(Run|Jog|Hold:1)/.test(state)) stopNow();
-}
+// Every STOP button sends only 0x19. grblHAL slows the machine down, drops what it had
+// planned and keeps its position, homing and WCS. It answers with [MSG:Stop], not with a reset.
+let stopping = false;        // 0x19 was sent, and the machine may still be slowing down
 
 function stopJob() {
-  if (stopping) return;
-  if (busyWithoutJob()) { macStop(); return; }
-  if (!running && !paused) return;
-  running = false; paused = false;
-  holdThenReset(() => { rtSend('\x18'); log('info', 'Soft reset sent'); });
+  if (!connected) return;
+  // As in ioSender. 0x19 would clear an alarm, and it can't end homing
+  if (/^(ALARM|HOME)/.test(macState())) { log('err', 'STOP does nothing during homing or an alarm. Use RESET'); return; }
+  stopping = true;
+  rtSend('\x19');
+  dropWork();
+  log('info', 'Stop sent');
+  updateRunButtons();
+}
+
+// After STOP and RESET. The controller drops its lines too, so none of them will be answered
+function dropWork() {
+  running = false; paused = false; jobEnding = false;
+  jobErrorStep = '';   // or M5 M9 would follow, and the stop turns both off
   rxInFlight = 0; sentQueue.length = 0; lineHead = 0;
+  macEnd('was stopped');
+  probeAbort('Stopped');
   tcOnStop();
-  log('info', 'Job stopped');
+}
+
+function stopEnded() {
+  if (!stopping) return;
+  stopping = false;
   updateRunButtons();
 }
 
@@ -190,9 +183,13 @@ function updateRunButtons() {
   ['btnStop'].forEach(id => { document.getElementById(id).disabled = !running && !paused; });
 
   if (busyWithoutJob()) {
+    macWasActive = true;   // so that the status report that ends this updates the buttons again
     document.getElementById('btnStart').disabled = !macHeld();
     document.getElementById('btnPause').disabled = tcManual();
     document.getElementById('btnStop').disabled = false;
   }
-  if (stopping) ['btnStart', 'btnPause', 'btnStop'].forEach(id => { document.getElementById(id).disabled = true; });
+  if (stopping) {
+    ['btnStart', 'btnPause'].forEach(id => { document.getElementById(id).disabled = true; });
+    document.getElementById('btnStop').disabled = false;   // in case the first one got lost
+  }
 }
