@@ -162,23 +162,10 @@ Everything set on the left of the **PROBING** tab, calibration offset included, 
 ## Usage
 
 1. Download `flexisender.html`: right-click [this link](https://expatria-technologies.github.io/FlexiSender/flexisender.html) and choose **Save link as**. The `flexisender.html` in this repository is not the same file. It needs the folders next to it (see [Source Files](#source-files))
-2. Serve it locally (required to avoid mixed-content blocking on `ws://`):
-   ```bash
-   python3 -m http.server 8080
-   ```
-3. Open `http://localhost:8080/flexisender.html`
-4. Enter your controller's WebSocket address and click **CONNECT**, or choose serial on the **OPTIONS** tab
+2. Double-click the downloaded file to open it in your browser. Everything it needs is inside that one file, so it works without internet
+3. Enter your controller's WebSocket address and click **CONNECT**, or choose serial on the **OPTIONS** tab
 
-To bundle Three.js for fully offline use:
-```bash
-python3 -c "
-import urllib.request
-html = open('flexisender.html').read()
-three = urllib.request.urlopen('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js').read().decode()
-html = html.replace('<script src=\"https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js\"></script>', f'<script>{three}</script>')
-open('flexisender-offline.html', 'w').write(html)
-"
-```
+The [hosted page](https://expatria-technologies.github.io/FlexiSender/flexisender.html) also works directly for USB serial, in Chrome or Edge. For WebSocket, use the downloaded file: the hosted page is `https://`, and browsers can block `ws://` connections from it.
 
 ---
 
@@ -191,6 +178,7 @@ FlexiSender is written as separate files, and GitHub joins them into the one `fl
 | `flexisender.html` | The page layout, and the list of files to load |
 | `css/` | Styles, by part of the page |
 | `js/` | The program, by feature. `start.js` runs last |
+| `lib/` | Three.js r128 for the 3D view, and the fonts. Not to be edited |
 | `probing-scripts/` | The default text of each probing script |
 | `tools/join.py` | Joins everything into one page |
 
