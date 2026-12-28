@@ -25,6 +25,8 @@ FlexiSender uses **IOSender-compatible character-counting (aggressive) buffering
 - Real-time commands (`?`, `!`, `~`, `\x18`, `\x19`) bypass the buffer and are never counted
 - Stream halts on error with the offending line clearly identified in the console
 - A program ends at its first `M2` or `M30`, or at the closing `%`. Lines after that are not sent
+- A `(MSG,text)` comment in the program shows its text in a notice, for example `(MSG,Flip the part)` before an `M0`. RUN closes it
+- **RUN** doesn't start a program in an alarm or while the machine jogs
 - When the controller doesn't answer for 5 seconds, a notice says so
 - The browser asks before it closes the page during a streamed job or a file transfer
 - When a job stops on an error, a notice names the line, and FlexiSender turns the spindle and coolant off with `M5 M9`. That happens after the moves the controller had already planned, so the spindle stops where the tool ends up

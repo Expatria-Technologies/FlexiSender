@@ -260,6 +260,7 @@ function onClose() {
   running = false; paused = false; stopping = false; gcodeLocked = false;
   rxInFlight = 0; sentQueue.length = 0;
   showCoolant(false, false); showSpindle(null);
+  progMsgClose();
   ovrTarget = {}; jobErrorClose(); jobErrorStep = '';
   tcClear();
   tcSetup = { mode: null, options: 0, atc: false }; tcHomed = null; tcHasReference = false; tcReading = false; tcSdStopped = 0;
@@ -386,7 +387,7 @@ function parseResponse(raw) {
   }
 
   if (raw.startsWith('[')) probeOnMessage(raw);
-  if (raw.startsWith('[MSG:')) tcOnMessage(raw.slice(5).replace(/\]$/, ''));
+  if (raw.startsWith('[MSG:')) { progMsgOnMessage(raw.slice(5).replace(/\]$/, '')); tcOnMessage(raw.slice(5).replace(/\]$/, '')); }
 
   // [OPT:V,15,128] — parse actual RX buffer size from build info
   if (raw.startsWith('[OPT:')) {

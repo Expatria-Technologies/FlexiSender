@@ -45,7 +45,7 @@ function showHomed(state) {
   btn.classList.toggle('success', homed);
   btn.title = homed ? 'The machine is homed' : '';
 }
-function goToXY0()     { sendCmd('G0 X0 Y0'); }
+function goToXY0()     { sendCmd('G90 G0 X0 Y0'); }
 
 // P0 means the active WCS, so the controller picks the right one even when a
 // program or a console command has just changed it.

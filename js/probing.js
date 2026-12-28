@@ -177,8 +177,10 @@ function probeBusy() { return prbRun !== null; }
 // While the controller reads a file from its card, it drops commands without an answer.
 // The first report that shows it comes a little after $F= was sent
 function sdBusy() { return macSdActive || sentQueue.some(s => /^\$F=/i.test(s.line)); }
+// $TCADD and the other commands of the ATC plugin run a macro. A line that arrives before their answer breaks it
+function atcCmdBusy() { return sentQueue.some(s => /^\$TC[A-Z]/i.test(s.line)); }
 // Says what keeps the controller from taking other commands, or ''
-function controllerBusy() { return stopping ? 'The machine is stopping' : probeBusy() ? 'Probing is running' : prbFileBusy ? 'Files are being transferred' : tcActive() ? 'A tool change is in progress' : macBusy() ? 'A macro is running' : sdBusy() ? 'A program is running from the SD card' : ''; }
+function controllerBusy() { return stopping ? 'The machine is stopping' : probeBusy() ? 'Probing is running' : prbFileBusy ? 'Files are being transferred' : tcActive() || atcCmdBusy() ? 'A tool change is in progress' : macBusy() ? 'A macro is running' : sdBusy() ? 'A program is running from the SD card' : ''; }
 
 function prbLoadState() {
   PRB_PARAMS.forEach(p => { if (p.key) prbValues[p.key] = String(p.def); });
