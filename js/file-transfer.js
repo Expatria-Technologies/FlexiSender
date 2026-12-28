@@ -11,7 +11,7 @@ async function linkSession(job) {
   clearInterval(statusInterval);
   await linkSleep(200);          // lets the last status report arrive
   if (!connected) throw new Error('Not connected');
-  if (sentQueue.length) { setPollRate(POLL_NORM); throw new Error('The controller is busy. Try again in a moment'); }
+  if (sentQueue.length) { startPolling(); throw new Error('The controller is busy. Try again in a moment'); }
   link = { buf: '', check: null, fail: '', ymodem: false, urgent: '' };
   try { return await job(); }
   finally {
@@ -20,7 +20,7 @@ async function linkSession(job) {
     _rxBuf = '';
     if (connected) {
       if (urgent) rtSend(urgent);
-      setPollRate(POLL_NORM);
+      startPolling();
     }
   }
 }

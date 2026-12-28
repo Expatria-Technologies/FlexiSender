@@ -118,7 +118,7 @@
   /* JOG */
   .jog-section { background: var(--card); border-radius: var(--radius); padding: 10px; border: 1px solid var(--border); flex-shrink: 0; }
   .jog-grid { display: grid; grid-template-columns: repeat(3,46px); grid-template-rows: repeat(3,46px); gap: 5px; justify-content: center; margin-bottom: 8px; }
-  .jog-btn { background: var(--surface3); border: none; color: var(--text); font-family: var(--mono); font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.1s; border-radius: var(--radius-sm); font-weight: 700; }
+  .jog-btn { background: var(--surface3); border: none; color: var(--text); font-family: var(--mono); font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.1s; border-radius: var(--radius-sm); font-weight: 700; touch-action: none; user-select: none; }
   .jog-btn:hover { background: var(--accent2); color: #fff; transform: scale(1.05); }
   .jog-btn:active { background: var(--accent); color: #fff; transform: scale(0.95); }
   .jog-btn.diag { font-size: 22px; color: var(--text2); background: var(--surface2); }

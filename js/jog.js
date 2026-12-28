@@ -37,36 +37,62 @@ function jogShowFeed() {
 
 // Feed for a jog of these axes, for example 'XY'. Fast is as fast as G0: the slowest axis then
 // decides, like in a rapid. null when the slider is at zero, which grblHAL would refuse
-function jogFeed(axes, fast, quiet) {
+function jogFeed(axes, fast) {
   const slider = document.getElementById('jogFeed');
   if (fast) return Math.ceil(Math.hypot(...[...axes].map(a => jogMaxRate[a] || Number(slider.max))));
   if (Number(slider.value) > 0) return slider.value;
-  if (!quiet) log('info', 'The jog feed is at zero');
+  log('info', 'The jog feed is at zero');
   return null;
 }
 
+// '+' or '-' for each axis in dir: 'X+Y-' gives { X: 1, Y: -1 }
+function jogParts(dir) {
+  return Object.fromEntries([...dir.matchAll(/([XYZ])([+-])/g)].map(([, axis, sign]) => [axis, sign === '+' ? 1 : -1]));
+}
+
+// How far an axis can jog, and whether the end of its travel decides that
+function jogRoom(axis, sign) {
+  const limit = jogLimit(axis, sign > 0), at = { X: mposX, Y: mposY, Z: mposZ }[axis];
+  if (limit !== null) return { dist: Math.max(0, (limit - at) * sign), limited: true };
+  // Its whole travel, as ioSender does. Never much more: on a move of 100 m, grblHAL's numbers
+  // are too coarse for an even speed
+  return { dist: parseFloat(settingsValues[130 + 'XYZ'.indexOf(axis)]) || JOG_DIST_UNKNOWN, limited: false };
+}
+const JOG_DIST_UNKNOWN = 500;
+
+// One jog as far as the axes can go, until a jog cancel stops it. false when nothing was sent
+function jogFar(dir, fast) {
+  let parts = Object.entries(jogParts(dir)).map(([axis, sign]) => ({ axis, sign, ...jogRoom(axis, sign) }));
+  parts = parts.filter(p => {
+    if (p.dist > 0.02) return true;
+    log('info', p.axis + ' is at the end of its travel');
+    return false;
+  });
+  const f = parts.length ? jogFeed(parts.map(p => p.axis).join(''), fast) : null;
+  if (f === null) return false;
+  const dist = Math.min(...parts.map(p => p.dist)), at = { X: mposX, Y: mposY, Z: mposZ };
+  // To a position when the travel ends there: the reported position can be a little old
+  const words = parts.map(p => p.axis + (parts.some(q => q.limited) ? at[p.axis] + p.sign * dist : p.sign * dist).toFixed(3));
+  if (!sendCmd('$J=' + (parts.some(p => p.limited) ? 'G53 G90' : 'G91') + ' G21 ' + words.join(' ') + ' F' + f)) return false;
+  _isJogging = true;
+  return true;
+}
+
+// One jog of the selected step. Near the end of the travel it is shortened, once the position is known
 function startJog(dir, fast) {
   if (!connected || jobRefuses('Jog')) return;
-  const f = jogFeed(dir.replace(/[+-]/g, ''), fast);
+  const signs = Object.entries(jogParts(dir)), f = jogFeed(signs.map(([axis]) => axis).join(''), fast);
   if (f === null) return;
-  const step = jogStepXY;
-
-  // Diagonal: dir looks like 'X+Y+', 'X-Y+', etc.
-  const diagMatch = dir.match(/^(X[+-])(Y[+-])$/);
-  if (diagMatch) {
-    const xPart = diagMatch[1], yPart = diagMatch[2];
-    const xSign = xPart[1] === '+' ? '' : '-';
-    const ySign = yPart[1] === '+' ? '' : '-';
-    setJogging(true);
-    sendCmd('$J=G91 G21 X' + xSign + step + ' Y' + ySign + step + ' F' + f);
-    return;
+  const resting = macState() !== 'JOG' && !sentQueue.length, words = [];
+  for (const [axis, sign] of signs) {
+    const room = jogRoom(axis, sign), step = axis === 'Z' ? jogStepZ : jogStepXY;
+    if (!resting || !room.limited || room.dist >= step) words.push(axis + sign * step);
+    else if (room.dist > 0.02) words.push(axis + (sign * room.dist).toFixed(3));
+    else log('info', axis + ' is at the end of its travel');
   }
-
-  // Single axis
-  const axis = dir[0], sign = dir[1] === '+' ? '' : '-';
-  const axisStep = axis === 'Z' ? jogStepZ : jogStepXY;
-  setJogging(true);
-  sendCmd('$J=G91 G21 ' + axis + sign + axisStep + ' F' + f);
+  if (!words.length) return;
+  _isJogging = true;
+  sendCmd('$J=G91 G21 ' + words.join(' ') + ' F' + f);
 }
 
 function stopJog() {
@@ -74,7 +100,7 @@ function stopJog() {
   rtSend('\x85');           // jog cancel real-time byte
   sentQueue.forEach(s => { if (s.line.startsWith('$J=')) s.cancelled = true; });
   jogIdleReports = 0;
-  setJogging(false);
+  _isJogging = false;
 }
 
 // A jog cancel also drops jogs that grblHAL has not read yet, and those never get an answer.
@@ -82,16 +108,18 @@ function stopJog() {
 let jogIdleReports = 0;
 function jogOnStatus(state) {
   if (state !== 'Idle') { jogIdleReports = 0; return; }
-  if (++jogIdleReports < 2) return;
+  if (++jogIdleReports < 2) {
+    if (sentQueue.length && sentQueue[0].cancelled) pollSoon();
+    return;
+  }
   while (sentQueue.length && sentQueue[0].cancelled) rxInFlight = Math.max(0, rxInFlight - sentQueue.shift().bytes);
-  if (!sentQueue.length && !kbJogActive && !_jogHoldActive) setJogging(false);   // a jog of one step ended by itself
+  if (!sentQueue.length && !kbHeld.length && !_jogHoldActive) _isJogging = false;   // a jog of one step ended by itself
 }
 
 // ── Jog Hold / Click mode ─────────────────────────────────────────────────
-// CLICK mode (default): each button press sends one step command and completes.
-// HOLD mode: mousedown/touchstart starts the jog (full selected distance),
-//            mouseup/touchend/mouseleave cancels immediately → travels at most
-//            the selected distance, stops instantly on release.
+// CLICK mode (default): each press sends one jog of the selected step.
+// HOLD mode: the same as Continuous in ioSender. A press jogs as far as the axis can go,
+//            and the release cancels it. The step size is not used.
 
 let jogHoldMode = false;
 let _jogHoldActive = false;   // true while a hold-mode button is pressed
@@ -101,67 +129,44 @@ function setJogHoldMode(on) {
   document.getElementById('jogModeClickLabel').style.color = on ? 'var(--text3)' : 'var(--accent)';
   document.getElementById('jogModeHoldLabel').style.color  = on ? 'var(--accent)' : 'var(--text3)';
   // If switching away from hold while a move is running, cancel it
-  if (!on && _jogHoldActive) { _jogHoldActive = false; stopJog(); }
+  if (!on) jogBtnUp();
 }
 
-function _jogBtnDown(e, dir) {
-  if (!jogHoldMode) return;
-  e.preventDefault();
-  _jogHoldActive = true;
-  startJog(dir);
+function jogBtnDown(e, dir) {
+  if (e.button !== 0) return;
+  if (!jogHoldMode) { startJog(dir, e.shiftKey); return; }
+  if (_jogHoldActive || kbHeld.length || !connected || jobRefuses('Jog')) return;
+  _jogHoldActive = jogFar(dir, e.shiftKey);
 }
 
-function _jogBtnUp(e) {
-  if (!jogHoldMode || !_jogHoldActive) return;
-  e.preventDefault();
+function jogBtnUp() {
+  if (!_jogHoldActive) return;
   _jogHoldActive = false;
   stopJog();
 }
 
-// Attach click / hold listeners to all jog buttons after DOM is ready
 document.addEventListener('DOMContentLoaded', function() {
   // The arrow keys jog again after the slider was dragged, instead of moving the slider
   const slider = document.getElementById('jogFeed');
   slider.addEventListener('pointerup', () => slider.blur());
 
-  document.querySelectorAll('.jog-btn[data-dir]').forEach(function(btn) {
+  document.querySelectorAll('.jog-btn[data-dir]').forEach(btn => {
     const dir = btn.dataset.dir;
-
-    // ── Click mode ──────────────────────────────────────────────────────
-    btn.addEventListener('click', function(e) {
-      if (jogHoldMode) return;   // hold mode ignores clicks
-      startJog(dir, e.shiftKey);
-    });
-
-    // ── Hold mode — mouse ───────────────────────────────────────────────
-    btn.addEventListener('mousedown', function(e) {
-      if (!jogHoldMode) return;
-      e.preventDefault();
-      _jogHoldActive = true;
-      startJog(dir, e.shiftKey);
-    });
-    btn.addEventListener('mouseup',    function(e) { _jogBtnUp(e); });
-    btn.addEventListener('mouseleave', function(e) { _jogBtnUp(e); });
-
-    // ── Hold mode — touch ───────────────────────────────────────────────
-    btn.addEventListener('touchstart', function(e) {
-      if (!jogHoldMode) return;
-      e.preventDefault();
-      _jogHoldActive = true;
-      startJog(dir, e.shiftKey);
-    }, { passive: false });
-    btn.addEventListener('touchend',    function(e) { if (jogHoldMode) { e.preventDefault(); _jogBtnUp(e); } }, { passive: false });
-    btn.addEventListener('touchcancel', function(e) { if (jogHoldMode) { e.preventDefault(); _jogBtnUp(e); } }, { passive: false });
+    btn.addEventListener('pointerdown', e => jogBtnDown(e, dir));
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(name => btn.addEventListener(name, jogBtnUp));
+    btn.addEventListener('contextmenu', e => e.preventDefault());   // a long press on a touch screen
+    // The press has done the work. Only a press with Enter or Space has no pointer
+    btn.addEventListener('click', e => { if (e.detail === 0 && !jogHoldMode) startJog(dir, e.shiftKey); });
   });
 });
 
-// ── Continuous keyboard jogging (IOSender style) ───────────────────────────
-// keydown → long-distance jog command (effectively infinite until cancelled)
-// keyup   → jog cancel (0x85 real-time byte)
+// ── Keyboard jogging, as in ioSender ───────────────────────────────────────
+// A key jogs as far as the axis can go, and its release cancels that. Two keys jog diagonally:
+// each key that goes down or up cancels the jog and starts one for the keys still held.
+// With Ctrl, a key jogs one step (browsers keep Ctrl+Page Up and Down for themselves). Key repeat does nothing.
 // Only active when console/settings inputs are NOT focused.
-const KEYBOARD_JOG_DIST = 100000;  // mm — large enough to never finish naturally
-let kbJogActive = false;
-let kbJogKey    = null;
+let kbHeld = [];         // keys held, at most one for each axis
+let kbFast = false;      // the last key was pressed with Shift
 
 const KB_JOG_MAP = {
   'ArrowLeft':  'X-', 'ArrowRight': 'X+',
@@ -196,54 +201,43 @@ function isInputFocused() {
 
 document.addEventListener('keydown', e => {
   if (!connected || (running && !tcManual())) return;
-  if (isInputFocused()) return;
+  if (isInputFocused() || e.altKey || e.metaKey) return;
   const dir = KB_JOG_MAP[e.key];
   if (!dir || controllerBusy() && !tcManual()) return;
   e.preventDefault();
-  // Don't re-send if already jogging this key (key repeat)
-  if (kbJogActive && kbJogKey === e.key) return;
-  // If a different key was held, cancel first
-  if (kbJogActive) cancelKbJog();
-
-  const axis = dir[0], positive = dir[1] === '+', limit = jogLimit(axis, positive);
-  const at = { X: mposX, Y: mposY, Z: mposZ }[axis];
-  if (limit !== null && (positive ? at >= limit - 0.02 : at <= limit + 0.02)) {
-    if (!e.repeat) log('info', axis + ' is at the end of its travel');
+  if (e.repeat || _jogHoldActive || kbHeld.includes(e.key)) return;
+  if (e.ctrlKey) {
+    cancelKbJog();
+    startJog(dir, e.shiftKey);
     return;
   }
-  const f = jogFeed(axis, e.shiftKey, e.repeat);
-  if (f === null) return;
-
-  kbJogActive = true;
-  kbJogKey = e.key;
-  setJogging(true);
-
-  // Highlight the corresponding jog button
-  highlightJogBtn(dir, true);
-  sendCmd('$J=' + (limit !== null ? 'G53 G90 G21 ' + axis + limit.toFixed(3)
-    : 'G91 G21 ' + axis + (positive ? '' : '-') + KEYBOARD_JOG_DIST) + ' F' + f);
+  kbFast = e.shiftKey;
+  kbJog([...kbHeld.filter(key => KB_JOG_MAP[key][0] !== dir[0]), e.key]);
 });
 
 document.addEventListener('keyup', e => {
-  if (!kbJogActive) return;
-  const dir = KB_JOG_MAP[e.key];
-  if (!dir || e.key !== kbJogKey) return;
+  if (!kbHeld.includes(e.key)) return;
   e.preventDefault();
-  cancelKbJog();
+  kbJog(kbHeld.filter(key => key !== e.key));
 });
 
-function cancelKbJog() {
-  if (!kbJogActive) return;
-  highlightJogBtn(KB_JOG_MAP[kbJogKey], false);
-  kbJogActive = false;
-  kbJogKey    = null;
-  stopJog();
+// Jogs for these keys, in place of the jog that runs
+function kbJog(keys) {
+  const jogging = kbHeld.length > 0;
+  kbHeld.forEach(key => highlightJogBtn(KB_JOG_MAP[key], false));
+  kbHeld = [];
+  if (jogging) stopJog();
+  if (!keys.length || !jogFar(keys.map(key => KB_JOG_MAP[key]).join(''), kbFast)) return;
+  kbHeld = keys;
+  kbHeld.forEach(key => highlightJogBtn(KB_JOG_MAP[key], true));
 }
+
+function cancelKbJog() { kbJog([]); }
 
 // The browser doesn't report a release that happens in another window, so stop a held jog now
 function jogRelease() {
   cancelKbJog();
-  if (_jogHoldActive) { _jogHoldActive = false; stopJog(); }
+  jogBtnUp();
 }
 window.addEventListener('blur', jogRelease);
 document.addEventListener('visibilitychange', () => { if (document.hidden) jogRelease(); });
@@ -260,8 +254,3 @@ function highlightJogBtn(dir, on) {
     }
   });
 }
-
-// Safety net — if the pointer is released anywhere outside the button
-// (common on touch screens), still cancel the jog and restore poll rate.
-// Note: no global mouseup/touchend stopJog — buttons are now click-to-step,
-// so cancelling on release would abort the move. Keyboard jog cancels via keyup.
