@@ -8,6 +8,8 @@ let jobEnd = 0;              // index after the last line to send, see jobFindEn
 let jobEnding = false;       // every line was answered, and the last moves may still run
 let jobWcs = null;           // the WCS that was active when the job started
 
+const JOB_START_STATES = ['IDLE', 'CHECK'];
+
 // checked: the warnings before the job were seen. from: index of the line to start from, see slBegin()
 function startJob(checked, from) {
   if (stopping) return;
@@ -16,12 +18,15 @@ function startJob(checked, from) {
   if (gcodeLines.length === 0) { log('err', 'No file loaded'); return; }
   if (!running && controllerBusy()) { log('err', controllerBusy()); return; }
   // On HOLD, at an M0 in the program, or stopped by the safety door. An open door can't be resumed
+  // grblHAL refuses G-code in an alarm and while jogging
+  if (!running && !JOB_START_STATES.includes(macState())) { log('err', `The program can't start in the state ${macState()}` + (macState().startsWith('ALARM') ? '. Use UNLOCK, or home the machine' : '')); return; }
   const held = running && (macHeld() || paused && !macDoorOpen());
   if (running && !held) return;
   if (!running && !checked && toolpathToolChanges.some(i => i >= (from || 0))) { tcCheckJob(from); return; }
   if (held) {
     paused = false;
     rtSend('~');
+    progMsgClose();
     log('info', 'Resumed');
     updateRunButtons();
     pumpQueue();   // the last answers may have come during the hold
@@ -36,7 +41,8 @@ function startJob(checked, from) {
   running = true; paused = false;
   jobErrorClose(); jobErrorStep = '';
   tcClear();
-  lineHead = from || 0; rxInFlight = 0; sentQueue.length = 0; segmentIndex = 0;
+  lineHead = from || 0; segmentIndex = 0;   // commands sent before the job keep their place in sentQueue
+  progMsgSent = []; progMsgClose();
   esPhase = 'idle';   // ensure settings load can't intercept job oks
   updateRunButtons();
   cmdSend('', null, { quiet: true });   // after an error, grblHAL refuses G-code until an empty line
@@ -57,6 +63,32 @@ function jobFindEnd(from) {
 
 function stripComment(line) { return line.replace(/\(.*?\)/g, '').replace(/;.*/, '').trim(); }
 
+// What is sent of a program line: the code in capitals, and the messages that grblHAL shows
+function jobText(line) {
+  let notes = '';
+  const code = line.replace(/\((.*?)\)|;.*/g, (all, text) => { if (/^\s*(MSG|PRINT|DEBUG),/i.test(text || '')) notes += all; return ''; });
+  return code.trim().toUpperCase() + notes;
+}
+
+// ── Message from the program ──────────────────────────────────────────────────
+// grblHAL answers (MSG,text) with [MSG:text]. It stays on screen until RUN resumes the program
+let progMsgSent = [];        // texts sent and not shown yet
+
+function progMsgOnSent(line) {
+  const m = line.match(/\(\s*MSG,([^)]*)\)/i);
+  if (m && m[1].trim()) progMsgSent.push(m[1].trim());
+}
+
+function progMsgOnMessage(text) {
+  const i = progMsgSent.indexOf(text.trim());
+  if (i < 0) return;
+  progMsgSent.splice(0, i + 1);
+  document.getElementById('progMsgText').textContent = text.trim();
+  document.getElementById('progMsg').classList.add('show');
+}
+
+function progMsgClose() { document.getElementById('progMsg').classList.remove('show'); }
+
 function pumpQueue() {
   if (!running || paused || tcGate || tcManual()) return;
   try { _pumpQueue(); } catch(e) { log('err', 'pumpQueue: ' + e.message); running = false; updateRunButtons(); }
@@ -66,9 +98,10 @@ function _pumpQueue() {
   const hwm = RX_BUFFER_SIZE - 1;
 
   while (jobLead.length || lineHead < jobEnd) {
+    if (atcCmdBusy()) break;   // nothing may follow it until its answer
     const lead = jobLead.length > 0, note = gcodeLines[lineHead];
     const raw = lead ? jobLead[0] : jobFix && jobFix.index === lineHead ? jobFix.line : note;
-    const stripped = stripComment(raw).trim().toUpperCase();
+    const stripped = jobText(raw);
 
     // Skip blank/comment-only lines completely — don't send them and don't
     // add them to sentQueue. GrblHAL behaviour on empty lines varies by firmware
@@ -84,6 +117,7 @@ function _pumpQueue() {
     // Send — cmdSend appends '\n' exactly once.
     cmdSend(stripped, null, lead ? { job: true } : { job: true, note, at: lineHead });
     log('tx', stripped);
+    progMsgOnSent(stripped);
     if (lead) { jobLead.shift(); continue; }
     lineHead++;
     updateProgress(lineHead, jobEnd);
@@ -218,6 +252,7 @@ function updateRunButtons() {
     ['btnStart', 'btnPause'].forEach(id => { document.getElementById(id).disabled = true; });
     document.getElementById('btnStop').disabled = false;   // in case the first one got lost
   }
+  if (connected && !running && !busyWithoutJob() && !JOB_START_STATES.includes(macState())) document.getElementById('btnStart').disabled = true;
 }
 
 // A streamed job stops in the middle of the program without this page
