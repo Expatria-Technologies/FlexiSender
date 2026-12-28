@@ -453,9 +453,9 @@
         </table>
         <div class="limits-divider"></div>
         <div class="limits-safe-row">
-          <span class="limits-safe-label">Safe Z</span>
-          <input type="number" class="limits-safe-input" id="limitsSafeZ" aria-label="Safe Z" value="5" step="1" title="Z height to lift to before framing (absolute WCS)" />
-          <span style="font-family:var(--cond);font-size:9px;color:var(--text3);letter-spacing:1px">MM</span>
+          <span class="limits-safe-label">Feed</span>
+          <input type="number" class="limits-safe-input" id="limitsFrameFeed" aria-label="Frame feed" value="500" min="1" step="100" onchange="frameSaveFeed()" title="Feed rate for FRAME. Z stays where it is" />
+          <span style="font-family:var(--cond);font-size:9px;color:var(--text3);letter-spacing:1px">MM/MIN</span>
         </div>
         <button class="limits-frame-btn" id="limitsFrameBtn" onclick="frameProgram()" disabled>⬛ FRAME PROGRAM</button>
       </div>

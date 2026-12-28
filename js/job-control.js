@@ -14,7 +14,8 @@ function startJob(checked, from) {
   if (busyWithoutJob()) { macResume(); return; }
   if (gcodeLines.length === 0) { log('err', 'No file loaded'); return; }
   if (!running && controllerBusy()) { log('err', controllerBusy()); return; }
-  const held = running && (paused || macHeld());   // on HOLD, or at an M0 in the program
+  // On HOLD, at an M0 in the program, or stopped by the safety door. An open door can't be resumed
+  const held = running && (macHeld() || paused && !macDoorOpen());
   if (running && !held) return;
   if (!running && !checked && toolpathToolChanges.some(i => i >= (from || 0))) { tcCheckJob(from); return; }
   if (held) {
@@ -94,10 +95,23 @@ function pauseJob() {
   if (stopping) return;
   if (busyWithoutJob()) { macHold(); return; }
   if (!running) return;
-  paused = true;
+  paused = true; jobHoldSeen = false;
   rtSend('!');
   log('info', 'Feed hold sent');
   updateRunButtons();
+}
+
+// A cycle start button on the machine ends a hold too. The controller then says so in its state
+let jobHoldSeen = false;     // it reported the hold since HOLD was pressed
+
+function jobOnState(state) {
+  if (!paused) return;
+  if (/^(Hold|Door)/.test(state)) { jobHoldSeen = true; return; }
+  if (!jobHoldSeen || !/^(Run|Idle)/.test(state)) return;
+  paused = false;
+  log('info', 'Resumed at the machine');
+  updateRunButtons();
+  pumpQueue();
 }
 
 // Every STOP button sends only 0x19. grblHAL slows the machine down, drops what it had
@@ -174,11 +188,11 @@ function jobErrorClose() { jobError = ''; jobErrorRender(); }   // the turning o
 // a file from the card, or moves left in its buffer after the last line was sent.
 // HOLD and STOP have to work then too.
 function busyWithoutJob() {
-  return connected && !running && (!!macRun || macSdActive || /^(RUN|HOLD)/.test(document.getElementById('stateText').textContent));
+  return connected && !running && (!!macRun || macSdActive || /^(RUN|HOLD|DOOR)/.test(document.getElementById('stateText').textContent));
 }
 
 function updateRunButtons() {
-  ['btnStart'].forEach(id => { document.getElementById(id).disabled = running && !paused && !macHeld() || tcManual(); });
+  ['btnStart'].forEach(id => { document.getElementById(id).disabled = running && !macHeld() && (!paused || macDoorOpen()) || tcManual(); });
   ['btnPause'].forEach(id => { document.getElementById(id).disabled = !running || tcManual(); });
   ['btnStop'].forEach(id => { document.getElementById(id).disabled = !running && !paused; });
 

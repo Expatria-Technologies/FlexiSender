@@ -193,14 +193,46 @@ function onOpen() {
   log('info', connMode === 'serial' ? 'Serial connected' : 'WebSocket connected');
   document.getElementById('connectBtn').textContent = 'DISCONNECT';
   setPollRate(POLL_NORM);
-  rtSend('\x18');
-  setTimeout(() => { sentQueue.length = 0; rxInFlight = 0; cmdSend('$I+', () => { vpReadTravel(); tcReadSetup(); }); }, 600);
+  connAsk();
   const fb = document.getElementById('limitsFrameBtn');
   if (fb && progLimits) fb.disabled = false;
 }
 
+// ── After connecting ──────────────────────────────────────────────────────────
+// Connecting never resets the controller, which may be in the middle of a program. It asks for a
+// full report, and reads the setup once the controller rests: it reads no commands while a program
+// runs from its card, and answers late while it moves.
+let connStep = '';             // 'wait' for the controller to rest, 'read' while the setup is read, '' when done
+let connResting = 0;           // reports in a row that say so
+let connSilentTimer = null;
+
+function connAsk() {
+  connStep = 'wait'; connResting = 0;
+  rtSend('\x87');
+  clearTimeout(connSilentTimer);
+  connSilentTimer = setTimeout(() => log('err', 'The controller does not answer. Check the address or port. If it is the right one, press RESET.'), 3000);
+}
+
+function connOnStatus(parts) {
+  clearTimeout(connSilentTimer);
+  if (connStep !== 'wait' || parts.some(p => p.startsWith('FW:'))) return;   // a full report leaves out the SD file
+  const rests = /^(Idle|Alarm|Check)/.test(parts[0]) && !macSdActive;
+  connResting = rests ? connResting + 1 : 0;
+  if (connResting === 1 && !sentQueue.length) rtSend('\x85');   // drops half a line that a lost connection left behind
+  if (connResting < 3 || sentQueue.length || link) return;
+  connStep = 'read';
+  cmdSend('', () => {}, { quiet: true });   // after an error, grblHAL refuses G-code until an empty line
+  cmdSend('$I+', async () => {
+    vpReadTravel();
+    await tcReadSetup();
+    connStep = '';
+  });
+}
+
 function onClose() {
+  if (running) log('alarm', 'The connection was lost during the job. The controller finishes the lines it already has, and leaves the spindle and coolant on.');
   connected = false;
+  connStep = ''; clearTimeout(connSilentTimer);
   setStatus('disconnected');
   setMachineState('Offline');
   log('info', 'Disconnected');
@@ -227,7 +259,7 @@ function onClose() {
 let _rxBuf = '';
 let link = null;               // open file transfer session, see linkSession()
 let macRun = null;             // { slot, title, ended, idle, reason } while a macro runs, see macStart()
-let macSdActive = false;       // the controller is reading a file from the card
+let macSdActive = false;       // the controller is reading a file from the card, so it drops every command
 
 // ── Send helpers ──────────────────────────────────────────────────────────────
 
@@ -371,6 +403,7 @@ function parseStatus(s) {
   setMachineState(parts[0]);
   if (/^(Idle|Alarm)/.test(parts[0])) stopEnded();
   jogOnStatus(parts[0]);
+  jobOnState(parts[0]);
   let posKey = null, posVals = null;
   for (let i = 1; i < parts.length; i++) {
     const colon = parts[i].indexOf(':');
@@ -446,6 +479,7 @@ function parseStatus(s) {
   probeOnStatus(parts);
   tcOnStatus(parts);
   slOnStatus();
+  connOnStatus(parts);
   document.getElementById('vpStats').innerHTML =
     `X: ${machineX.toFixed(3)}&nbsp;&nbsp;Y: ${machineY.toFixed(3)}&nbsp;&nbsp;Z: ${machineZ.toFixed(3)}<br>` +
     `RX: ${rxInFlight}/${RX_BUFFER_SIZE}B&nbsp;&nbsp;QUEUE: ${sentQueue.length}`;

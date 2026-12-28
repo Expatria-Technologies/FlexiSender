@@ -196,7 +196,7 @@ function tcOnStatus(parts) {
 
 function tcStartSd() {
   if (tc && tc.kind === 'failed') tc = null;   // a message from the job before
-  tcSdJob = true; tcSdStopped = 0; tcSdLinesOff = false; tcSdChange = false; tcMessages = [];
+  tcSdJob = true; macSdActive = true; tcSdStopped = 0; tcSdLinesOff = false; tcSdChange = false; tcMessages = [];
 }
 
 function tcBeginManual() {
@@ -283,6 +283,7 @@ function tcOnAlarm(raw) {
 
 // The controller dropped everything it had, so nothing in flight gets an answer
 function tcOnReset(text) {
+  if (connStep) connStep = 'wait';   // read the setup again
   const changing = tcActive() || (tc && tc.kind === 'macro');
   if (tcSdJob) tcSdStopped = Date.now();
   tcSdJob = false;

@@ -12,6 +12,7 @@ A browser-based GrblHAL sender with a live 3D toolpath visualizer, published as 
 
 ### Connection
 - Connects to GrblHAL controllers over WebSocket (`ws://host:port`) or USB serial (Web Serial, in Chrome and Edge only), with baud rate, data bits, stop bits and parity set on the **OPTIONS** tab
+- Connecting never resets the controller. A program that is already running goes on, and FlexiSender reads the setup when the machine rests
 - Auto-detects controller capabilities via `$I+` on connect - axis count, RX buffer size, available features
 - Parses `[OPT:]` to configure the streaming engine for your specific firmware build
 - The **HOME** button is green while the controller reports the machine as homed
@@ -24,9 +25,9 @@ FlexiSender uses **IOSender-compatible character-counting (aggressive) buffering
 - Real-time commands (`?`, `!`, `~`, `\x18`, `\x19`) bypass the buffer and are never counted
 - Stream halts on error with the offending line clearly identified in the console
 - When a job stops on an error, a notice names the line, and FlexiSender turns the spindle and coolant off with `M5 M9`. That happens after the moves the controller had already planned, so the spindle stops where the tool ends up
-- **HOLD** only holds. **RUN** resumes, also at an `M0` in the program
+- **HOLD** only holds. **RUN** resumes, also at an `M0` in the program and after the safety door was closed again. A cycle start button on the machine does the same
 - **STOP** sends grblHAL's stop character (`0x19`) and nothing else. grblHAL slows the machine down, drops the rest of the program and turns the spindle and coolant off. The position, homing and work coordinate system are kept. It does nothing during homing or an alarm, where you need **RESET**. All STOP buttons do the same: jobs, SD card programs, macros, probing and tool changes. **RESET** (`0x18`) is immediate and loses the position while the machine moves
-- While a job runs, everything that would send a command into it is refused: the console, jogging, zero, WCS, XY0, home, frame, spindle and controller settings. Overrides, flood and mist, HOLD, STOP and RESET work, and so does what a manual tool change needs. Another file can't be opened until the job ends
+- While a job runs, streamed or from the SD card, everything that would send a command into it is refused: the console, jogging, zero, WCS, XY0, home, frame, spindle and controller settings. Overrides, flood and mist, HOLD, STOP and RESET work, and so does what a manual tool change needs. Another file can't be opened until the job ends
 
 ### Start From Line
 **START FROM LINE** above the 3D view starts the loaded program at a line you choose, for example after a broken bit or a stopped job.
@@ -58,7 +59,7 @@ The RUN page is built from floating module tiles laid over the 3D viewport. Turn
 | Macros | A button for each macro on the SD card (see [Macros Tab](#macros-tab)) |
 | Console | TX/RX log, manual G-code entry with history (↑/↓), and adjustable line count |
 | Tool Table | Tool offsets, pockets and the active tool |
-| Program Limits | Min, max and span of X, Y and Z in the loaded program, plus **FRAME**, which traces the XY extents at a safe Z |
+| Program Limits | Min, max and span of X, Y and Z in the loaded program, plus **FRAME**, which traces the XY extents at the feed rate you set. It never moves Z, so raise the tool first |
 
 The **⌨** button at the right of the tab bar opens a touch keyboard on any tab. It types into the focused text or number field. With no field focused, it sends console commands and shows the controller's reply, also when the Console module is off. Tap an earlier command above the keys, or in the console log, to put it back in the line and send it again.
 

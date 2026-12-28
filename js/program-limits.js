@@ -46,20 +46,25 @@ function renderProgLimits() {
   document.getElementById('limZSpan').textContent = progLimits.hasZ ? span(progLimits.zMin, progLimits.zMax) : dash;
 }
 
+// As ioSender's outline: around the program's X and Y limits at a feed rate, never moving Z
 function frameProgram() {
   if (!connected || !progLimits || jobRefuses('FRAME')) return;
-  const safeZ = parseFloat(document.getElementById('limitsSafeZ').value);
-  if (isNaN(safeZ)) { log('err', 'Frame: invalid Safe Z value'); return; }
+  const feed = parseFloat(document.getElementById('limitsFrameFeed').value);
+  if (!(feed > 0)) { log('err', 'Frame: enter a feed above zero'); return; }
 
   const { xMin, xMax, yMin, yMax, hasX, hasY } = progLimits;
   if (!hasX && !hasY) { log('err', 'Frame: the program has no X or Y moves'); return; }
   const f = v => v.toFixed(4);
 
-  log('info', `Framing program — ${[hasX && `X[${xMin.toFixed(3)} → ${xMax.toFixed(3)}]`, hasY && `Y[${yMin.toFixed(3)} → ${yMax.toFixed(3)}]`].filter(Boolean).join(' ')} SafeZ:${safeZ}`);
+  log('info', `Framing program — ${[hasX && `X[${xMin.toFixed(3)} → ${xMax.toFixed(3)}]`, hasY && `Y[${yMin.toFixed(3)} → ${yMax.toFixed(3)}]`].filter(Boolean).join(' ')} F${feed}`);
 
-  sendCmd(`G21 G90 G0 Z${f(safeZ)}`); // the limits are absolute and in mm
   // An axis that the program never moves stays where it is
   const corners = hasX && hasY ? [[xMin, yMin], [xMax, yMin], [xMax, yMax], [xMin, yMax], [xMin, yMin]]
     : [[xMin, yMin], [xMax, yMax], [xMin, yMin]];
-  corners.forEach(([x, y]) => sendCmd('G0' + (hasX ? ' X' + f(x) : '') + (hasY ? ' Y' + f(y) : '')));
+  // The limits are absolute and in mm
+  corners.forEach(([x, y], i) => sendCmd((i ? 'G1' : 'G21 G90 G94 G1') + (hasX ? ' X' + f(x) : '') + (hasY ? ' Y' + f(y) : '') + (i ? '' : ' F' + feed)));
 }
+
+const FRAME_FEED_KEY = 'fs-frame-feed';
+function frameSaveFeed() { try { localStorage.setItem(FRAME_FEED_KEY, document.getElementById('limitsFrameFeed').value); } catch(_) {} }
+try { document.getElementById('limitsFrameFeed').value = parseFloat(localStorage.getItem(FRAME_FEED_KEY)) || 500; } catch(_) {}
