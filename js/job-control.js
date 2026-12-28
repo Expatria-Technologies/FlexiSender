@@ -14,6 +14,7 @@ const JOB_START_STATES = ['IDLE', 'CHECK'];
 function startJob(checked, from) {
   if (stopping) return;
   if (!connected) { log('err', 'Not connected'); return; }
+  if (mpgActive) { log('err', controllerBusy()); return; }
   if (busyWithoutJob()) { macResume(); return; }
   if (gcodeLines.length === 0) { log('err', 'No file loaded'); return; }
   if (!running && controllerBusy()) { log('err', controllerBusy()); return; }
@@ -160,6 +161,20 @@ function jobOnState(state) {
   pumpQueue();
 }
 
+// As in ioSender, the cycle start button on the machine starts the loaded program. It counts when the
+// machine was idle before the press, so not when the press resumed something that has just ended
+let cycleStartPin = null;    // it was on in the last report, null before the first one
+let cycleStartIdle = false;  // the last report said Idle
+
+function jobOnCycleStart(parts) {
+  const on = parts.some(p => /^Pn:.*S/.test(p)), idle = parts[0] === 'Idle';
+  const pressed = on && cycleStartPin === false && idle && cycleStartIdle;
+  cycleStartPin = on; cycleStartIdle = idle;
+  if (!pressed || running || !gcodeLines.length || !document.getElementById('tabpanel-run').classList.contains('active')) return;
+  log('info', 'Cycle start pressed at the machine');
+  startJob();
+}
+
 // Every STOP button sends only 0x19. grblHAL slows the machine down, drops what it had
 // planned and keeps its position, homing and WCS. It answers with [MSG:Stop], not with a reset.
 let stopping = false;        // 0x19 was sent, and the machine may still be slowing down
@@ -252,6 +267,7 @@ function updateRunButtons() {
     ['btnStart', 'btnPause'].forEach(id => { document.getElementById(id).disabled = true; });
     document.getElementById('btnStop').disabled = false;   // in case the first one got lost
   }
+  if (mpgActive) ['btnStart', 'btnPause', 'btnStop'].forEach(id => { document.getElementById(id).disabled = true; });
   if (connected && !running && !busyWithoutJob() && !JOB_START_STATES.includes(macState())) document.getElementById('btnStart').disabled = true;
 }
 

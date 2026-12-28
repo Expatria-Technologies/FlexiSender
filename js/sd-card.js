@@ -3,11 +3,6 @@
 // ═══════════════════════════════════════════════
 const SD_EXTS = new Set(['.nc','.gcode','.g','.ngc','.tap','.gc']);
 
-function getHttpBase() {
-  const wsUrl = document.getElementById('wsUrl').value.trim();
-  return wsUrl.replace(/^ws(s?):\/\//, 'http$1://').replace(/\/+$/, '');
-}
-
 function toggleSdPanel() {
   const panel = document.getElementById('sdPanel');
   const btn   = document.getElementById('sdCardBtn');
@@ -21,6 +16,7 @@ function toggleSdPanel() {
     panel.style.left = rect.left + 'px';
     panel.classList.add('visible');
     btn.classList.add('open');
+    if (connected) sdRefreshFiles();
   }
 }
 
@@ -38,65 +34,25 @@ document.addEventListener('click', e => {
   closeSdPanel();
 });
 
-async function sdRefreshFiles() {
-  const refreshBtn = document.getElementById('sdRefreshBtn');
-  const select     = document.getElementById('sdFileSelect');
-  const runBtn     = document.getElementById('sdRunBtn');
-  const info       = document.getElementById('sdFileInfo');
+// Lists the programs over the open connection, in every folder of the card
+function sdRefreshFiles() {
+  return prbFileJob('Reading the card…', async () => {
+    const files = sdPrograms(await fileList());
+    sdShowFiles(files);
+    return files.length ? '' : 'There are no programs on the card';
+  }, 'sdStatus');
+}
 
-  refreshBtn.classList.add('loading');
-  refreshBtn.textContent = '⟳ LOADING…';
-  select.innerHTML = '<option disabled>Fetching file list…</option>';
-  runBtn.disabled = true;
-  info.textContent = '';
+function sdPrograms(text) {
+  return [...text.matchAll(/^\[FILE:\/?([^|]+)\|SIZE:(\d+)/gm)].map(m => ({ name: m[1], size: +m[2] }))
+    .filter(f => SD_EXTS.has(f.name.slice(f.name.lastIndexOf('.')).toLowerCase()));
+}
 
-  const base = getHttpBase();
-
-  // Try FluidNC /sdfiles endpoint first, then GrblHAL /sdcard
-  let files = null;
-  for (const path of ['/sdfiles', '/sdcard', '/sd']) {
-    try {
-      const resp = await fetch(base + path, { signal: AbortSignal.timeout(8000) });
-      if (!resp.ok) continue;
-      const json = await resp.json();
-      // FluidNC: { files: [{name, size},...] }
-      // GrblHAL: { files: [{name, size},...] }  (same schema)
-      if (Array.isArray(json.files)) { files = json.files; break; }
-      // Some firmware returns array directly
-      if (Array.isArray(json)) { files = json; break; }
-    } catch (_) {}
-  }
-
-  refreshBtn.classList.remove('loading');
-  refreshBtn.textContent = '⟳ REFRESH';
-
-  if (!files) {
-    select.innerHTML = '<option disabled>⚠ Could not fetch file list — check connection</option>';
-    log('err', 'SD card: could not reach controller HTTP server at ' + base);
-    return;
-  }
-
-  // Filter to NC-type extensions
-  const ncFiles = files.filter(f => {
-    const name = (f.name || f.filename || '').toLowerCase();
-    return SD_EXTS.has(name.slice(name.lastIndexOf('.')));
-  });
-
-  if (!ncFiles.length) {
-    select.innerHTML = '<option disabled>No NC files found on SD card</option>';
-    log('info', 'SD card: ' + files.length + ' file(s) found, none with NC extension');
-    return;
-  }
-
-  select.innerHTML = ncFiles.map(f => {
-    const name = f.name || f.filename || '';
-    const size = f.size != null ? ' (' + fmtBytes(f.size) + ')' : '';
-    return `<option value="${esc(name)}">${esc(name)}${esc(size)}</option>`;
-  }).join('');
-
-  select.selectedIndex = 0;
+function sdShowFiles(files, chosen) {
+  const select = document.getElementById('sdFileSelect');
+  select.innerHTML = files.map(f => `<option value="${esc(f.name)}">${esc(f.name)} (${fmtBytes(f.size)})</option>`).join('');
+  select.selectedIndex = Math.max(0, files.findIndex(f => f.name === chosen));
   sdOnSelectChange();
-  log('info', `SD card: ${ncFiles.length} NC file(s) listed`);
 }
 
 function sdOnSelectChange() {

@@ -34,6 +34,28 @@ FlexiSender uses **IOSender-compatible character-counting (aggressive) buffering
 - **STOP** sends grblHAL's stop character (`0x19`) and nothing else. grblHAL slows the machine down, drops the rest of the program and turns the spindle and coolant off. The position, homing and work coordinate system are kept. It does nothing during homing or an alarm, where you need **RESET**. All STOP buttons do the same: jobs, SD card programs, macros, jogging, probing and tool changes. **RESET** (`0x18`) is immediate and loses the position while the machine moves
 - While a job runs, streamed or from the SD card, everything that would send a command into it is refused: the console, jogging, zero, WCS, XY0, home, frame, spindle and controller settings. Overrides, flood and mist, HOLD, STOP and RESET work, and so does what a manual tool change needs. Another file can't be opened until the job ends
 
+### Controls at the Machine
+- The **cycle start** button on the machine starts the loaded program when the machine is idle and the RUN page is open. On hold it resumes, as RUN does
+- While a **pendant** is in control (MPG mode), the controller ignores FlexiSender. RUN, HOLD and STOP are off then, and a notice says why
+
+### Keyboard Shortcuts
+The same keys as in ioSender. They do nothing when their button is off.
+
+| Key | Action |
+|---|---|
+| Space | HOLD (not while typing in a field) |
+| Alt+R / Alt+S | RUN / STOP |
+| Ctrl+H | HOME |
+| Ctrl+U | UNLOCK |
+| Ctrl+Shift+R | RESET |
+| Ctrl+Shift+X, Y or Z | Zero that axis (not while typing in a field) |
+| Ctrl+Shift+0 | Zero all axes (not while typing in a field) |
+| F1 to F8 | Run that macro. F5 is left out, because it reloads the page |
+| Ctrl + / Ctrl - | Feed override up or down by 10%, with Shift by 1% |
+| Arrow keys, Page Up, Page Down | Jog |
+| 4 / 6 on the number pad | Smaller / larger jog steps |
+| 2 / 8 on the number pad | Lower / higher jog feed |
+
 ### Start From Line
 **START FROM LINE** above the 3D view starts the loaded program at a line you choose, for example after a broken bit or a stopped job.
 
@@ -57,10 +79,10 @@ The RUN page is built from floating module tiles laid over the 3D viewport. Turn
 
 | Module | What it shows |
 |---|---|
-| Machine Position | Work (WCS) position for each axis, with machine position underneath, a G54–G59.3 selector, the current tool number (T0 is no tool), zero buttons, machine state and feed/spindle readouts |
+| Machine Position | Work (WCS) position for each axis, with machine position underneath, a G54–G59.3 selector, the current tool number (T0 is no tool), zero buttons for one axis, XY or all axes, machine state and feed/spindle readouts |
 | Jogging | XY pad and Z buttons, separate XY and Z step sizes, jog feed rate up to the machine's maximum (`$110` to `$112`), and an optional hold-to-jog mode. Hold Shift with a button or key to jog at the maximum speed, as fast as `G0`. Always in mm, also after an inch program. The arrow keys jog X and Y, Page Up and Page Down jog Z, until the key is released. With soft limits on they stop at the end of the travel |
 | Overrides | Feed, rapid and spindle override sliders. Feed and spindle go from 10% to 200%, which is grblHAL's range |
-| Spindle / Coolant | CW / CCW / OFF, RPM entry, flood and mist. Flood and mist are sent as overrides, so they also work while the machine runs or is on hold. All of the buttons light up from what the controller reports, also when a program or the console changed it. After a hold, grblHAL can put them back to what they were before it. grblHAL ignores them while jogging, homing or in an alarm |
+| Spindle / Coolant | CW / CCW / OFF, RPM entry, flood and mist. Flood and mist are sent as overrides, so they also work while the machine runs or is on hold. On hold, OFF stops the spindle, and CW, CCW or RUN start it again as it was. All of the buttons light up from what the controller reports, also when a program or the console changed it. After a hold, grblHAL can put them back to what they were before it. grblHAL ignores them while jogging, homing or in an alarm |
 | Macros | A button for each macro on the SD card (see [Macros Tab](#macros-tab)) |
 | Console | TX/RX log, manual G-code entry with history (↑/↓), and adjustable line count |
 | Tool Table | Tool offsets, pockets and the active tool |
@@ -68,14 +90,14 @@ The RUN page is built from floating module tiles laid over the 3D viewport. Turn
 
 The **⌨** button at the right of the tab bar opens a touch keyboard on any tab. It types into the focused text or number field. With no field focused, it sends console commands and shows the controller's reply, also when the Console module is off. Tap an earlier command above the keys, or in the console log, to put it back in the line and send it again.
 
-The position display always shows work coordinates in the active WCS. The zero buttons, on the position display and on the camera tab, also apply to the active WCS. FlexiSender tracks the controller's `WCO:` offset, so it shows the correct values whether `$10` reports machine or work position. It also follows a rotated WCS (`G10 L2 P1 R5`) if the firmware reports the rotation as `WCR:`. grblHAL's own releases don't do that yet, and the position is wrong there while a WCS is rotated.
+The position display always shows work coordinates in the active WCS. Tap a position to type another value for it, in mm, and press Enter. The zero buttons, on the position display and on the camera tab, also apply to the active WCS. FlexiSender tracks the controller's `WCO:` offset, so it shows the correct values whether `$10` reports machine or work position. It also follows a rotated WCS (`G10 L2 P1 R5`) if the firmware reports the rotation as `WCR:`. grblHAL's own releases don't do that yet, and the position is wrong there while a WCS is rotated.
 
 Everything is shown in mm. If the controller reports in inches (`$13` = 1), FlexiSender converts it.
 
 ### SD Card
 - **Open** loads a file into the sender. Dropping a file on the RUN page does the same
-- **Upload & Open** loads a file into the sender and uploads it to the controller's SD card over HTTP
-- The SD panel lists the files on the card and runs one with `$F=` (untested on hardware)
+- **Upload & Open** loads a file into the sender and uploads it to the controller's SD card with YMODEM, over the open network or USB connection. The firmware needs `SDCARD_ENABLE` 2
+- The SD panel lists the programs on the card over the same connection, and runs one with `$F=` (untested on hardware)
 
 ### 3D Toolpath Visualizer
 - **Cyan** = cutting moves (G1), **red** = rapids (G0), **green** = executed path

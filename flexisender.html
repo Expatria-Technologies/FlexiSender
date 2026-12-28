@@ -63,6 +63,10 @@
   <div class="wake-notice" id="connSilent" role="alert">
     <span>The controller doesn't answer. The state and position shown may be wrong. Check its power and the connection, or connect again.</span>
   </div>
+  <!-- PENDANT IN CONTROL -->
+  <div class="wake-notice" id="mpgNotice" role="status">
+    <span>A pendant is in control (MPG mode). The controller ignores this page until the pendant gives control back.</span>
+  </div>
   <!-- MESSAGE FROM THE PROGRAM -->
   <div class="wake-notice" id="progMsg" role="status">
     <strong id="progMsgText"></strong>
@@ -108,6 +112,7 @@
         <option value="" disabled selected style="color:var(--text3)">— click Refresh to load files —</option>
       </select>
     </div>
+    <div class="prb-status" id="sdStatus"></div>
     <div class="sd-panel-actions">
       <span class="sd-file-info" id="sdFileInfo"></span>
       <button class="tb-btn success sd-run-btn" id="sdRunBtn" onclick="sdRunSelected()" disabled><span class="ico ico-run" aria-hidden="true"></span>RUN FROM SD</button>
@@ -216,7 +221,8 @@
         <div class="dro-axis-card" id="axCard-X">
           <div class="dro-axis-label">X</div>
           <div class="dro-axis-values">
-            <div class="dro-axis-wpos" id="droX">0.000</div>
+            <button class="dro-axis-wpos" id="droX" onclick="droEdit('X')" title="Tap to type the position">0.000</button>
+            <input type="number" step="any" class="dro-axis-wpos dro-edit" id="droEditX" aria-label="X position in mm" onkeydown="droEditKey(event,'X')" onblur="droEditEnd('X')" />
             <div class="dro-axis-mpos" id="droMX">M: 0.000</div>
           </div>
           <div class="dro-axis-unit">MM</div>
@@ -225,7 +231,8 @@
         <div class="dro-axis-card" id="axCard-Y">
           <div class="dro-axis-label">Y</div>
           <div class="dro-axis-values">
-            <div class="dro-axis-wpos" id="droY">0.000</div>
+            <button class="dro-axis-wpos" id="droY" onclick="droEdit('Y')" title="Tap to type the position">0.000</button>
+            <input type="number" step="any" class="dro-axis-wpos dro-edit" id="droEditY" aria-label="Y position in mm" onkeydown="droEditKey(event,'Y')" onblur="droEditEnd('Y')" />
             <div class="dro-axis-mpos" id="droMY">M: 0.000</div>
           </div>
           <div class="dro-axis-unit">MM</div>
@@ -234,11 +241,16 @@
         <div class="dro-axis-card" id="axCard-Z">
           <div class="dro-axis-label">Z</div>
           <div class="dro-axis-values">
-            <div class="dro-axis-wpos" id="droZ">0.000</div>
+            <button class="dro-axis-wpos" id="droZ" onclick="droEdit('Z')" title="Tap to type the position">0.000</button>
+            <input type="number" step="any" class="dro-axis-wpos dro-edit" id="droEditZ" aria-label="Z position in mm" onkeydown="droEditKey(event,'Z')" onblur="droEditEnd('Z')" />
             <div class="dro-axis-mpos" id="droMZ">M: 0.000</div>
           </div>
           <div class="dro-axis-unit">MM</div>
           <button class="dro-zero-btn" onclick="zeroAxis('Z')">ZERO</button>
+        </div>
+        <div class="dro-zero-row">
+          <button class="dro-zero-btn" onclick="zeroXY()">ZERO XY</button>
+          <button class="dro-zero-btn" onclick="zeroAll()">ZERO ALL</button>
         </div>
       </div>
       <div class="dro-sub">
@@ -1246,6 +1258,7 @@
 <script src="js/macros.js"></script>
 <script src="js/machine-settings.js"></script>
 <script src="js/start-line.js"></script>
+<script src="js/shortcuts.js"></script>
 <script src="js/start.js"></script>
 </body>
 </html>

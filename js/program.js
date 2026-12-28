@@ -20,72 +20,31 @@ function openFile(file) {
   reader.readAsText(file);
 }
 
-function uploadAndOpenFile(input) {
+async function uploadAndOpenFile(input) {
   const file = input.files[0];
   if (!file) return;
-  if (jobKeepsFile()) { input.value = ''; return; }
+  input.value = '';
+  if (jobKeepsFile()) return;
+  openFile(file);
+  const problem = connected ? controllerBusy() : 'Not connected';
+  if (problem) { log('err', problem + '. The file was opened, but not uploaded'); return; }
 
-  // Load into sender immediately (same as Open)
-  const reader = new FileReader();
-  reader.onload = e => processGcode(e.target.result, file.name);
-  reader.readAsText(file);
-
-  // Derive HTTP base URL from WebSocket URL
-  // ws://host:port  →  http://host:port
-  // wss://host:port →  https://host:port
-  const wsUrl = document.getElementById('wsUrl').value.trim();
-  const httpUrl = wsUrl.replace(/^ws(s?):\/\//, 'http$1://').replace(/\/+$/, '');
-  const uploadUrl = httpUrl + '/upload';
-
-  // Mark button as uploading
-  const btn = document.querySelector('.upload-open-btn');
+  const btn = document.querySelector('.upload-open-btn'), label = btn.textContent;
   btn.classList.add('uploading');
-  btn.textContent = '⏳ UPLOADING…';
-
-  log('info', `Uploading "${file.name}" (${(file.size/1024).toFixed(1)} KB) to ${uploadUrl}`);
-
-  const formData = new FormData();
-  formData.append('file', file, file.name);
-
-  // Use XMLHttpRequest so we can track upload progress
-  const xhr = new XMLHttpRequest();
-
-  xhr.upload.addEventListener('progress', e => {
-    if (e.lengthComputable) {
-      const pct = Math.round(e.loaded / e.total * 100);
-      btn.textContent = `⏳ ${pct}%…`;
-    }
-  });
-
-  xhr.addEventListener('load', () => {
-    btn.classList.remove('uploading');
-    btn.textContent = '📤 UPLOAD & OPEN';
-    if (xhr.status >= 200 && xhr.status < 300) {
-      log('info', `✓ Upload complete: "${file.name}" saved to SD card`);
-    } else {
-      log('err', `Upload failed: HTTP ${xhr.status} ${xhr.statusText} — check controller is reachable and SD card is mounted`);
-    }
-    // Reset input so same file can be re-uploaded if needed
-    input.value = '';
-  });
-
-  xhr.addEventListener('error', () => {
-    btn.classList.remove('uploading');
-    btn.textContent = '📤 UPLOAD & OPEN';
-    log('err', `Upload failed: could not reach ${uploadUrl} — is the controller connected and does it have a web server?`);
-    input.value = '';
-  });
-
-  xhr.addEventListener('timeout', () => {
-    btn.classList.remove('uploading');
-    btn.textContent = '📤 UPLOAD & OPEN';
-    log('err', `Upload timed out — controller did not respond in time`);
-    input.value = '';
-  });
-
-  xhr.timeout = 30000; // 30 s — generous for slow SD writes
-  xhr.open('POST', uploadUrl);
-  xhr.send(formData);
+  await prbFileJob('Uploading ' + file.name + '…', async () => {
+    prbCheckUpload('The file was opened, but not uploaded.');
+    fileCheckName(file.name);
+    const data = new Uint8Array(await file.arrayBuffer());
+    log('info', `Uploading "${file.name}" (${fmtBytes(data.length)}) to the SD card`);
+    await ymodemSend('/' + file.name, data, sent => { btn.textContent = `⏳ ${Math.round(sent / data.length * 100)}%…`; });
+    const files = sdPrograms(await fileList()), saved = files.find(f => f.name.toLowerCase() === file.name.toLowerCase());
+    sdShowFiles(files, saved && saved.name);
+    if (saved && saved.size !== data.length) throw new Error(`${file.name} has ${saved.size} bytes on the card instead of ${data.length}. Upload it again.`);
+    log('info', `✓ Upload complete: "${file.name}" saved to the SD card`);
+    return file.name + ' is on the card';
+  }, 'sdStatus');
+  btn.classList.remove('uploading');
+  btn.textContent = label;
 }
 
 // A file dropped on the RUN page opens like OPEN. Anywhere else it is ignored, because the
