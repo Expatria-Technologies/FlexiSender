@@ -4,6 +4,7 @@
 let jobLead = [];            // lines to send before the program, when it starts from a line
 let jobFix = null;           // { index, line }: a program line that needs words from earlier lines
 let jobLast = null;          // last program line the controller answered, null once a job has finished
+let jobEnd = 0;              // index after the last line to send, see jobFindEnd()
 let jobEnding = false;       // every line was answered, and the last moves may still run
 let jobWcs = null;           // the WCS that was active when the job started
 
@@ -30,6 +31,7 @@ function startJob(checked, from) {
   if (!start) return;
   jobLead = start.lead; jobFix = start.fix;
   jobLast = from ?? null; jobEnding = false; jobWcs = wcsActive;
+  jobEnd = jobFindEnd(from || 0);
   executedSetStart(from || 0);
   running = true; paused = false;
   jobErrorClose(); jobErrorStep = '';
@@ -39,8 +41,18 @@ function startJob(checked, from) {
   updateRunButtons();
   cmdSend('', null, { quiet: true });   // after an error, grblHAL refuses G-code until an empty line
   if (from !== undefined) log('info', 'Starting from line ' + gcodeLineNos[from]);
-  log('info', 'Starting job: ' + (gcodeLines.length - lineHead) + ' lines  (RX buffer: ' + RX_BUFFER_SIZE + ' bytes)');
+  log('info', 'Starting job: ' + (jobEnd - lineHead) + ' lines  (RX buffer: ' + RX_BUFFER_SIZE + ' bytes)');
+  if (gcodeLines.slice(jobEnd).some(stripComment)) log('info', `The program ends at line ${gcodeLineNos[jobEnd - 1]}. The lines after it are not sent.`);
   pumpQueue();
+}
+
+// As in ioSender, a program ends at its first M2 or M30, or at a % that is not its first line
+function jobFindEnd(from) {
+  const lines = gcodeLines.slice(from);
+  const end = lines.findIndex(l => /(^|[^A-Z])M0*(2|30)(?![\d.])/.test(tcWords(l)));
+  const first = gcodeLines.findIndex(stripComment);
+  const close = lines.findIndex((l, i) => stripComment(l) === '%' && from + i !== first);
+  return from + 1 + Math.min(...[end, close].map(i => i < 0 ? lines.length - 1 : i));
 }
 
 function stripComment(line) { return line.replace(/\(.*?\)/g, '').replace(/;.*/, '').trim(); }
@@ -53,7 +65,7 @@ function pumpQueue() {
 function _pumpQueue() {
   const hwm = RX_BUFFER_SIZE - 1;
 
-  while (jobLead.length || lineHead < gcodeLines.length) {
+  while (jobLead.length || lineHead < jobEnd) {
     const lead = jobLead.length > 0, note = gcodeLines[lineHead];
     const raw = lead ? jobLead[0] : jobFix && jobFix.index === lineHead ? jobFix.line : note;
     const stripped = stripComment(raw).trim().toUpperCase();
@@ -74,7 +86,7 @@ function _pumpQueue() {
     log('tx', stripped);
     if (lead) { jobLead.shift(); continue; }
     lineHead++;
-    updateProgress(lineHead, gcodeLines.length);
+    updateProgress(lineHead, jobEnd);
 
     // Nothing may follow M6 until the tool change is over. grblHAL reads new
     // commands before the lines it already holds, and a jog cancel drops them.
@@ -82,7 +94,7 @@ function _pumpQueue() {
   }
 
   // Job complete when all lines sent AND all oks received
-  if (lineHead >= gcodeLines.length && sentQueue.length === 0 && running) {
+  if (lineHead >= jobEnd && sentQueue.length === 0 && running) {
     running = false; jobEnding = true;
     log('info', '✓ Job complete');
     updateRunButtons();
@@ -194,7 +206,7 @@ function busyWithoutJob() {
 function updateRunButtons() {
   ['btnStart'].forEach(id => { document.getElementById(id).disabled = running && !macHeld() && (!paused || macDoorOpen()) || tcManual(); });
   ['btnPause'].forEach(id => { document.getElementById(id).disabled = !running || tcManual(); });
-  ['btnStop'].forEach(id => { document.getElementById(id).disabled = !running && !paused; });
+  ['btnStop'].forEach(id => { document.getElementById(id).disabled = !running && !paused && macState() !== 'JOG'; });
 
   if (busyWithoutJob()) {
     macWasActive = true;   // so that the status report that ends this updates the buttons again
@@ -207,3 +219,6 @@ function updateRunButtons() {
     document.getElementById('btnStop').disabled = false;   // in case the first one got lost
   }
 }
+
+// A streamed job stops in the middle of the program without this page
+window.addEventListener('beforeunload', e => { if (running || prbFileBusy) e.preventDefault(); });

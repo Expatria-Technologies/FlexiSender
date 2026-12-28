@@ -24,9 +24,12 @@ FlexiSender uses **IOSender-compatible character-counting (aggressive) buffering
 - Auto-detects buffer size from `[OPT:]` - works with 128B, 256B, or larger buffers
 - Real-time commands (`?`, `!`, `~`, `\x18`, `\x19`) bypass the buffer and are never counted
 - Stream halts on error with the offending line clearly identified in the console
+- A program ends at its first `M2` or `M30`, or at the closing `%`. Lines after that are not sent
+- When the controller doesn't answer for 5 seconds, a notice says so
+- The browser asks before it closes the page during a streamed job or a file transfer
 - When a job stops on an error, a notice names the line, and FlexiSender turns the spindle and coolant off with `M5 M9`. That happens after the moves the controller had already planned, so the spindle stops where the tool ends up
 - **HOLD** only holds. **RUN** resumes, also at an `M0` in the program and after the safety door was closed again. A cycle start button on the machine does the same
-- **STOP** sends grblHAL's stop character (`0x19`) and nothing else. grblHAL slows the machine down, drops the rest of the program and turns the spindle and coolant off. The position, homing and work coordinate system are kept. It does nothing during homing or an alarm, where you need **RESET**. All STOP buttons do the same: jobs, SD card programs, macros, probing and tool changes. **RESET** (`0x18`) is immediate and loses the position while the machine moves
+- **STOP** sends grblHAL's stop character (`0x19`) and nothing else. grblHAL slows the machine down, drops the rest of the program and turns the spindle and coolant off. The position, homing and work coordinate system are kept. It does nothing during homing or an alarm, where you need **RESET**. All STOP buttons do the same: jobs, SD card programs, macros, jogging, probing and tool changes. **RESET** (`0x18`) is immediate and loses the position while the machine moves
 - While a job runs, streamed or from the SD card, everything that would send a command into it is refused: the console, jogging, zero, WCS, XY0, home, frame, spindle and controller settings. Overrides, flood and mist, HOLD, STOP and RESET work, and so does what a manual tool change needs. Another file can't be opened until the job ends
 
 ### Start From Line

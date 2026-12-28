@@ -59,6 +59,10 @@
 <div class="serial-unsupported-bar">⚠ Web Serial API not supported in this browser — use Chrome or Edge for USB/Serial connections</div>
 
 <div class="notices">
+  <!-- NO ANSWER FROM THE CONTROLLER -->
+  <div class="wake-notice" id="connSilent" role="alert">
+    <span>The controller doesn't answer. The state and position shown may be wrong. Check its power and the connection, or connect again.</span>
+  </div>
   <!-- JOB ENDED ON AN ERROR -->
   <div class="wake-notice" id="jobError" role="alert">
     <div><div id="jobErrorText"></div><strong id="jobErrorOn"></strong></div>
