@@ -13,18 +13,20 @@ let connected     = false;
 
 let jogStepXY = 10, jogStepZ = 1, statusInterval = null;
 let _isJogging = false;
-const POLL_JOG  = 50;
-const POLL_NORM = 100;
 
-function setPollRate(ms) {
-  if (statusInterval) clearInterval(statusInterval);
-  statusInterval = setInterval(() => { if (connected) { connCheckSilent(); rtSend('?'); } }, ms);
+// ── Status requests ───────────────────────────────────────────────────────────
+// As often as ioSender asks, also while jogging, and with the same command: with automatic
+// reports on ($481), grblHAL ignores 0x80 but answers a ? on top of them
+const POLL_MS = 200;
+
+function startPolling() {
+  clearInterval(statusInterval);
+  statusInterval = setInterval(() => { if (connected) { connCheckSilent(); rtSend('\x80'); } }, POLL_MS);
 }
 
-function setJogging(active) {
-  if (_isJogging === active) return;
-  _isJogging = active;
-  if (connected) setPollRate(active ? POLL_JOG : POLL_NORM);
+// For a check that waits for a second report, so that it doesn't take a whole interval
+function pollSoon() {
+  setTimeout(() => { if (connected && !link) rtSend('?'); }, 100);
 }
 
 let cmdHistory = [], histIdx = -1;
@@ -198,7 +200,7 @@ function onOpen() {
   setStatus('connected');
   log('info', connMode === 'serial' ? 'Serial connected' : 'WebSocket connected');
   document.getElementById('connectBtn').textContent = 'DISCONNECT';
-  setPollRate(POLL_NORM);
+  startPolling();
   connAsk();
   const fb = document.getElementById('limitsFrameBtn');
   if (fb && progLimits) fb.disabled = false;
@@ -238,7 +240,7 @@ function connOnStatus(parts) {
   const rests = /^(Idle|Alarm|Check)/.test(parts[0]) && !macSdActive;
   connResting = rests ? connResting + 1 : 0;
   if (connResting === 1 && !sentQueue.length) rtSend('\x85');   // drops half a line that a lost connection left behind
-  if (connResting < 3 || sentQueue.length || link) return;
+  if (connResting < 2 || sentQueue.length || link) return;
   connStep = 'read';
   cmdSend('', () => {}, { quiet: true });   // after an error, grblHAL refuses G-code until an empty line
   cmdSend('$I+', async () => {
@@ -298,8 +300,11 @@ let macSdActive = false;       // the controller is reading a file from the card
 
 // rtSend: real-time byte(s) — no newline, not tracked in byte counter
 function rtSend(char) {
-  if (link) linkRealtime(char);
-  else linkSend(char);
+  if (link) { linkRealtime(char); return; }
+  // Commands from 0x80 up are one byte. As text they would get a second one (UTF-8), and while a $ command
+  // runs, grblHAL keeps that byte and puts it in front of the next line
+  const code = char.charCodeAt(0);
+  linkSend(code < 0x80 ? char : Uint8Array.of(code));
 }
 
 // linkSend: text or bytes, straight to the open connection

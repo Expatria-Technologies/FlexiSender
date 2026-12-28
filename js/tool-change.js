@@ -174,7 +174,7 @@ function tcOnStatus(parts) {
     // A cycle start button on the machine also starts the move to touch-off
     if (tc.needsMove && state === 'Tool' && tc.state === 'Tool' && pos !== tc.pos) tc.needsMove = false;
     tc.pos = pos; tc.state = state;
-    if (tc.still > 30) tc.resuming = false;   // nothing happened, so let the operator try again
+    if (tc.still > 15) tc.resuming = false;   // nothing happened, so let the operator try again
   } else if (state === 'Tool') {
     if (!tcStopping) tcBeginManual();
   } else if (tcGate && tcGate.answered) {
@@ -397,7 +397,7 @@ function tcRender() {
     `<button class="tb-btn ${cls || ''}" onclick="${action}()"${enabled ? '' : ' disabled'}>${label}</button>`).join(''));
 }
 
-// Status reports arrive ten times a second. Leave the buttons alone unless they change
+// Status reports arrive five times a second. Leave the buttons alone unless they change
 function tcSetHtml(id, html) {
   const el = document.getElementById(id);
   if (el._html !== html) { el._html = html; el.innerHTML = html; }
@@ -430,7 +430,7 @@ function tcMacroView() {
 
 function tcManualView() {
   const { mode } = tcSetup, guarded = mode === 1 || mode === 2;
-  const free = !tc.loading && !tc.busy && !tc.resuming && tc.state === 'Tool' && tc.still > 2;
+  const free = !tc.loading && !tc.busy && !tc.resuming && tc.state === 'Tool' && tc.still > 1;
   const hasReference = tcHasReference && !tcReferenceStale;
   const view = {
     title: tc.tool !== null ? 'Tool change: fit T' + tc.tool : 'Tool change',

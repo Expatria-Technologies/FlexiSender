@@ -113,6 +113,7 @@ function macOnStatus(parts) {
       // The file has been read, but its last moves may still run, or be about to start
       else if (macState() !== 'IDLE') macRun.idle = 0;
       else if (++macRun.idle === 2) macEnd('');
+      else pollSoon();
     }
   }
   const active = busyWithoutJob() || macState() !== 'IDLE';
