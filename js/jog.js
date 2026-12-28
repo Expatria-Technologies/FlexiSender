@@ -46,7 +46,7 @@ function jogFeed(axes, fast, quiet) {
 }
 
 function startJog(dir, fast) {
-  if (!connected || macBusy() || jobRefuses('Jog')) return;
+  if (!connected || jobRefuses('Jog')) return;
   const f = jogFeed(dir.replace(/[+-]/g, ''), fast);
   if (f === null) return;
   const step = jogStepXY;
@@ -197,7 +197,7 @@ document.addEventListener('keydown', e => {
   if (!connected || (running && !tcManual())) return;
   if (isInputFocused()) return;
   const dir = KB_JOG_MAP[e.key];
-  if (!dir || macBusy()) return;
+  if (!dir || controllerBusy() && !tcManual()) return;
   e.preventDefault();
   // Don't re-send if already jogging this key (key repeat)
   if (kbJogActive && kbJogKey === e.key) return;

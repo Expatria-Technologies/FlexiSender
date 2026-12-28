@@ -8,10 +8,8 @@
 // Returns whether the command was sent. done: see cmdSend().
 function sendCmd(cmd, done) {
   if (!connected) { log('err', 'Not connected'); return false; }
-  // A manual tool change needs jogging and touch-off, so those go through
-  if (controllerBusy() && !tcManual()) { log('err', controllerBusy() + '. Not sent: ' + cmd); return false; }
-  if (tcManual() && tcIsMove(cmd)) { log('err', 'Only jogging can move the machine during a tool change. Not sent: ' + cmd); return false; }
   if (jobRefuses(cmd)) return false;
+  if (tcManual() && tcIsMove(cmd)) { log('err', 'Only jogging can move the machine during a tool change. Not sent: ' + cmd); return false; }
   // After an error, grblHAL refuses G-code until it gets an empty line. A manual tool change sends its own
   // (with a callback, so that the settings and tool table readers don't take its ok for theirs)
   if (gcodeLocked && !tcManual()) cmdSend('', () => {}, { quiet: true });
@@ -20,10 +18,12 @@ function sendCmd(cmd, done) {
   return true;
 }
 
-// True when a job is running. what: the command or action, for the console
+// True while a job runs or the controller is busy. what: the command or action, for the console.
+// A manual tool change needs jogging and touch-off, so those go through
 function jobRefuses(what) {
-  if (!running || tcManual()) return false;
-  log('err', (controllerBusy() || 'A job is running') + '. Not sent: ' + what);
+  const busy = controllerBusy() || (running ? 'A job is running' : '');
+  if (!busy || tcManual()) return false;
+  log('err', busy + '. Not sent: ' + what);
   return true;
 }
 

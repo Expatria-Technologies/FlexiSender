@@ -174,8 +174,11 @@ let prbBuild = 0, prbNewOpt = null;   // from $I+
 
 function prbEl(id) { return document.getElementById(id); }
 function probeBusy() { return prbRun !== null; }
+// While the controller reads a file from its card, it drops commands without an answer.
+// The first report that shows it comes a little after $F= was sent
+function sdBusy() { return macSdActive || sentQueue.some(s => /^\$F=/i.test(s.line)); }
 // Says what keeps the controller from taking other commands, or ''
-function controllerBusy() { return stopping ? 'The machine is stopping' : probeBusy() ? 'Probing is running' : prbFileBusy ? 'Files are being transferred' : tcActive() ? 'A tool change is in progress' : macBusy() ? 'A macro is running' : ''; }
+function controllerBusy() { return stopping ? 'The machine is stopping' : probeBusy() ? 'Probing is running' : prbFileBusy ? 'Files are being transferred' : tcActive() ? 'A tool change is in progress' : macBusy() ? 'A macro is running' : sdBusy() ? 'A program is running from the SD card' : ''; }
 
 function prbLoadState() {
   PRB_PARAMS.forEach(p => { if (p.key) prbValues[p.key] = String(p.def); });

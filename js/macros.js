@@ -41,13 +41,15 @@ function macProblem(text) {
 
 // ── Running ───────────────────────────────────────────────────────────────────
 function macState() { return document.getElementById('stateText').textContent; }
-function macHeld() { return macState().startsWith('HOLD'); }
+// Waiting for a cycle start. DOOR:0 is a safety door that was closed again
+function macHeld() { return /^(HOLD|DOOR:0)/.test(macState()); }
+function macDoorOpen() { return /^DOOR(?!:0)/.test(macState()); }
 // During a manual tool change the controller takes commands, also inside a macro
 function macBusy() { return !!macRun && macState() !== 'TOOL'; }
-function macReady() { return connected && !running && !macRun && !macSdActive && !tcReading && !controllerBusy() && macState() === 'IDLE'; }
+function macReady() { return connected && !running && !macRun && !tcReading && !controllerBusy() && macState() === 'IDLE'; }
 
 function macStart(i) {
-  let problem = controllerBusy() || (macSdActive ? 'A program is running from the SD card' : '') || macProblem(macCardText(i));
+  let problem = controllerBusy() || macProblem(macCardText(i));
   if (!problem) try { prbCheckReady(); } catch(e) { problem = e.message; }
   if (problem) { macError(problem); return; }
   const { name, text } = macCard[i], line = '$F=/' + name;
