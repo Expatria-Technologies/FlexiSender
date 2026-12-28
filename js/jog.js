@@ -84,6 +84,7 @@ function jogOnStatus(state) {
   if (state !== 'Idle') { jogIdleReports = 0; return; }
   if (++jogIdleReports < 2) return;
   while (sentQueue.length && sentQueue[0].cancelled) rxInFlight = Math.max(0, rxInFlight - sentQueue.shift().bytes);
+  if (!sentQueue.length && !kbJogActive && !_jogHoldActive) setJogging(false);   // a jog of one step ended by itself
 }
 
 // ── Jog Hold / Click mode ─────────────────────────────────────────────────

@@ -15,7 +15,7 @@ let macCard = null;          // per slot { name, text }, or null without a file.
 let macRead = false;         // the card was read, or could not be, since connecting
 let macDrafts = {};          // slot → edited text not uploaded yet
 let macSel = 0;
-let macWasActive = false;    // busyWithoutJob() at the last report
+let macWasActive = false;    // busyWithoutJob() or a jog at the last report
 
 // Slot of a file name, or -1. The card may keep names in capitals
 function macSlot(file) {
@@ -115,7 +115,7 @@ function macOnStatus(parts) {
       else if (++macRun.idle === 2) macEnd('');
     }
   }
-  const active = busyWithoutJob();
+  const active = busyWithoutJob() || macState() === 'JOG';
   if (active || macWasActive || running) updateRunButtons();   // a program can hold at an M0
   macWasActive = active;
   macUpdateButtons();

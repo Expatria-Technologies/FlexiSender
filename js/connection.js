@@ -18,7 +18,7 @@ const POLL_NORM = 100;
 
 function setPollRate(ms) {
   if (statusInterval) clearInterval(statusInterval);
-  statusInterval = setInterval(() => { if (connected) rtSend('?'); }, ms);
+  statusInterval = setInterval(() => { if (connected) { connCheckSilent(); rtSend('?'); } }, ms);
 }
 
 function setJogging(active) {
@@ -96,7 +96,13 @@ function connectWs() {
   } catch(e) { log('err', 'Connection failed: ' + e.message); setStatus('disconnected'); }
 }
 
-function disconnectWs() { if (ws) ws.close(); }
+// Doesn't wait for the other side, which takes a minute when it is gone
+function disconnectWs() {
+  if (!ws) return;
+  ws.onclose = ws.onmessage = ws.onerror = null;
+  ws.close();
+  onClose();
+}
 
 function onMessage(evt) {
   rxFeed(typeof evt.data === 'string' ? evt.data : new TextDecoder().decode(evt.data));
@@ -204,17 +210,30 @@ function onOpen() {
 // runs from its card, and answers late while it moves.
 let connStep = '';             // 'wait' for the controller to rest, 'read' while the setup is read, '' when done
 let connResting = 0;           // reports in a row that say so
-let connSilentTimer = null;
+let connAsked = 0;             // time of the first status request since the last report
 
 function connAsk() {
   connStep = 'wait'; connResting = 0;
   rtSend('\x87');
-  clearTimeout(connSilentTimer);
-  connSilentTimer = setTimeout(() => log('err', 'The controller does not answer. Check the address or port. If it is the right one, press RESET.'), 3000);
+}
+
+// Called with each status request. Counting from the request also works in a hidden page, where timers run late
+function connCheckSilent() {
+  if (link) { connAsked = 0; return; }   // no reports during a file transfer
+  if (!connAsked) connAsked = Date.now();
+  else if (Date.now() - connAsked > CONN_SILENT_MS) connShowSilent(true);
+}
+
+const CONN_SILENT_MS = 5000;
+function connShowSilent(on) {
+  const list = document.getElementById('connSilent').classList;
+  if (list.contains('show') === on) return;
+  list.toggle('show', on);
+  if (on) log('err', 'The controller has stopped answering');
+  else if (connected) log('info', 'The controller answers again');
 }
 
 function connOnStatus(parts) {
-  clearTimeout(connSilentTimer);
   if (connStep !== 'wait' || parts.some(p => p.startsWith('FW:'))) return;   // a full report leaves out the SD file
   const rests = /^(Idle|Alarm|Check)/.test(parts[0]) && !macSdActive;
   connResting = rests ? connResting + 1 : 0;
@@ -232,7 +251,7 @@ function connOnStatus(parts) {
 function onClose() {
   if (running) log('alarm', 'The connection was lost during the job. The controller finishes the lines it already has, and leaves the spindle and coolant on.');
   connected = false;
-  connStep = ''; clearTimeout(connSilentTimer);
+  connStep = ''; connAsked = 0; connShowSilent(false);
   setStatus('disconnected');
   setMachineState('Offline');
   log('info', 'Disconnected');
@@ -400,6 +419,7 @@ function parseResponse(raw) {
 
 function parseStatus(s) {
   const parts = s.split('|');
+  connAsked = 0; connShowSilent(false);
   setMachineState(parts[0]);
   if (/^(Idle|Alarm)/.test(parts[0])) stopEnded();
   jogOnStatus(parts[0]);
