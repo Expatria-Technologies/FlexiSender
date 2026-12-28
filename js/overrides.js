@@ -4,6 +4,7 @@
 //   Feed:    0x90=reset100  0x91=+10%  0x92=-10%  0x93=+1%  0x94=-1%
 //   Rapid:   0x95=reset100  0x96=50%   0x97=25%
 //   Spindle: 0x99=reset100  0x9A=+10%  0x9B=-10%  0x9C=+1%  0x9D=-1%
+//   Spindle stop on hold: 0x9E
 //   Coolant: 0xA0=flood on/off  0xA1=mist on/off
 // ═══════════════════════════════════════════════
 
@@ -92,6 +93,11 @@ function applyOverride(type, target) {
 }
 
 function setSpindle(mode) {
+  // On hold, grblHAL can only stop the spindle and start it again as it was. RUN starts it too
+  if (connected && !mpgActive && !tcManual() && macState() === 'HOLD:0') {
+    if ((mode === 'OFF') === !!spindleOn) { rtSend('\x9E'); log('info', mode === 'OFF' ? 'Spindle stop during the hold' : 'Spindle start during the hold'); }
+    return;
+  }
   if (jobRefuses('Spindle')) return;
   const rpm = parseInt(document.getElementById('spindleRPM').value) || 0;
   if (mode === 'CW')  sendCmd('M3 S' + rpm);

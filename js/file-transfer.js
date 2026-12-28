@@ -113,7 +113,8 @@ async function ymodemExchange(bytes, ms) {
   catch(e) { if (link.fail) throw e; return false; }
 }
 
-async function ymodemSend(path, data) {
+// progress: called with the bytes sent so far
+async function ymodemSend(path, data, progress = () => {}) {
   const MAX_TRIES = 6;
   const start = _enc.encode(path + '\0' + data.length);
   if (start.length > 127) throw new Error('The file name is too long');
@@ -131,6 +132,7 @@ async function ymodemSend(path, data) {
     for (let pos = 0, num = 1; pos < data.length;) {
       if (await ymodemExchange(ymodemPacket(num, data.subarray(pos, pos + size), size), 5000)) {
         pos += size; num++; rejected = 0;
+        progress(Math.min(pos, data.length));
       } else if (++rejected === MAX_TRIES) throw new Error('The controller kept rejecting the transfer');
       else if (rejected === 2) size = 128;   // older builds have too little buffer for 1024 bytes over a network
     }
@@ -178,7 +180,7 @@ async function prbFileJob(text, job, statusId = 'prbFileStatus', quiet = false) 
   }
   catch(e) {
     prbFileStatus(e.message, 'err', statusId);
-    log(quiet ? 'info' : 'err', ({ macStatus: 'Macros: ', mstStatus: 'Machine settings: ' }[statusId] || 'Scripts: ') + e.message);
+    log(quiet ? 'info' : 'err', ({ macStatus: 'Macros: ', mstStatus: 'Machine settings: ', sdStatus: 'SD card: ' }[statusId] || 'Scripts: ') + e.message);
   }
   prbFileBusy = false;
   prbRenderFiles();
@@ -186,15 +188,19 @@ async function prbFileJob(text, job, statusId = 'prbFileStatus', quiet = false) 
   macRender();
 }
 
-// The files with this extension in the root folder. grblHAL looks for macros there
-async function prbReadFolder(ext = 'macro') {
-  let text;
-  try { text = await linkCommand('$F+'); }
+// All files on the card, as grblHAL lists them
+async function fileList() {
+  try { return await linkCommand('$F+'); }
   catch(e) {
     if (!e.message.startsWith('error:')) throw e;
-    try { await linkCommand('$FM'); text = await linkCommand('$F+'); }   // the card may not be mounted yet
+    try { await linkCommand('$FM'); return await linkCommand('$F+'); }   // the card may not be mounted yet
     catch(e2) { throw new Error(`The files on the controller could not be listed (${e2.message}). Check the SD card.`); }
   }
+}
+
+// The files with this extension in the root folder. grblHAL looks for macros there
+async function prbReadFolder(ext = 'macro') {
+  const text = await fileList();
   return [...text.matchAll(new RegExp(`^\\[FILE:/?([^/|]+\\.${ext})\\|SIZE:(\\d+)`, 'gmi'))].map(m => ({ name: m[1], size: +m[2] }));
 }
 
@@ -205,14 +211,18 @@ async function prbReadNames() {
 
 const prbReadText = name => linkCommand('$F<=/' + name);
 
-function prbCheckUpload() {
+function prbCheckUpload(instead = 'You can use SAVE A COPY and put the files on the SD card yourself.') {
   if (!prbNewOpt) throw new Error('The firmware options are not known yet. Try again in a moment');
-  if (!prbNewOpt.includes('YM')) throw new Error('This firmware cannot receive files, because it was built without YMODEM (SDCARD_ENABLE 2). You can use SAVE A COPY and put the files on the SD card yourself.');
+  if (!prbNewOpt.includes('YM')) throw new Error('This firmware cannot receive files, because it was built without YMODEM (SDCARD_ENABLE 2). ' + instead);
+}
+
+function fileCheckName(name) {
+  if (/[?~!]/.test(name) || name.length > 40) throw new Error(name + ' is not a name that grblHAL accepts');
 }
 
 // Uploads one file and checks it. Returns the text as it is on the controller
 async function fileUpload(name, text) {
-  if (/[?~!]/.test(name) || name.length > 40) throw new Error(name + ' is not a name that grblHAL accepts');
+  fileCheckName(name);
   const bad = text.split('\n').findIndex(l => /[^\t\r\x20-\x7e]/.test(l));
   if (bad >= 0) throw new Error(`${name} was not uploaded. Line ${bad + 1} has a character that is not plain ASCII.`);
   if (text && !text.endsWith('\n')) text += '\n';

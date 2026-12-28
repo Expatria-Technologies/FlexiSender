@@ -18,6 +18,11 @@
   .dro-axis-card.active .dro-axis-label { color: var(--accent); }
   .dro-axis-values { flex: 1; min-width: 0; }
   .dro-axis-wpos { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--text); line-height: 1; }
+  button.dro-axis-wpos { display: block; background: none; border: none; padding: 0; text-align: left; cursor: pointer; }
+  .dro-edit { display: none; width: 100%; background: var(--surface3); border: 1px solid var(--accent2); border-radius: var(--radius-sm); padding: 0 4px; outline: none; appearance: textfield; -moz-appearance: textfield; }
+  .dro-edit::-webkit-inner-spin-button { display: none; }
+  .dro-zero-row { display: flex; gap: 5px; }
+  .dro-zero-row .dro-zero-btn { flex: 1; }
   .dro-axis-mpos { font-family: var(--mono); font-size: 11px; color: var(--text3); margin-top: 2px; }
   .dro-axis-unit  { font-family: var(--cond); font-size: 10px; color: var(--text3); letter-spacing: 1px; }
   .dro-axis-btns  { display: flex; flex-direction: column; gap: 4px; }

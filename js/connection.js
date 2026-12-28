@@ -219,7 +219,7 @@ function connAsk() {
 
 // Called with each status request. Counting from the request also works in a hidden page, where timers run late
 function connCheckSilent() {
-  if (link) { connAsked = 0; return; }   // no reports during a file transfer
+  if (link || mpgActive) { connAsked = 0; return; }   // no reports during a file transfer, or perhaps only to the pendant
   if (!connAsked) connAsked = Date.now();
   else if (Date.now() - connAsked > CONN_SILENT_MS) connShowSilent(true);
 }
@@ -248,6 +248,18 @@ function connOnStatus(parts) {
   });
 }
 
+// While a pendant is in control (MPG mode), grblHAL reads nothing from this connection
+let mpgActive = false;
+
+function mpgSet(on) {
+  if (on === mpgActive) return;
+  mpgActive = on;
+  sentQueue.length = 0; rxInFlight = 0;   // grblHAL emptied its buffer
+  document.getElementById('mpgNotice').classList.toggle('show', on);
+  if (connected) log('info', on ? 'A pendant has taken control' : 'The pendant has given control back');
+  updateRunButtons();
+}
+
 function onClose() {
   if (running) log('alarm', 'The connection was lost during the job. The controller finishes the lines it already has, and leaves the spindle and coolant on.');
   connected = false;
@@ -261,6 +273,7 @@ function onClose() {
   rxInFlight = 0; sentQueue.length = 0;
   showCoolant(false, false); showSpindle(null);
   progMsgClose();
+  mpgSet(false); cycleStartPin = null;
   ovrTarget = {}; jobErrorClose(); jobErrorStep = '';
   tcClear();
   tcSetup = { mode: null, options: 0, atc: false }; tcHomed = null; tcHasReference = false; tcReading = false; tcSdStopped = 0;
@@ -425,6 +438,8 @@ function parseStatus(s) {
   if (/^(Idle|Alarm)/.test(parts[0])) stopEnded();
   jogOnStatus(parts[0]);
   jobOnState(parts[0]);
+  const mpg = parts.find(p => p.startsWith('MPG:'));
+  if (mpg) mpgSet(mpg === 'MPG:1');
   let posKey = null, posVals = null;
   for (let i = 1; i < parts.length; i++) {
     const colon = parts[i].indexOf(':');
@@ -501,6 +516,7 @@ function parseStatus(s) {
   tcOnStatus(parts);
   slOnStatus();
   connOnStatus(parts);
+  jobOnCycleStart(parts);
   document.getElementById('vpStats').innerHTML =
     `X: ${machineX.toFixed(3)}&nbsp;&nbsp;Y: ${machineY.toFixed(3)}&nbsp;&nbsp;Z: ${machineZ.toFixed(3)}<br>` +
     `RX: ${rxInFlight}/${RX_BUFFER_SIZE}B&nbsp;&nbsp;QUEUE: ${sentQueue.length}`;

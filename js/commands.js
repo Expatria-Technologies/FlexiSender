@@ -50,6 +50,32 @@ function goToXY0()     { sendCmd('G90 G0 X0 Y0'); }
 // P0 means the active WCS, so the controller picks the right one even when a
 // program or a console command has just changed it.
 function zeroAxis(axis) { sendCmd('G10 L20 P0 ' + axis + '0'); }
+function zeroXY()       { sendCmd('G10 L20 P0 X0 Y0'); }
+function zeroAll()      { sendCmd('G10 L20 P0 ' + controllerAxes.map(a => a + '0').join(' ')); }
+
+// ── Typing a position ─────────────────────────────────────────────────────────
+// A tap on a position turns it into a field. Enter makes it the position of that axis in the active WCS
+function droEdit(axis) {
+  const shown = document.getElementById('dro' + axis), input = document.getElementById('droEdit' + axis);
+  if (!connected || jobRefuses('Position')) return;
+  input.value = shown.textContent;
+  shown.style.display = 'none'; input.style.display = 'block';
+  input.focus(); input.select();
+}
+
+function droEditEnd(axis) {
+  document.getElementById('dro' + axis).style.display = '';
+  document.getElementById('droEdit' + axis).style.display = 'none';
+}
+
+function droEditKey(evt, axis) {
+  if (evt.key === 'Escape') { evt.target.blur(); return; }
+  if (evt.key !== 'Enter') return;
+  const value = parseFloat(evt.target.value);
+  if (!Number.isFinite(value)) return;
+  sendCmd(`G10 L20 P0 ${axis}${value} G21`);   // the display is in mm, and a program can leave the controller in inches
+  evt.target.blur();
+}
 
 function setWCS(code) {
   if (!sendCmd(code)) { document.getElementById('wcsSelect').value = wcsActive; return; }
