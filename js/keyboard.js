@@ -59,14 +59,12 @@ function updateKbdDisplay() {
   const isConsole = el === kbdConsole();
   let text = el.validity.badInput ? '…' : el.value;   // a half-typed number, such as "-", has no value yet
   if (el.tagName === 'TEXTAREA') text = text.slice(kbdLineStart(el)).split('\n')[0];
-  document.getElementById('kbdLine').textContent = kbdFieldName(el) + ' › ' + text;
+  // The console looks like the Console module; any other field shows its name
+  const line = document.getElementById('kbdLine'), empty = isConsole && !text;
+  document.getElementById('kbdName').textContent = isConsole ? '' : kbdFieldName(el);
+  line.textContent = empty ? el.placeholder : text;
+  line.classList.toggle('empty', empty);
   document.querySelectorAll('#touchKbdOverlay .send-key').forEach(b => b.textContent = '↵ ' + (isConsole ? 'SEND' : 'ENTER'));
-
-  // The last command's reply, which may be all there is to see of the console
-  const m = manualCmd, reply = document.getElementById('kbdReply');
-  reply.className = m && m.lines ? CON_CLASS[m.type] : '';
-  reply.textContent = !isConsole || !m ? '' : m.cmd + '  ' +
-    (m.lines ? CON_MARK[m.type] + ' ' + m.text + (m.lines > 1 ? ' (' + m.lines + ' lines)' : '') : '…');
 
   // The number pad has the digits, so the console uses their row for earlier commands
   const top = document.getElementById('kbdTop');

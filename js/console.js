@@ -14,7 +14,7 @@ function log(type,msg) {
   if(++conLines>consoleMaxLines){out.removeChild(out.firstChild);conLines--;}
   // Use rAF to scroll — avoids forcing a synchronous layout on every log line
   requestAnimationFrame(() => { out.scrollTop = out.scrollHeight; });
-  manualOnLog(type,msg);
+  if(manualCmd&&type!=='tx')manualCmd.answered=true;
 }
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function clearConsole(){document.getElementById('consoleOut').innerHTML='';conLines=0;}
@@ -23,28 +23,18 @@ function sendManual() {
   const inp = document.getElementById('conInput');
   const cmd = inp.value.trim();
   if (!cmd) return;
-  const m = manualCmd = { cmd, lines: 0, type: '', text: '', open: true };
+  const m = manualCmd = { answered: false };
   m.done = raw => {
     // grblHAL refuses G-code after an error until it gets an empty line. A manual
     // tool change sends that itself, see tcOnManualAnswer().
     if (raw !== 'ok' && !tcManual()) cmdSend('', null, { quiet: true });
     if (m !== manualCmd) return;
-    if (!m.lines) log('ok', 'ok');
-    m.open = false;
+    if (!m.answered) log('ok', 'ok');
   };
   if (sendCmd(cmd, m.done)) {   // a refused command stays in the line
     cmdHistory = [cmd, ...cmdHistory.filter(c => c !== cmd)];
     histIdx = -1; inp.value = '';
   }
-  updateKbdDisplay();
-}
-
-// Keep what the controller answers to the last console command, for the touch keyboard
-function manualOnLog(type, msg) {
-  const m = manualCmd;
-  if (!m || !m.open || type === 'tx') return;
-  m.lines++; m.type = type; m.text = msg;
-  if (!connected || !sentQueue.some(s => s.done === m.done)) m.open = false;   // answered, refused or reset
   updateKbdDisplay();
 }
 

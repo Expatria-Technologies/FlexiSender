@@ -19,11 +19,14 @@
   .kbd-input-display {
     flex: 1; min-width: 0; height: 44px; background: var(--surface3); border: 1px solid var(--accent2);
     color: var(--text); font-family: var(--mono); font-size: 18px;
-    padding: 0 10px; border-radius: var(--radius-sm); display: flex; align-items: center; gap: 14px;
+    padding: 0 10px; border-radius: var(--radius-sm); display: flex; align-items: center; gap: 10px;
   }
   .kbd-input-display span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #kbdLine  { flex: 1 0 auto; max-width: 100%; }
-  #kbdReply { flex: 0 1 auto; min-width: 0; font-size: 15px; }
+  #kbdName { flex-shrink: 0; max-width: 50%; }
+  #kbdName:empty { display: none; }
+  .kbd-prompt { flex-shrink: 0; color: var(--accent); }
+  #kbdLine { flex: 1; min-width: 0; }
+  #kbdLine.empty { color: #757575; }   /* as the browser draws the console's own hint */
   #kbdRows { display: flex; flex-direction: column; gap: 5px; }
   .kbd-row { display: flex; gap: 4px; }
   /* Commands sent earlier: one row, those that don't fit are left out */
