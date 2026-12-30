@@ -550,9 +550,7 @@ function parseStatus(s) {
     }
     if (key === 'WCS') {
       const wcs = vals[0] && vals[0].toUpperCase();
-      if (WCS_NAMES.includes(wcs)) wcsActive = wcs;
-      const sel = document.getElementById('wcsSelect');
-      if (sel && [...sel.options].some(o => o.value === wcs)) sel.value = wcs;
+      if (WCS_NAMES.includes(wcs)) { wcsActive = wcs; wcsShow(wcs); }
     }
   }
   if (posKey) updatePosition(posKey, posVals);

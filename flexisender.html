@@ -208,7 +208,7 @@
         <div class="state-badge" id="stateBadge"><span id="stateText">OFFLINE</span></div>
         <div class="wcs-select-wrap">
           <span class="wcs-label">WCS</span>
-          <select class="wcs-select" id="wcsSelect" onchange="setWCS(this.value)">
+          <select class="wcs-select wcs-list" id="wcsSelect" aria-label="WCS" onchange="setWCS(this.value)">
             <option value="G54">G54</option>
             <option value="G55">G55</option>
             <option value="G56">G56</option>
@@ -936,6 +936,12 @@
       <div class="prb-sel-name" id="prbSelName"></div>
       <div class="prb-note" id="prbSelHelp"></div>
       <div id="prbHints"></div>
+      <div class="prb-wcs">
+        <label for="prbWcs">WCS</label>
+        <select class="opt-input wcs-list" id="prbWcs" onchange="prbSetWcs(this.value)">
+          <option value="G54">G54</option><option value="G55">G55</option><option value="G56">G56</option><option value="G57">G57</option><option value="G58">G58</option><option value="G59">G59</option><option value="G59.1">G59.1</option><option value="G59.2">G59.2</option><option value="G59.3">G59.3</option>
+        </select>
+      </div>
       <div class="opt-field-label" style="margin-top:8px">After probing</div>
       <div class="prb-seg">
         <button id="prbModeSet" onclick="prbSetMode(0)">Set work zero</button>

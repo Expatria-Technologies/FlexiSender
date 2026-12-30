@@ -252,6 +252,14 @@ function prbRenderButtons() {
   prbEl('prbModeMeasure').classList.toggle('active', prbMode === 1 || cal);
   prbEl('prbStart').disabled = busy || prbFileBusy || prbPage === 'scripts';
   prbEl('prbStop').disabled = !busy;
+  prbEl('prbWcs').disabled = busy;
+}
+
+// The routines measure in the active WCS and set its zero
+function prbSetWcs(code) {
+  const failed = why => prbStatus(`${why}. The WCS was not changed.`, 'err');
+  if (setWCS(code, failed)) prbStatus('');
+  else failed(!connected ? 'Not connected' : controllerBusy() || 'A job is running');
 }
 
 function prbSetMode(m) { prbMode = m; prbSaveState(); prbRenderButtons(); }
