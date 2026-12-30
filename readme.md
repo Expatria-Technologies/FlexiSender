@@ -34,6 +34,10 @@ FlexiSender uses **IOSender-compatible character-counting (aggressive) buffering
 - **STOP** sends grblHAL's stop character (`0x19`) and nothing else. grblHAL slows the machine down, drops the rest of the program and turns the spindle and coolant off. The position, homing and work coordinate system are kept. It does nothing during homing or an alarm, where you need **RESET**. All STOP buttons do the same: jobs, SD card programs, macros, jogging, probing and tool changes. **RESET** (`0x18`) is immediate and loses the position while the machine moves
 - While a job runs, streamed or from the SD card, everything that would send a command into it is refused: the console, jogging, zero, WCS, XY0, home, frame, spindle and controller settings. Overrides, flood and mist, HOLD, STOP and RESET work, and so does what a manual tool change needs. Another file can't be opened until the job ends
 
+### Screen Size
+- In the toolbar, RUN, HOLD and STOP are large icons without a word: a triangle, two bars and a square
+- The toolbar fits on one line down to 1080 px wide, a 1080p screen turned to portrait at 100% scaling. Below 1280 px it leaves out the connection text, and the dot and the **CONNECT** button show the state. On a narrower screen the buttons use a second line
+
 ### Controls at the Machine
 - The **cycle start** button on the machine starts the loaded program when the machine is idle and the RUN page is open. On hold it resumes, as RUN does
 - While a **pendant** is in control (MPG mode), the controller ignores FlexiSender. RUN, HOLD and STOP are off then, and a notice says why
