@@ -14,6 +14,15 @@ o<probe_touch> sub
     #<clearance> = #3021
   o100 endif
 
+  (The tool offset is in machine directions, so turn it for a rotated WCS)
+  #<angle> = #[5210 + 20 * #5220]
+  #<offset> = #[5401 + #<axis>]
+  o90 if [#<axis> EQ 0]
+    #<offset> = [#5401 * COS[#<angle>] + #5402 * SIN[#<angle>]]
+  o90 elseif [#<axis> EQ 1]
+    #<offset> = [#5402 * COS[#<angle>] - #5401 * SIN[#<angle>]]
+  o90 endif
+
   G4 P0
   #<start> = #[5420 + #<axis>]
 
@@ -26,7 +35,7 @@ o<probe_touch> sub
   o110 endif
 
   (#5061 to #5063 leave out the tool length and G92 offsets)
-  #<contact> = [#[5061 + #<axis>] - #[5401 + #<axis>] - #[5211 + #<axis>]]
+  #<contact> = [#[5061 + #<axis>] - #<offset> - #[5211 + #<axis>]]
   o<probe_axis_move> call [#<axis>] [#<contact> - #<dir> * #<clearance>] [#3017] [0]
 
   (Slow touch, skipped when the slow feed rate is 0)
@@ -35,7 +44,7 @@ o<probe_touch> sub
     o130 if [#5070 EQ 0]
       (ABORT,Slow probe made no contact)
     o130 endif
-    #<contact> = [#[5061 + #<axis>] - #[5401 + #<axis>] - #[5211 + #<axis>]]
+    #<contact> = [#[5061 + #<axis>] - #<offset> - #[5211 + #<axis>]]
     o<probe_axis_move> call [#<axis>] [#<contact> - #<dir> * #<clearance>] [#3017] [0]
   o120 endif
 

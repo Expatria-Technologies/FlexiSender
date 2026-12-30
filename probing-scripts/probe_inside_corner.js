@@ -8,7 +8,7 @@ o<probe_inside_corner> sub
   G21 G90 G94
   #<sx> = #1
   #<sy> = #2
-  o<probe_begin> call
+  o<probe_begin> call [1]
 
   G4 P0
   #<step> = [#3023 + #3040 / 2]
@@ -37,9 +37,7 @@ o<probe_inside_corner> sub
   o<probe_goto> call [#<x>] [#<y>] [#<zclear>] [#3017]
   o<probe_goto> call [#<xedge>] [#<yedge>] [#<zclear>] [#3017]
 
-  o100 if [#3030 EQ 0]
-    G10 L2 P[#5220] X[#<xedge> + #[5201 + 20 * #5220]] Y[#<yedge> + #[5202 + 20 * #5220]] Z[#<z> + #[5203 + 20 * #5220]]
-  o100 endif
+  o<probe_zero> call [#<xedge>] [#<yedge>] [#<z>]
 
 o<probe_inside_corner> endsub
 `;

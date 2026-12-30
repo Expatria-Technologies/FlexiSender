@@ -12,13 +12,14 @@ o<probe_pocket> sub
   #<wy> = #2
   #<round> = #3
   #<inside> = #4
-  o<probe_begin> call
+  o<probe_begin> call [1]
 
   G4 P0
   #<x> = #5420
   #<y> = #5421
   #<zclear> = #5422
   #<zdeep> = #5422
+  #<z> = 0
 
   o100 if [#<inside> EQ 0]
     o<probe_touch> call [2] [-1] [#3020]
@@ -46,15 +47,21 @@ o<probe_pocket> sub
     o<probe_goto> call [#<x>] [#<y>] [#<zdeep>] [#3017]
   o100 endif
 
+  (probe_centre only measures here. Older versions of it set the zero themselves)
+  #<mode> = #3030
+  #3030 = 1
+  #3043 = 99999
   o<probe_centre> call [1] [#<wx>] [#<wy>] [#<round>] [#<zclear>] [#<zdeep>]
+  #3030 = #<mode>
+  o190 if [#3043 GT 90000]
+    (ABORT,probe_centre.macro is an older version. Update the scripts)
+  o190 endif
 
   o200 if [#<inside> EQ 0]
     G4 P0
     o<probe_goto> call [#5420] [#5421] [#<zclear>] [#3017]
-    o210 if [#3030 EQ 0]
-      G10 L2 P[#5220] Z[#<z> + #[5203 + 20 * #5220]]
-    o210 endif
   o200 endif
+  o<probe_zero> call [#3043] [#3044] [#<z>]
 
 o<probe_pocket> endsub
 `;

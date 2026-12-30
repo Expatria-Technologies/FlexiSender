@@ -10,7 +10,8 @@ o<probe_edge> sub
   #<axis> = #1
   #<dir> = #2
   #<top> = #3
-  o<probe_begin> call
+  #<z> = 0
+  o<probe_begin> call [1]
 
   G4 P0
   #<x> = #5420
@@ -49,15 +50,10 @@ o<probe_edge> sub
     o<probe_goto> call [#<x>] [#<y>] [#<zclear>] [#3017]
   o210 endif
 
-  o300 if [#3030 EQ 0]
-    o310 if [#<axis> EQ 0]
-      G10 L2 P[#5220] X[#<edge> + #[5201 + 20 * #5220]]
-    o310 else
-      G10 L2 P[#5220] Y[#<edge> + #[5202 + 20 * #5220]]
-    o310 endif
-    o320 if [#<top> EQ 1]
-      G10 L2 P[#5220] Z[#<z> + #[5203 + 20 * #5220]]
-    o320 endif
+  o300 if [#<axis> EQ 0]
+    o<probe_zero> call [#<edge>] [0] [#<z>]
+  o300 else
+    o<probe_zero> call [0] [#<edge>] [#<z>]
   o300 endif
 
 o<probe_edge> endsub

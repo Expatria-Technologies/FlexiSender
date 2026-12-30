@@ -3,7 +3,7 @@ PRB_DEFAULTS['probe_angle.macro'] = String.raw`(Probe two points along an outer 
 (#2 = direction to probe in: 1 or -1)
 (Start over the stock, within the step off width of the edge. The second)
 (point is the edge width away, in the plus direction of the other axis)
-(The angle is counter-clockwise, and 0 when the edge is square to the machine)
+(The angle is counter-clockwise, and 0 when the edge is square to the WCS)
 o<probe_angle> sub
   M73
   G21 G90 G94
@@ -18,7 +18,7 @@ o<probe_angle> sub
   o110 if [#3030 EQ 0 AND #3031 EQ 1]
     G10 L2 P[#5220] R0
   o110 endif
-  o<probe_begin> call
+  o<probe_begin> call [1]
 
   G4 P0
   #<x> = #5420
@@ -74,18 +74,16 @@ o<probe_angle> sub
 
   o<probe_goto> call [#<x>] [#<y>] [#<zclear>] [#3017]
 
-  o200 if [#3030 EQ 0]
-    o210 if [#3031 EQ 1]
-      (Origin on the first point, with the axes turned to follow the edge)
-      (G92 turns with the axes, which would move the origin. This makes up for it)
-      #<gx> = [#5211 - #5211 * COS[#<angle>] + #5212 * SIN[#<angle>]]
-      #<gy> = [#5212 - #5211 * SIN[#<angle>] - #5212 * COS[#<angle>]]
-      G10 L2 P[#5220] X[#<x> + #[5201 + 20 * #5220] + #<gx>] Y[#<y> + #[5202 + 20 * #5220] + #<gy>] Z[#<z> + #[5203 + 20 * #5220]] R[#<angle>]
-    o210 elseif [#<axis> EQ 0]
-      G10 L2 P[#5220] X[#<x> + #[5201 + 20 * #5220]] Z[#<z> + #[5203 + 20 * #5220]]
-    o210 else
-      G10 L2 P[#5220] Y[#<y> + #[5202 + 20 * #5220]] Z[#<z> + #[5203 + 20 * #5220]]
-    o210 endif
+  o200 if [#3030 EQ 0 AND #3031 EQ 1]
+    (Origin on the first point, with the axes turned to follow the edge)
+    (G92 turns with the axes, which would move the origin. This makes up for it)
+    #<gx> = [#5211 - #5211 * COS[#<angle>] + #5212 * SIN[#<angle>]]
+    #<gy> = [#5212 - #5211 * SIN[#<angle>] - #5212 * COS[#<angle>]]
+    G10 L2 P[#5220] X[#<x> + #[5201 + 20 * #5220] + #<gx>] Y[#<y> + #[5202 + 20 * #5220] + #<gy>] Z[#<z> + #[5203 + 20 * #5220]] R[#<angle>]
+  o200 elseif [#<axis> EQ 0]
+    o<probe_zero> call [#<x>] [0] [#<z>]
+  o200 else
+    o<probe_zero> call [0] [#<y>] [#<z>]
   o200 endif
 
 o<probe_angle> endsub
