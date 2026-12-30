@@ -43,7 +43,7 @@
   </div>
   <div class="tb-group">
     <div class="tb-sep"></div>
-    <button class="tb-btn tb-icon success" id="btnStart" onclick="startJob()" aria-label="RUN" title="Run or resume (Alt+R)" disabled><span class="ico ico-run" aria-hidden="true"></span></button>
+    <button class="tb-btn tb-icon success" id="btnStart" onclick="runJob()" aria-label="RUN" title="Run or resume (Alt+R)" disabled><span class="ico ico-run" aria-hidden="true"></span></button>
     <button class="tb-btn tb-icon warn" id="btnPause" onclick="pauseJob()" aria-label="HOLD" title="Hold (Space)" disabled><span class="ico ico-hold" aria-hidden="true"></span></button>
     <button class="tb-btn tb-icon danger" id="btnStop" onclick="stopJob()" aria-label="STOP" title="Stop (Alt+S)" disabled><span class="ico ico-stop" aria-hidden="true"></span></button>
   </div>
@@ -65,7 +65,7 @@
   </div>
   <!-- PENDANT IN CONTROL -->
   <div class="wake-notice" id="mpgNotice" role="status">
-    <span>A pendant is in control (MPG mode). The controller ignores this page until the pendant gives control back.</span>
+    <span>A pendant is in control (MPG mode). The controller takes no commands from this page until the pendant gives control back. RUN, HOLD, STOP and RESET still work over the network and native USB.</span>
   </div>
   <!-- MESSAGE FROM THE PROGRAM -->
   <div class="wake-notice" id="progMsg" role="status">

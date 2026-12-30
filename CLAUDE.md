@@ -67,7 +67,8 @@ In `css/`, `base.css` has the colors, toolbar and tab bar, `run-page.css` the RU
 - No job lines may be sent after `M6` until the tool change is over.
 - Never send a reset (`0x18`) that the user didn't ask for, also not on connect. `connAsk()` asks for a report and reads the setup once the machine rests.
 - A soft reset returns to G54 without reporting it.
-- Every STOP button sends only `0x19`, as ioSender does. It keeps the position, homing and WCS, and grblHAL answers `[MSG:Stop]`. It clears an alarm, so it is not sent in one.
+- Every STOP button sends only `0x19`, as ioSender does. It keeps the position, homing and WCS, and grblHAL answers `[MSG:Stop]`. It also clears most alarms.
+- RUN, HOLD and STOP can always be sent while connected, also when they are dimmed or a pendant is in control. Only during a manual tool change is RUN off, because the buttons of its panel send the cycle start.
 
 ## Testing
 
