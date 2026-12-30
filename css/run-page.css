@@ -443,7 +443,8 @@
 
   /* CENTER - 3D VIEWPORT */
   .center-panel { display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
-  .viewport-header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  /* File name and view buttons: the last row, under the legend. The touch keyboard opens below it */
+  .viewport-header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface); border-top: 1px solid var(--border); flex-shrink: 0; }
   .viewport-header button { flex-shrink: 0; white-space: nowrap; }
   .file-name { font-family: var(--mono); font-size: 11px; color: var(--text2); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .view-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--cond); font-size: var(--btn-fs-sm); letter-spacing: 1px; text-transform: uppercase; padding: 2px 11px; cursor: pointer; transition: all 0.12s; border-radius: 20px; }

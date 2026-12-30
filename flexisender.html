@@ -500,23 +500,6 @@
 
   <!-- CENTER: 3D VIEWPORT (fills entire main) -->
   <div class="center-panel" style="flex:1">
-    <div class="viewport-header">
-      <span class="file-name" id="fileName">No file loaded</span>
-      <button class="mod-lock-btn" id="modLockBtn" onclick="toggleModLock()" title="Lock / unlock module positions">
-        <span id="modLockIcon">🔓</span>
-        <span id="modLockLabel">UNLOCKED</span>
-      </button>
-      <button class="view-btn mod-show-btn" id="modShow-macros" aria-pressed="false" onclick="modShowPress('macros')" title="Show / hide the Macros module">MACROS</button>
-      <button class="view-btn mod-show-btn" id="modShow-tooltable" aria-pressed="false" onclick="modShowPress('tooltable')" title="Show / hide the Tool Table module">TOOL TABLE</button>
-      <button class="view-btn" onclick="slOpen()">START FROM LINE</button>
-      <button class="view-btn active" onclick="setView('iso')">ISO</button>
-      <button class="view-btn" onclick="setView('top')">TOP</button>
-      <button class="view-btn" onclick="setView('front')">FRONT</button>
-      <button class="view-btn" onclick="setView('side')">SIDE</button>
-      <button class="view-btn" onclick="fitView()">FIT</button>
-      <button class="view-btn" onclick="toggleToolhead()" id="btnToolhead">TOOL ●</button>
-    </div>
-
     <div class="progress-wrap">
       <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
       <span class="progress-text" id="progressText">0 / 0 lines</span>
@@ -536,6 +519,23 @@
       <div class="legend-item"><div class="legend-dot" style="background:#00ff88"></div>Current</div>
       <div class="legend-item"><div class="legend-dot" style="background:#ffd740"></div>Tool</div>
       <div class="legend-item" style="margin-left:auto;color:var(--text3);font-family:var(--mono);font-size:10px">Drag:Orbit · Scroll:Zoom · RClick:Pan</div>
+    </div>
+
+    <div class="viewport-header">
+      <span class="file-name" id="fileName">No file loaded</span>
+      <button class="mod-lock-btn" id="modLockBtn" onclick="toggleModLock()" title="Lock / unlock module positions">
+        <span id="modLockIcon">🔓</span>
+        <span id="modLockLabel">UNLOCKED</span>
+      </button>
+      <button class="view-btn mod-show-btn" id="modShow-macros" aria-pressed="false" onclick="modShowPress('macros')" title="Show / hide the Macros module">MACROS</button>
+      <button class="view-btn mod-show-btn" id="modShow-tooltable" aria-pressed="false" onclick="modShowPress('tooltable')" title="Show / hide the Tool Table module">TOOL TABLE</button>
+      <button class="view-btn" onclick="slOpen()">START FROM LINE</button>
+      <button class="view-btn active" onclick="setView('iso')">ISO</button>
+      <button class="view-btn" onclick="setView('top')">TOP</button>
+      <button class="view-btn" onclick="setView('front')">FRONT</button>
+      <button class="view-btn" onclick="setView('side')">SIDE</button>
+      <button class="view-btn" onclick="fitView()">FIT</button>
+      <button class="view-btn" onclick="toggleToolhead()" id="btnToolhead">TOOL ●</button>
     </div>
 
   </div><!-- /center-panel -->

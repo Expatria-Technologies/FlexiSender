@@ -3,7 +3,8 @@
   #btnKeyboard.active { background: var(--accent2); border-color: var(--accent); color: #fff; }
   /* Keep room for the modules above the keyboard; on a small screen the page scrolls to reach them */
   body.kbd-open .main { overflow-y: auto; }
-  body.kbd-open .center-panel { min-height: 290px; }
+  body.kbd-open .center-panel { min-height: 290px; overflow: clip; }   /* clip, so the row below can stick to .main */
+  body.kbd-open .viewport-header { position: sticky; bottom: 0; z-index: 150; }
   .touch-kbd-overlay {
     position: relative; flex-shrink: 0;
     background: var(--surface); border-top: 2px solid var(--accent2);
