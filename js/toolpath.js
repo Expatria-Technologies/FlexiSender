@@ -7,7 +7,8 @@
 function parseGcodeToToolpath(lines, wcsShift) {
   const segments = [];
   const lineEnds = new Map();
-  const limits = { X: null, Y: null, Z: null }; // [min, max] of each axis the program moves, in mm
+  // [min, max] of each axis the program moves, in mm, seen from the first WCS it moves in
+  const limits = { X: null, Y: null, Z: null };
   const badArcs = [];    // lines with an arc grblHAL would reject
   const toolChanges = []; // lines with M6, counted from 0
   const wcsUsed = new Set(); // every WCS the program moves in, in order
@@ -20,9 +21,17 @@ function parseGcodeToToolpath(lines, wcsShift) {
     const from = toVec(a), to = toVec(b);
     if (from.distanceTo(to) < 0.0001) return;
     segments.push({ from, to, isRapid });
+    reachTurned(to);
     if (isRapid) rapidCount++; else cutCount++;
   };
   const reach = (axis, v) => {
+    if (st.turn && axis !== 'Z') return;   // see reachTurned()
+    widen(axis, v + { X: st.ox, Y: st.oy, Z: st.oz }[axis]);
+  };
+  // In a section that is turned against the first one, each axis moves both X and Y, so the
+  // limits come from the points drawn
+  const reachTurned = p => { if (st.turn) { widen('X', p.x); widen('Y', -p.z); } };
+  const widen = (axis, v) => {
     const l = limits[axis];
     if (!l) limits[axis] = [v, v];
     else { if (v < l[0]) l[0] = v; if (v > l[1]) l[1] = v; }
@@ -78,6 +87,7 @@ function parseGcodeToToolpath(lines, wcsShift) {
     const step = Math.min(Math.PI / 30, 2 * Math.acos(Math.max(0, 1 - 0.01 / Math.max(radius, 0.01))));
     const count = Math.max(1, Math.ceil(Math.abs(sweep) / step));
     let from = toVec(start);
+    reachTurned(from);
     for (let n = 1; n <= count; n++) {
       const t = a0 + sweep * n / count, p = {};
       p[a] = ca + radius * Math.cos(t);
@@ -85,6 +95,7 @@ function parseGcodeToToolpath(lines, wcsShift) {
       p[lin] = start[lin] + (end[lin] - start[lin]) * n / count;
       const to = toVec(n === count ? end : p);
       segments.push({ from, to, isRapid: false });
+      reachTurned(to);
       from = to;
     }
     cutCount++;

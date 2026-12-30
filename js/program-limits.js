@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════
 // PROGRAM LIMITS
 // ═══════════════════════════════════════════════
-let progLimits = null;  // { xMin, xMax, yMin, yMax, zMin, zMax } in WCS coords
+let progLimits = null;  // { xMin, xMax, yMin, yMax, zMin, zMax } seen from the first WCS the program moves in
 
 // limits: { X, Y, Z }, each [min, max] in mm, or null if the program never moves that axis
 function setProgLimits({ X, Y, Z }) {
@@ -27,6 +27,7 @@ function renderProgLimits() {
     return;
   }
 
+  renderLimitsNote();
   emptyEl.style.display = 'none';
   contentEl.style.display = '';
   if (frameBtn) frameBtn.disabled = !connected;
@@ -46,6 +47,15 @@ function renderProgLimits() {
   document.getElementById('limZSpan').textContent = progLimits.hasZ ? span(progLimits.zMin, progLimits.zMax) : dash;
 }
 
+// Says where the limits are measured from, unless that is the active WCS and the only one
+function renderLimitsNote() {
+  const names = wmProgramNames(), many = names.length > 1;
+  const text = many && !names.every(n => wmZeros[n]) ? `Wrong until the offsets of ${names.join(', ')} are read from the controller`
+    : many || names[0] && wcsActive && names[0] !== wcsActive ? `From the zero of ${names[0]}${many ? ', for all of ' + names.join(', ') : ''}` : '';
+  const el = document.getElementById('limitsNote');
+  if (el.textContent !== text) el.textContent = text;
+}
+
 // As ioSender's outline: around the program's X and Y limits at a feed rate, never moving Z
 function frameProgram() {
   if (!connected || !progLimits || jobRefuses('FRAME')) return;
@@ -54,15 +64,32 @@ function frameProgram() {
 
   const { xMin, xMax, yMin, yMax, hasX, hasY } = progLimits;
   if (!hasX && !hasY) { log('err', 'Frame: the program has no X or Y moves'); return; }
+  // A job in the active WCS is framed in work coordinates. One that uses others is framed in
+  // machine coordinates, which are the same whichever WCS is active.
+  const names = wmProgramNames(), zero = names.some(n => n !== wcsActive) ? wcsZero(names[0]) : null;
+  if (names.some(n => n !== wcsActive) && (!names.every(wcsZero) || placeShiftKey() !== placeShifts)) {
+    log('err', 'Frame: the work offsets of this program are not read yet. Try again when the machine is idle');
+    return;
+  }
   const f = v => v.toFixed(4);
 
-  log('info', `Framing program — ${[hasX && `X[${xMin.toFixed(3)} → ${xMax.toFixed(3)}]`, hasY && `Y[${yMin.toFixed(3)} → ${yMax.toFixed(3)}]`].filter(Boolean).join(' ')} F${feed}`);
+  log('info', `Framing program${zero ? ' from the zero of ' + names[0] : ''} — ${[hasX && `X[${xMin.toFixed(3)} → ${xMax.toFixed(3)}]`, hasY && `Y[${yMin.toFixed(3)} → ${yMax.toFixed(3)}]`].filter(Boolean).join(' ')} F${feed}`);
 
   // An axis that the program never moves stays where it is
-  const corners = hasX && hasY ? [[xMin, yMin], [xMax, yMin], [xMax, yMax], [xMin, yMax], [xMin, yMin]]
+  let corners = hasX && hasY ? [[xMin, yMin], [xMax, yMin], [xMax, yMax], [xMin, yMax], [xMin, yMin]]
     : [[xMin, yMin], [xMax, yMax], [xMin, yMin]];
+  let sendX = hasX, sendY = hasY;
+  if (zero) {
+    const here = gcRotate(mposX - zero.x, mposY - zero.y, -zero.turn);
+    corners = corners.map(([x, y]) => {
+      const p = gcRotate(hasX ? x : here.x, hasY ? y : here.y, zero.turn);
+      return [p.x + zero.x, p.y + zero.y];
+    });
+    if (zero.turn) sendX = sendY = true;
+  }
   // The limits are absolute and in mm
-  corners.forEach(([x, y], i) => sendCmd((i ? 'G1' : 'G21 G90 G94 G1') + (hasX ? ' X' + f(x) : '') + (hasY ? ' Y' + f(y) : '') + (i ? '' : ' F' + feed)));
+  const g1 = zero ? 'G53 G1' : 'G1';
+  corners.forEach(([x, y], i) => sendCmd((i ? '' : 'G21 G90 G94 ') + g1 + (sendX ? ' X' + f(x) : '') + (sendY ? ' Y' + f(y) : '') + (i ? '' : ' F' + feed)));
 }
 
 const FRAME_FEED_KEY = 'fs-frame-feed';

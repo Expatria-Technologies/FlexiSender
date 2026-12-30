@@ -66,6 +66,8 @@ function placeJob() {
     if (viewFitted) fitView();
   }
   toolGroup.position.set(mposX, mposZ - z, -mposY);
+  wmUpdate();
+  renderLimitsNote();
 }
 
 function placeOnStatus() {

@@ -195,7 +195,7 @@ function onOpen() {
   connected = true;
   rxInFlight = 0;
   sentQueue.length = 0;
-  wcsTable = {}; wcsStale = true;
+  wcsTable = {}; wcsStale = true; wmReset();
   _rxBuf = '';
   setStatus('connected');
   log('info', connMode === 'serial' ? 'Serial connected' : 'WebSocket connected');
