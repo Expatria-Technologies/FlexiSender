@@ -91,7 +91,7 @@ The RUN page is built from floating module tiles laid over the 3D viewport. Turn
 | Spindle / Coolant | CW / CCW / OFF, RPM entry, flood and mist. Flood and mist are sent as overrides, so they also work while the machine runs or is on hold. On hold, OFF stops the spindle, and CW, CCW or RUN start it again as it was. All of the buttons light up from what the controller reports, also when a program or the console changed it. After a hold, grblHAL can put them back to what they were before it. grblHAL ignores them while jogging, homing or in an alarm |
 | Macros | A button for each macro on the SD card (see [Macros Tab](#macros-tab)) |
 | Console | TX/RX log, manual G-code entry with history (↑/↓), and adjustable line count |
-| Tool Table | Tool offsets, pockets and the active tool |
+| Tool Table | Tool offsets, pockets and the active tool. Tap a tool to change to it or to set its diameter |
 | Program Limits | Min, max and span of X, Y and Z in the loaded program, plus **FRAME**, which traces the XY extents at the feed rate you set. It never moves Z, so raise the tool first. In a program that uses several WCSs, the limits cover all its parts where they sit on the machine, measured from the zero of the first WCS it uses, and FRAME goes around them all. FRAME also goes to the right place if the program selects a WCS that isn't active |
 
 The **⌨** button at the right of the tab bar opens a touch keyboard on any tab. It types into the focused text or number field. With no field focused, it sends console commands and shows the controller's reply, also when the Console module is off. Tap an earlier command above the keys, or in the console log, to put it back in the line and send it again.
@@ -146,6 +146,12 @@ Descriptions support `\n` newlines as GrblHAL encodes them - multi-line descript
 
 ### Tool Table and Camera Tabs
 - **TOOL TABLE**: the controller's tool library with offsets, pockets and the active tool. It says so if the controller has no tool table
+  - Tap a tool, here or in the Tool Table module, to open its buttons. One tap never moves the machine
+  - **CHANGE TO T5** sends `T5 M6`, so the change goes as described under Tool Changes. The machine has to be idle with the spindle stopped, and homed if the tool change needs it
+  - **ALREADY IN SPINDLE** tells the controller which tool is loaded (`M61`), and uses the length stored for it (`G43 H`). Nothing moves. **SPINDLE IS EMPTY** does the same for no tool
+  - **UNLOAD** (`T0 M6`), for the tool in use, puts it away with an ATC. Without an ATC grblHAL would ask to touch off the missing tool, so there is only **SPINDLE IS EMPTY**
+  - **Diameter** changes the tool's diameter in the controller's tool table, always in mm. Its offsets stay as they are
+  - Without a tool table, type a tool number to get the same buttons
 - **CAMERA**: a live camera view with a configurable crosshair, camera-to-spindle offset measurement, moves between the camera and spindle positions, and zeroing the WCS under the camera
 
 ### Tool Changes

@@ -11,7 +11,7 @@
 //   and M6 gets its ok when the macro ends. grblHAL does not read commands
 //   while the macro runs, so anything sent would be carried out afterwards.
 
-let tcSetup = { mode: null, options: 0, atc: false };   // $341, $346, macro in charge of M6
+let tcSetup = { mode: null, options: 0, atc: false };   // $341, $346, macro in charge of M6. keepsT0: it does nothing for T0
 let tcGate = null;             // the M6 being waited on: { sent, tool, name, answered }
 let tc = null;                 // what the panel shows, by kind: manual, macro, check or failed
 let tcNextTool = null;         // latest T word sent
@@ -51,7 +51,7 @@ async function tcReadSetup() {
   const ask = line => new Promise(resolve => cmdSend(line, resolve, { quiet: true }));
   const setup = { mode: null, options: 0, atc: false };
   tcReading = true;
-  delete settingsValues[341];
+  delete settingsValues[341]; delete settingsValues[675];
   const answer = await ask('$341');
   if (answer === 'ok') {
     const mode = parseInt(settingsValues[341]);
@@ -60,6 +60,9 @@ async function tcReadSetup() {
   } else {
     setup.atc = answer === 'error:53';   // the modes are off while a macro handles M6
     await ask('');                       // grblHAL refuses G-code after an error until an empty line
+    // Without bit 0, M6 T0 sets the number and leaves the tool in the spindle
+    if (setup.atc && await ask('$675') !== 'ok') await ask('');
+    setup.keepsT0 = !(parseInt(settingsValues[675] ?? 1) & 1);
   }
   tcSetup = setup;
   await tcFullReport();
@@ -83,12 +86,17 @@ async function tcCheckJob(from) {
   else { tc = null; startJob(true, from); }
 }
 
+// Mode 1 needs only Z homed, 0 and 4 need nothing
+function tcHomedEnough() {
+  const { mode, atc } = tcSetup, needsAll = atc || mode === 2 || mode === 3;
+  if (!needsAll && mode !== 1) return true;
+  return !!tcHomed && (tcHomed.all || (!needsAll && tcHomed.mask !== null && !!(tcHomed.mask & 4)));
+}
+
 function tcJobWarnings() {
   const { mode, options, atc } = tcSetup, list = [];
   if (mode === 4) list.push('The controller ignores M6 ($341 = 4). The job will carry on with the tool that is loaded.');
-  const needsAll = atc || mode === 2 || mode === 3;
-  const homed = !!tcHomed && (tcHomed.all || (!needsAll && tcHomed.mask !== null && !!(tcHomed.mask & 4)));
-  if ((needsAll || mode === 1) && !homed) list.push('The machine is not homed. Tool changes need it, so the job will stop at M6.');
+  if (!tcHomedEnough()) list.push('The machine is not homed. Tool changes need it, so the job will stop at M6.');
   if ((mode === 1 || mode === 2) && (!tcHasReference || tcReferenceStale))
     list.push('There is no tool length reference. At the first tool change, use that tool as the reference or zero Z with it.');
   return list;

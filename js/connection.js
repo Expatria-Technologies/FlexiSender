@@ -280,8 +280,8 @@ function onClose() {
   mpgSet(false); cycleStartPin = null;
   ovrTarget = {}; jobErrorClose(); jobErrorStep = '';
   tcClear();
-  tcSetup = { mode: null, options: 0, atc: false }; tcHomed = null; tcHasReference = false; tcReading = false; tcSdStopped = 0;
-  showHomed(); showTool(false); ttEmptyReset();
+  tcSetup = { mode: null, options: 0, atc: false }; tcHomed = null; tcHasReference = false; tcReading = false; tcSdStopped = 0; ttNoList = false;
+  showHomed(); showTool(false); ttEmptyReset(); tpClear();
   updateRunButtons();
   const fb = document.getElementById('limitsFrameBtn');
   if (fb) fb.disabled = true;
@@ -553,6 +553,7 @@ function parseStatus(s) {
   probeOnStatus(parts);
   sigOnStatus(parts);
   tcOnStatus(parts);
+  tpRender();
   slOnStatus();
   connOnStatus(parts);
   jobOnCycleStart(parts);
