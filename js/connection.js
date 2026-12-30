@@ -281,7 +281,7 @@ function onClose() {
   ovrTarget = {}; jobErrorClose(); jobErrorStep = '';
   tcClear();
   tcSetup = { mode: null, options: 0, atc: false }; tcHomed = null; tcHasReference = false; tcReading = false; tcSdStopped = 0;
-  showHomed(); showTool(false);
+  showHomed(); showTool(false); ttEmptyReset();
   updateRunButtons();
   const fb = document.getElementById('limitsFrameBtn');
   if (fb) fb.disabled = true;
