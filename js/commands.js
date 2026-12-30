@@ -39,11 +39,17 @@ function sendReset() {
 function unlockAlarm() { sendCmd('$X'); }
 function sendHome()    { sendCmd('$H'); }
 
-// HOME is green while the controller reports all of its homing axes as homed
+// HOME is green while the controller reports all of its homing axes as homed,
+// and an axis letter on the position tile while that axis is homed
 function showHomed(state) {
   const homed = !!tcHomed && tcHomed.all && state !== 'Home', btn = document.getElementById('btnHome');
   btn.classList.toggle('success', homed);
   btn.title = homed ? 'The machine is homed' : '';
+  // The mask tells which axes are homed. Without it only all of them together are known
+  'XYZ'.split('').forEach((a, n) => {
+    const on = !!tcHomed && state !== 'Home' && (tcHomed.mask === null ? tcHomed.all : !!(tcHomed.mask & 1 << n));
+    document.getElementById('axCard-' + a).classList.toggle('homed', on);
+  });
 }
 function goToXY0()     { sendCmd('G90 G0 X0 Y0'); }
 

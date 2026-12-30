@@ -21,7 +21,7 @@ const POLL_MS = 200;
 
 function startPolling() {
   clearInterval(statusInterval);
-  statusInterval = setInterval(() => { if (connected) { connCheckSilent(); rtSend('\x80'); } }, POLL_MS);
+  statusInterval = setInterval(() => { if (connected) { connCheckSilent(); rtSend(sigPollByte()); } }, POLL_MS);
 }
 
 // For a check that waits for a second report, so that it doesn't take a whole interval
@@ -284,6 +284,7 @@ function onClose() {
   const fb = document.getElementById('limitsFrameBtn');
   if (fb) fb.disabled = true;
   probeOnClose();
+  sigOnClose();
   mstOnClose();
   vpTravel = null; vpRenderNote();
   slMode = null; slRender();
@@ -518,6 +519,7 @@ function parseStatus(s) {
   macOnStatus(parts);
   mstOnStatus();
   probeOnStatus(parts);
+  sigOnStatus(parts);
   tcOnStatus(parts);
   slOnStatus();
   connOnStatus(parts);

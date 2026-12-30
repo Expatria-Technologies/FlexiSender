@@ -211,15 +211,18 @@
             <option value="G59.2">G59.2</option>
             <option value="G59.3">G59.3</option>
           </select>
+          <span class="sig-led none" id="sigProbe" role="img" aria-label="Probe: not available" title="Probe: not available"></span>
         </div>
         <div class="wcs-select-wrap">
           <span class="wcs-label">TOOL</span>
           <span class="dro-tool" id="droToolNumber">—</span>
+          <span class="sig-led none" id="sigTool" role="img" aria-label="Toolsetter: not available" title="Toolsetter: not available"></span>
         </div>
       </div>
       <div class="dro-grid">
         <div class="dro-axis-card" id="axCard-X">
           <div class="dro-axis-label">X</div>
+          <span class="sig-led none" id="sigLimitX" role="img" aria-label="X limit switch: not available" title="X limit switch: not available"></span>
           <div class="dro-axis-values">
             <button class="dro-axis-wpos" id="droX" onclick="droEdit('X')" title="Tap to type the position">0.000</button>
             <input type="number" step="any" class="dro-axis-wpos dro-edit" id="droEditX" aria-label="X position in mm" onkeydown="droEditKey(event,'X')" onblur="droEditEnd('X')" />
@@ -230,6 +233,7 @@
         </div>
         <div class="dro-axis-card" id="axCard-Y">
           <div class="dro-axis-label">Y</div>
+          <span class="sig-led none" id="sigLimitY" role="img" aria-label="Y limit switch: not available" title="Y limit switch: not available"></span>
           <div class="dro-axis-values">
             <button class="dro-axis-wpos" id="droY" onclick="droEdit('Y')" title="Tap to type the position">0.000</button>
             <input type="number" step="any" class="dro-axis-wpos dro-edit" id="droEditY" aria-label="Y position in mm" onkeydown="droEditKey(event,'Y')" onblur="droEditEnd('Y')" />
@@ -240,6 +244,7 @@
         </div>
         <div class="dro-axis-card" id="axCard-Z">
           <div class="dro-axis-label">Z</div>
+          <span class="sig-led none" id="sigLimitZ" role="img" aria-label="Z limit switch: not available" title="Z limit switch: not available"></span>
           <div class="dro-axis-values">
             <button class="dro-axis-wpos" id="droZ" onclick="droEdit('Z')" title="Tap to type the position">0.000</button>
             <input type="number" step="any" class="dro-axis-wpos dro-edit" id="droEditZ" aria-label="Z position in mm" onkeydown="droEditKey(event,'Z')" onblur="droEditEnd('Z')" />
@@ -1238,6 +1243,7 @@
 <script src="js/keyboard.js"></script>
 <script src="js/options.js"></script>
 <script src="js/probing.js"></script>
+<script src="js/signals.js"></script>
 <script src="js/file-transfer.js"></script>
 <script src="js/probing-scripts.js"></script>
 <script src="probing-scripts/probe_angle.js"></script>

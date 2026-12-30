@@ -12,10 +12,17 @@
 
   /* Override grid to be flex rows per axis */
   .dro-grid { display: flex; flex-direction: column; gap: 5px; padding: 4px; }
-  .dro-axis-card { background: var(--card); border-radius: var(--radius); padding: 10px 14px; display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); flex-shrink: 0; }
+  .dro-axis-card { background: var(--card); border-radius: var(--radius); padding: 10px 11px; display: flex; align-items: center; gap: 7px; border: 1px solid var(--border); flex-shrink: 0; }
   .dro-axis-card.active { border-color: var(--accent2); background: var(--surface2); }
   .dro-axis-label { font-family: var(--cond); font-weight: 900; font-size: 26px; color: var(--text3); width: 28px; flex-shrink: 0; }
   .dro-axis-card.active .dro-axis-label { color: var(--accent); }
+  .dro-axis-card.homed .dro-axis-label { color: var(--green); }
+  /* Signal LEDs: red is on, as in ioSender. A ring means that the controller doesn't report the signal */
+  .sig-led { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--text3); background: var(--text3); flex-shrink: 0; }
+  .sig-led.on { background: var(--red); border-color: var(--red); box-shadow: 0 0 6px var(--red); }
+  .sig-led.none { background: none; }
+  #mod-position[data-mod-size="xl"] .sig-led { width: 16px; height: 16px; }
+  #mod-position[data-mod-size="xxl"] .sig-led { width: 20px; height: 20px; }
   .dro-axis-values { flex: 1; min-width: 0; }
   .dro-axis-wpos { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--text); line-height: 1; }
   button.dro-axis-wpos { display: block; background: none; border: none; padding: 0; text-align: left; cursor: pointer; }
@@ -207,17 +214,19 @@
   #mod-position .status-wcs-row { width: 100%; }
 
   /* normal */
-  #mod-position[data-mod-size="normal"] .dro-axis-label   { font-size: 26px; width: 28px; }
+  #mod-position[data-mod-size="normal"] .dro-axis-label   { font-size: 26px; width: 18px; }
   #mod-position[data-mod-size="normal"] .dro-axis-wpos    { font-size: 22px; }
   #mod-position[data-mod-size="normal"] .dro-axis-mpos    { font-size: 11px; }
   #mod-position[data-mod-size="normal"] .dro-zero-btn     { font-size: 17px; padding: 8px 11px; }
   #mod-position[data-mod-size="normal"] .dro-mini-label   { font-size: 10px; }
   #mod-position[data-mod-size="normal"] .dro-mini-value   { font-size: 13px; }
-  #mod-position[data-mod-size="normal"] .state-badge      { font-size: 13px; }
+  #mod-position[data-mod-size="normal"] .state-badge      { font-size: 13px; padding: 6px 10px; }
+  #mod-position[data-mod-size="normal"] .status-wcs-row   { gap: 5px; }
+  #mod-position[data-mod-size="normal"] .wcs-select-wrap  { gap: 4px; padding: 2px 7px; }
   #mod-position[data-mod-size="normal"] .wcs-select,
   #mod-position[data-mod-size="normal"] .dro-tool         { font-size: 17px; }
   /* large */
-  #mod-position[data-mod-size="large"] .dro-axis-label    { font-size: 32px; width: 34px; }
+  #mod-position[data-mod-size="large"] .dro-axis-label    { font-size: 32px; width: 22px; }
   #mod-position[data-mod-size="large"] .dro-axis-wpos     { font-size: 28px; }
   #mod-position[data-mod-size="large"] .dro-axis-mpos     { font-size: 13px; }
   #mod-position[data-mod-size="large"] .dro-zero-btn      { font-size: 20px; padding: 10px 14px; }
@@ -228,7 +237,7 @@
   #mod-position[data-mod-size="large"] .dro-tool          { font-size: 20px; }
   #mod-position[data-mod-size="large"] .wcs-label         { font-size: 12px; }
   /* xl */
-  #mod-position[data-mod-size="xl"] .dro-axis-label       { font-size: 42px; width: 44px; }
+  #mod-position[data-mod-size="xl"] .dro-axis-label       { font-size: 42px; width: 28px; }
   #mod-position[data-mod-size="xl"] .dro-axis-wpos        { font-size: 36px; }
   #mod-position[data-mod-size="xl"] .dro-axis-mpos        { font-size: 15px; margin-top: 4px; }
   #mod-position[data-mod-size="xl"] .dro-zero-btn         { font-size: 24px; padding: 11px 16px; }
@@ -239,7 +248,7 @@
   #mod-position[data-mod-size="xl"] .dro-tool             { font-size: 20px; }
   #mod-position[data-mod-size="xl"] .wcs-label            { font-size: 14px; }
   /* xxl */
-  #mod-position[data-mod-size="xxl"] .dro-axis-label      { font-size: 54px; width: 56px; }
+  #mod-position[data-mod-size="xxl"] .dro-axis-label      { font-size: 54px; width: 34px; }
   #mod-position[data-mod-size="xxl"] .dro-axis-wpos       { font-size: 46px; }
   #mod-position[data-mod-size="xxl"] .dro-axis-mpos       { font-size: 17px; margin-top: 6px; }
   #mod-position[data-mod-size="xxl"] .dro-zero-btn        { font-size: 28px; padding: 13px 20px; }

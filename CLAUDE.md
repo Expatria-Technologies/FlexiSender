@@ -41,6 +41,7 @@ A browser-based sender for grblHAL CNC controllers with a 3D toolpath view. Plai
 | `job-placement.js` | Work offsets, and where the job sits in the machine's travel (`place`, `wcs`) |
 | `program-limits.js` | Program extents and FRAME |
 | `tool-change.js` | M6, all `$341` modes and the FlexiHAL ATC (`tc`) |
+| `signals.js` | LEDs for the limit switches, toolsetter and probe on the position tile (`sig`) |
 | `jog.js`, `overrides.js` | Jogging. Overrides, spindle and coolant |
 | `console.js`, `keyboard.js` | Console log and command line. Touch keyboard (`kbd`) |
 | `probing.js` | Probing tab and routines (`prb`), also `controllerBusy()` |
