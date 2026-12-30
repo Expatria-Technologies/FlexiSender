@@ -444,7 +444,7 @@
   /* CENTER - 3D VIEWPORT */
   .center-panel { display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
   /* File name and view buttons: the last row, under the legend. The touch keyboard opens below it */
-  .viewport-header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface); border-top: 1px solid var(--border); flex-shrink: 0; }
+  .viewport-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface); border-top: 1px solid var(--border); flex-shrink: 0; }
   .viewport-header button { flex-shrink: 0; white-space: nowrap; }
   .file-name { font-family: var(--mono); font-size: 11px; color: var(--text2); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .view-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--cond); font-size: var(--btn-fs-sm); letter-spacing: 1px; text-transform: uppercase; padding: 2px 11px; cursor: pointer; transition: all 0.12s; border-radius: 20px; }
@@ -452,7 +452,6 @@
   .view-btn.active { background: var(--accent2); border-color: var(--accent2); color: #fff; }
   .mod-show-btn[aria-pressed="true"] { border-color: var(--accent2); color: var(--accent); background: rgba(229,92,0,0.12); }
   @media (max-width: 960px) {   /* no room for the file name beside the buttons */
-    .viewport-header { flex-wrap: wrap; }
     .file-name { flex-basis: 100%; }
   }
 
