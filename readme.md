@@ -166,6 +166,8 @@ Up to eight simple macros, such as a spindle warm-up, stored on the SD card as `
 
 - **UPLOAD & OPEN** loads a program and also saves it to the card, over the open connection
 - **SD CARD** lists the programs on the card and runs one with `$F=`
+- When the open program is the file that runs from the card, the progress bar and the executed path in the 3D view follow the running line. The files match when the name is the same, and also the size if the card was listed since connecting. This also works for a file started another way, or opened while it runs
+- **≈** in front of the line number means an estimate from how much of the file was read. That happens after a tool change macro or other macro in a file without N numbers, because grblHAL's line numbers are wrong from there on, and when line numbers are turned off in `$10`
 
 **Machine settings:** the probe settings and camera offset are kept in `flexisender.json` on the card, so every device uses the same values.
 

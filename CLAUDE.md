@@ -50,7 +50,7 @@ A browser-based sender for grblHAL CNC controllers with a 3D toolpath view. Plai
 | `probing-scripts.js` | Installing and editing the scripts. Their default text is in `probing-scripts/` |
 | `file-transfer.js` | YMODEM upload, listing and reading files (`link`, `ymodem`) |
 | `macros.js` | Macros on the SD card, MACROS tab, state of `$F=` runs (`mac`) |
-| `sd-card.js` | SD card panel (`sd`) |
+| `sd-card.js` | SD card panel, and the progress of a program that runs from the card (`sd`) |
 | `shortcuts.js` | Keyboard shortcuts, the same keys as ioSender (`shortcut`) |
 | `machine-settings.js` | Syncing `flexisender.json` with the SD card (`mst`) |
 | `settings.js` | grblHAL settings tab (`$ESH`, `$$`) |

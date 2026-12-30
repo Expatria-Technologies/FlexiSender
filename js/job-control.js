@@ -53,7 +53,7 @@ function startJob(checked, from) {
   jobLast = from ?? null; jobEnding = false; jobWcs = wcsActive;
   jobEnd = jobFindEnd(from || 0);
   executedSetStart(from || 0);
-  running = true; paused = false;
+  running = true; paused = false; sdRun = null;
   conJobStart();
   jobErrorClose(); jobErrorStep = '';
   tcClear();

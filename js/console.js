@@ -54,9 +54,11 @@ let conResting=0;              // reports in a row that said Idle
 
 // at: index of the program line. Without it, the line comes from START FROM LINE
 function conJobSent(at) {
-  const moves=at===undefined?[0]:toolpathLineMoves.get(at)||[];
-  conJob.push({ el:conTx, blocks:moves.reduce((n,arc)=>n+(arc?conArcBlocks(...arc):1),0), read:false });
+  conJob.push({ el:conTx, blocks:at===undefined?1:conLineBlocks(at), read:false });
 }
+
+// Places in the planner that a program line takes
+function conLineBlocks(at) { return (toolpathLineMoves.get(at)||[]).reduce((n,arc)=>n+(arc?conArcBlocks(...arc):1),0); }
 
 // As in mc_arc() of grblHAL, which cuts an arc into short lines
 function conArcBlocks(radius,angle) {

@@ -122,7 +122,7 @@ function macOnStatus(parts) {
 
 function macOnClose() {
   macEnd('may still be running. The connection was lost');
-  macCard = null; macRead = false; macSdActive = false;
+  macCard = null; macRead = false; macSdActive = false; sdOnClose();
   prbFileStatus('', '', 'macStatus');
   macRender();
 }

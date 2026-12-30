@@ -524,7 +524,9 @@ function parseStatus(s) {
       }
       showTool(true);
     }
-    if (key === 'Ln' && !macRun) {   // a macro's line numbers mean nothing to the toolpath
+    // A macro's line numbers mean nothing to the toolpath, and sdOnStatus() reads those of an SD card file.
+    // At rest, grblHAL still reports the last one, also that of a startup macro
+    if (key === 'Ln' && !macRun && !sdRun && (running || jobEnding || parts[0] !== 'Idle')) {
       const ln = parseInt(vals[0]);
       if (tcSkipLine(ln)) continue;
       segmentIndex = ln;
@@ -564,6 +566,7 @@ function parseStatus(s) {
   sigOnStatus(parts);
   keepOnStatus(parts);
   tcOnStatus(parts);
+  sdOnStatus(parts);
   tpRender();
   slOnStatus();
   connOnStatus(parts);

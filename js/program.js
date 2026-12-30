@@ -16,7 +16,7 @@ function loadFile(input) {
 function openFile(file) {
   if (jobKeepsFile()) return;
   const reader=new FileReader();
-  reader.onload=e=>processGcode(e.target.result,file.name);
+  reader.onload=e=>processGcode(e.target.result,file.name,file.size);
   reader.readAsText(file);
 }
 
@@ -66,12 +66,13 @@ window.addEventListener('drop', e => {
   if (dropOnRun(e) && e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0]);
 });
 
-function processGcode(text, name) {
+function processGcode(text, name, size) {
   if (jobKeepsFile()) return;   // a job can start while the file is being read
   gcodeLines=[]; gcodeLineNos=[];
   text.split('\n').forEach((l,i)=>{ l=l.trim(); if(l) { gcodeLines.push(l); gcodeLineNos.push(i+1); } });
   lineHead=0; segmentIndex=0; jobLast=null; jobWcs=null; executedFrom=0;
   slReset();
+  sdOnProgram(text, name, size);
   document.getElementById('fileName').textContent=name;
   updateProgress(0,gcodeLines.length);
 
@@ -94,8 +95,9 @@ function processGcode(text, name) {
   setProgLimits(result.limits);
 }
 
-function updateProgress(cur,total) {
+// about: the line is an estimate
+function updateProgress(cur,total,about) {
   const pct=total>0?(cur/total*100):0;
   document.getElementById('progressFill').style.width=pct.toFixed(1)+'%';
-  document.getElementById('progressText').textContent=cur+' / '+total+' lines ('+pct.toFixed(0)+'%)';
+  document.getElementById('progressText').textContent=(about?'≈ ':'')+cur+' / '+total+' lines ('+pct.toFixed(0)+'%)';
 }
