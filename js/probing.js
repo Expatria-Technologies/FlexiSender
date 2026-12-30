@@ -119,10 +119,10 @@ function prbEdge(name, axis, dir, top) {
   return { name, help: top ? PRB_HELP.edgeTop : PRB_HELP.edgeSide, macro: 'probe_edge', args: () => [axis, dir, top], svg: PRB_DRAW.edge(axis, dir, top) };
 }
 function prbAngle(name, axis, dir) {
-  return { name, help: PRB_HELP.angle, macro: 'probe_angle', args: () => [axis, dir], svg: PRB_DRAW.angle(axis, dir) };
+  return { name, help: PRB_HELP.angle, macro: 'probe_angle', args: () => [axis, dir], svg: PRB_DRAW.angle(axis, dir), turns: true };
 }
 function prbCornerAngle(name, sx, sy) {
-  return { name, help: PRB_HELP.cornerAngle, macro: 'probe_corner_angle', args: () => [sx, sy], svg: PRB_DRAW.cornerAngle(sx, sy) };
+  return { name, help: PRB_HELP.cornerAngle, macro: 'probe_corner_angle', args: () => [sx, sy], svg: PRB_DRAW.cornerAngle(sx, sy), turns: true };
 }
 const PRB_Z = { name: 'Z surface', help: 'Start above the surface, within the max Z distance. Sets Z.', macro: 'probe_z', args: () => [], svg: PRB_DRAW.z() };
 const prbOut = prbCorners('outside', 'probe_outside_corner'), prbIn = prbCorners('inside', 'probe_inside_corner');
@@ -165,6 +165,7 @@ const PRB_PAGES = [
 // ── State ─────────────────────────────────────────────────────────────────────
 let prbValues = {};          // parameters and hints by key, as typed
 let prbMode = 0;             // 0 = set work zero, 1 = measure only
+let prbTurn = false;         // the angle routines also rotate the WCS
 let prbPage = 'outside';
 let prbItem = PRB_PAGES[0].items[6];
 let prbRun = null;           // { reject } while a routine runs
@@ -189,10 +190,11 @@ function prbLoadState() {
     const s = JSON.parse(localStorage.getItem('fs-probing') || '{}');
     Object.assign(prbValues, s.values);
     prbMode = s.mode === 1 ? 1 : 0;
+    prbTurn = s.turn === true;
   } catch(_) {}
 }
 function prbSaveState() {
-  try { localStorage.setItem('fs-probing', JSON.stringify({ values: prbValues, mode: prbMode })); } catch(_) {}
+  try { localStorage.setItem('fs-probing', JSON.stringify({ values: prbValues, mode: prbMode, turn: prbTurn })); } catch(_) {}
 }
 
 // ── Rendering ─────────────────────────────────────────────────────────────────
@@ -253,6 +255,38 @@ function prbRenderButtons() {
   prbEl('prbStart').disabled = busy || prbFileBusy || prbPage === 'scripts';
   prbEl('prbStop').disabled = !busy;
   prbEl('prbWcs').disabled = busy;
+  prbEl('prbTurnClear').disabled = busy;
+  prbEl('prbTurnRow').style.display = prbItem.turns ? '' : 'none';
+  prbEl('prbTurn').checked = prbTurn;
+  prbEl('prbTurn').disabled = busy || prbMode === 1;
+}
+
+// ── WCS rotation ──────────────────────────────────────────────────────────────
+function prbSetTurn(on) { prbTurn = on; prbSaveState(); }
+
+function prbShowTurn() {
+  const text = wcoR ? `${wcsActive || 'WCS'} is rotated ${+wcoR.toFixed(3)}°` : '';
+  if (prbEl('prbTurnedText').textContent === text) return;
+  prbEl('prbTurnedText').textContent = text;
+  prbEl('prbTurned').style.display = text ? '' : 'none';
+}
+
+// The WCS turns about its own zero, so clearing the rotation leaves the zero where it is
+function prbClearTurn() {
+  const failed = why => prbStatus(`${why}. The rotation was not cleared.`, 'err');
+  if (sendCmd('G10 L2 P0 R0', raw => { if (raw !== 'ok') failed(raw); })) prbStatus('');
+  else failed(!connected ? 'Not connected' : controllerBusy() || 'A job is running');
+}
+
+// Firmware that turns the WCS about its own zero reports the angle as WCR:. Other firmware
+// turns it about machine zero and loses its position, see issue #9. Waits for the report.
+async function prbCheckTurn(run, angle) {
+  for (let i = 0; i < 40; i++) {
+    if (Math.abs(wcoR - angle) < 0.02) return;
+    await Promise.race([run.stopped, new Promise(done => setTimeout(done, 100))]);
+  }
+  const p = WCS_NAMES.indexOf(wcsActive) + 1;
+  throw new Error(`Don't move the machine. This firmware does not report the rotation of the WCS, so its position is not reliable. Send G10 L2 P${p} R0, then press RESET before any move. Rotation needs firmware that reports WCR.`);
 }
 
 // The routines measure in the active WCS and set its zero
@@ -283,6 +317,7 @@ function probeOnStatus(parts) {
   const pn = parts.find(p => p.startsWith('Pn:'));
   const pins = pn ? pn.slice(3) : '';
   prbTriggered = pins.includes('P');
+  prbShowTurn();
   prbEl('prbLed').classList.toggle('on', prbTriggered);
   // O is grblHAL's own probe disconnected flag, set by an input pin or command 0xA4
   prbEl('prbLedText').textContent = pins.includes('O')
@@ -352,13 +387,14 @@ function prbPutValue(key, value) {
 }
 
 // Sends one line and waits for its ok
-function prbSend(run, line) {
+function prbSend(run, line, opts) {
   return Promise.race([run.stopped, new Promise((resolve, reject) => {
-    cmdSend(line, raw => raw === 'ok' ? resolve() : reject(new Error(raw)));
+    cmdSend(line, raw => raw === 'ok' ? resolve() : reject(new Error(raw)), opts);
   })]);
 }
 
 function prbErrorText(e, macro) {
+  if (e.message === 'error:20' && prbItem.turns && prbTurn && prbMode === 0) return 'error:20. Rotating the WCS needs firmware built with ROTATION_ENABLE.';
   if (prbLastError) return prbLastError;
   if (e.message === 'ALARM:4') return 'ALARM:4. The probe was already triggered at the start of a move. The XY or Z clearance may be too small.';
   if (/^error:(39|60|64|84)$/.test(e.message)) return `${e.message}. ${macro}.macro could not be opened. Install the scripts on the SCRIPTS page and check that the card is mounted.`;
@@ -367,16 +403,15 @@ function prbErrorText(e, macro) {
 
 async function prbStartRoutine() {
   if (controllerBusy()) return;
-  const item = prbItem;
+  const item = prbItem, turn = !!item.turns && prbTurn && prbMode === 0;
   let lines;
   try {
     prbCheckReady();
     if (mstWaiting()) throw new Error(MST_WAIT_TEXT);
     if (prbTriggered) throw new Error('The probe is already triggered');
     lines = PRB_PARAMS.filter(p => p.key).map(p => `#${p.num}=${prbNumber(p.key, p.check, p.label)}`);
-    // #3031=1 makes the angle scripts rotate the WCS. Off until rotation has been
-    // tested on a real machine, see issue #9.
-    lines.push('#3030=' + prbMode, '#3031=0');
+    // #3031=1 makes the angle scripts rotate the WCS
+    lines.push('#3030=' + prbMode, '#3031=' + (turn ? 1 : 0));
     const hints = {};
     (item.hints || []).forEach(k => { hints[k] = prbNumber(k, 'pos', PRB_HINTS[k].label); });
     lines.push(`o<${item.macro}> call` + item.args(hints).map(a => ` [${a}]`).join(''));
@@ -392,12 +427,19 @@ async function prbStartRoutine() {
   try {
     // grblHAL refuses G-code after an error until it gets an empty line
     await prbSend(run, '');
+    if (turn) {
+      // The script clears an earlier rotation, which is only safe if the firmware reports it
+      await prbSend(run, '$#', { quiet: true, offsets: true });
+      const at = wcsTable[wcsActive];
+      if (at && at.turn) await prbCheckTurn(run, at.turn);
+    }
     for (const line of lines) await prbSend(run, line);
     if (run.results.CAL_OFFSET !== undefined) {
       prbPutValue('cal', run.results.CAL_OFFSET);
       mstTouch();
     }
-    prbStatus('Done: ' + item.name, 'ok');
+    if (turn) await prbCheckTurn(run, parseFloat(run.results.EDGE_ANGLE));
+    prbStatus('Done: ' + item.name + (turn ? `. ${wcsActive || 'The WCS'} now follows the stock.` : ''), 'ok');
   } catch(e) {
     const text = prbErrorText(e, item.macro);
     prbStatus(text, 'err');
