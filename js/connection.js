@@ -250,7 +250,8 @@ function connOnStatus(parts) {
   });
 }
 
-// While a pendant is in control (MPG mode), grblHAL reads nothing from this connection
+// While a pendant is in control (MPG mode), grblHAL reads no commands from this connection. Over the network
+// and native USB it still acts on real-time characters. A serial port (UART) is switched off completely
 let mpgActive = false;
 
 function mpgSet(on) {

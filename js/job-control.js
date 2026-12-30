@@ -10,20 +10,31 @@ let jobWcs = null;           // the WCS that was active when the job started
 
 const JOB_START_STATES = ['IDLE', 'CHECK'];
 
+// The RUN button. It starts the program or resumes. When there is neither to do, the controller still
+// gets the cycle start, also while a pendant is in control. A manual tool change has its own buttons
+function runJob() {
+  if (!connected || tcManual() || startJob()) return;
+  // grblHAL would end a manual change without the touch-off if this came just before it was acknowledged
+  if (tcGate && !tcSetup.atc) { log('err', 'A tool change is about to start. Cycle start not sent'); return; }
+  cycleStartSent = Date.now();
+  rtSend('~');
+  log('info', 'Cycle start sent');
+}
+
 // checked: the warnings before the job were seen. from: index of the line to start from, see slBegin()
+// Returns false when it neither started nor resumed
 function startJob(checked, from) {
-  if (stopping) return;
-  if (!connected) { log('err', 'Not connected'); return; }
-  if (mpgActive) { log('err', controllerBusy()); return; }
-  if (busyWithoutJob()) { macResume(); return; }
-  if (gcodeLines.length === 0) { log('err', 'No file loaded'); return; }
-  if (!running && controllerBusy()) { log('err', controllerBusy()); return; }
+  if (stopping || mpgActive) return false;
+  if (!connected) { log('err', 'Not connected'); return false; }
+  if (busyWithoutJob()) { const held = macHeld(); macResume(); return held; }
+  if (gcodeLines.length === 0) { log('err', 'No file loaded'); return false; }
+  if (!running && controllerBusy()) { log('err', controllerBusy()); return false; }
   // On HOLD, at an M0 in the program, or stopped by the safety door. An open door can't be resumed
   // grblHAL refuses G-code in an alarm and while jogging
-  if (!running && !JOB_START_STATES.includes(macState())) { log('err', `The program can't start in the state ${macState()}` + (macState().startsWith('ALARM') ? '. Use UNLOCK, or home the machine' : '')); return; }
+  if (!running && !JOB_START_STATES.includes(macState())) { log('err', `The program can't start in the state ${macState()}` + (macState().startsWith('ALARM') ? '. Use UNLOCK, or home the machine' : '')); return false; }
   const held = running && (macHeld() || paused && !macDoorOpen());
-  if (running && !held) return;
-  if (!running && !checked && toolpathToolChanges.some(i => i >= (from || 0))) { tcCheckJob(from); return; }
+  if (running && !held) return false;
+  if (!running && !checked && toolpathToolChanges.some(i => i >= (from || 0))) { tcCheckJob(from); return true; }
   if (held) {
     paused = false;
     rtSend('~');
@@ -31,10 +42,10 @@ function startJob(checked, from) {
     log('info', 'Resumed');
     updateRunButtons();
     pumpQueue();   // the last answers may have come during the hold
-    return;
+    return true;
   }
   const start = from === undefined ? { lead: [], fix: null } : slBegin(from);
-  if (!start) return;
+  if (!start) return false;
   jobLead = start.lead; jobFix = start.fix;
   jobLast = from ?? null; jobEnding = false; jobWcs = wcsActive;
   jobEnd = jobFindEnd(from || 0);
@@ -51,6 +62,7 @@ function startJob(checked, from) {
   log('info', 'Starting job: ' + (jobEnd - lineHead) + ' lines  (RX buffer: ' + RX_BUFFER_SIZE + ' bytes)');
   if (gcodeLines.slice(jobEnd).some(stripComment)) log('info', `The program ends at line ${gcodeLineNos[jobEnd - 1]}. The lines after it are not sent.`);
   pumpQueue();
+  return true;
 }
 
 // As in ioSender, a program ends at its first M2 or M30, or at a % that is not its first line
@@ -137,11 +149,11 @@ function _pumpQueue() {
   }
 }
 
-// Only ever holds, so that a second tap doesn't start the machine again. RUN resumes
+// Only ever holds, so that a second tap doesn't start the machine again. RUN resumes.
+// The controller gets it in every state. On idle it goes into a hold too
 function pauseJob() {
-  if (stopping) return;
-  if (busyWithoutJob()) { macHold(); return; }
-  if (!running) return;
+  if (!connected) return;
+  if (!running || tcManual()) { macHold(); log('info', 'Feed hold sent'); return; }
   paused = true; jobHoldSeen = false;
   rtSend('!');
   log('info', 'Feed hold sent');
@@ -165,12 +177,13 @@ function jobOnState(state) {
 // machine was idle before the press, so not when the press resumed something that has just ended
 let cycleStartPin = null;    // it was on in the last report, null before the first one
 let cycleStartIdle = false;  // the last report said Idle
+let cycleStartSent = 0;      // time of the last one from RUN. The controller reports it like the button
 
 function jobOnCycleStart(parts) {
   const on = parts.some(p => /^Pn:.*S/.test(p)), idle = parts[0] === 'Idle';
   const pressed = on && cycleStartPin === false && idle && cycleStartIdle;
   cycleStartPin = on; cycleStartIdle = idle;
-  if (!pressed || running || !gcodeLines.length || !document.getElementById('tabpanel-run').classList.contains('active')) return;
+  if (!pressed || mpgActive || Date.now() - cycleStartSent < 1000 || running || !gcodeLines.length || !document.getElementById('tabpanel-run').classList.contains('active')) return;
   log('info', 'Cycle start pressed at the machine');
   startJob();
 }
@@ -181,8 +194,6 @@ let stopping = false;        // 0x19 was sent, and the machine may still be slow
 
 function stopJob() {
   if (!connected) return;
-  // As in ioSender. 0x19 would clear an alarm, and it can't end homing
-  if (/^(ALARM|HOME)/.test(macState())) { log('err', 'STOP does nothing during homing or an alarm. Use RESET'); return; }
   stopping = true;
   rtSend('\x19');
   dropWork();
@@ -252,23 +263,21 @@ function busyWithoutJob() {
   return connected && !running && (!!macRun || macSdActive || /^(RUN|HOLD|DOOR)/.test(document.getElementById('stateText').textContent));
 }
 
+// HOLD and STOP can always be sent, and RUN too, except during a manual tool change. A button is dimmed
+// when there is nothing for it to do, but it still works. On hold, HOLD and RUN are lit
 function updateRunButtons() {
-  ['btnStart'].forEach(id => { document.getElementById(id).disabled = running && !macHeld() && (!paused || macDoorOpen()) || tcManual(); });
-  ['btnPause'].forEach(id => { document.getElementById(id).disabled = !running || tcManual(); });
-  ['btnStop'].forEach(id => { document.getElementById(id).disabled = !running && !paused && macState() !== 'JOG'; });
-
-  if (busyWithoutJob()) {
-    macWasActive = true;   // so that the status report that ends this updates the buttons again
-    document.getElementById('btnStart').disabled = !macHeld();
-    document.getElementById('btnPause').disabled = tcManual();
-    document.getElementById('btnStop').disabled = false;
-  }
-  if (stopping) {
-    ['btnStart', 'btnPause'].forEach(id => { document.getElementById(id).disabled = true; });
-    document.getElementById('btnStop').disabled = false;   // in case the first one got lost
-  }
-  if (mpgActive) ['btnStart', 'btnPause', 'btnStop'].forEach(id => { document.getElementById(id).disabled = true; });
-  if (connected && !running && !busyWithoutJob() && !JOB_START_STATES.includes(macState())) document.getElementById('btnStart').disabled = true;
+  const state = macState(), manual = tcManual(), held = connected && macHeld();
+  const busy = running || busyWithoutJob();
+  const start = !busy && !stopping && gcodeLines.length > 0 && JOB_START_STATES.includes(state) && !controllerBusy();
+  const show = (id, off, use, lit) => {
+    const btn = document.getElementById(id);
+    btn.disabled = off;
+    btn.classList.toggle('dim', off || !use);
+    btn.classList.toggle('lit', !off && lit);
+  };
+  show('btnStart', !connected || manual, held || start || paused && !macDoorOpen(), held);
+  show('btnPause', !connected, held || busy && !manual, held);
+  show('btnStop', !connected, busy || paused || stopping || state === 'JOG' || state === 'TOOL', false);
 }
 
 // A streamed job stops in the middle of the program without this page

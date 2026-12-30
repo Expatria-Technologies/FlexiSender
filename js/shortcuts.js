@@ -34,7 +34,7 @@ const SHORTCUT_NUMPAD = {
 // Returns what the key does, or null. Space is typed into fields, and turns switches on and off
 function shortcutFor(e) {
   const ctrl = e.ctrlKey, typing = isInputFocused(), keys = (ctrl ? 'ctrl+' : '') + (e.altKey ? 'alt+' : '') + (e.shiftKey ? 'shift+' : '');
-  if (keys + e.code === 'Space') return typing ? null : () => { if (!document.getElementById('btnPause').disabled) pauseJob(); };
+  if (keys + e.code === 'Space') return typing ? null : pauseJob;
   const button = SHORTCUT_BUTTONS[keys + e.code];
   if (button) return () => document.getElementById(button).click();
   if (keys + e.code === 'ctrl+shift+KeyR') return sendReset;

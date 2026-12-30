@@ -83,6 +83,15 @@
   .ico-run { clip-path: polygon(0 0, 100% 50%, 0 100%); }
   .ico-hold { clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%); }
   .ico-stop { height: 0.6em; }
+  /* RUN, HOLD and STOP in the toolbar are icons without a word */
+  .tb-btn.tb-icon { display: flex; align-items: center; justify-content: center; width: 48px; height: 40px; padding: 0; }
+  .tb-icon .ico { width: 20px; height: 22px; margin: 0; }
+  .tb-icon .ico-stop { height: 20px; }
+  .tb-icon.dim { opacity: 0.4; }   /* nothing to do for it now */
+  .tb-icon:disabled { cursor: default; }
+  .tb-icon.lit { color: #000; }    /* on hold */
+  .tb-icon.lit.warn, .tb-icon.lit.warn:hover { background: var(--yellow); border-color: var(--yellow); }
+  .tb-icon.lit.success, .tb-icon.lit.success:hover { background: var(--green); border-color: var(--green); }
   .tb-btn.upload-open-btn { background: rgba(59,130,246,0.15); border-color: rgba(59,130,246,0.5); color: var(--blue); }
   .tb-btn.upload-open-btn:hover { background: rgba(59,130,246,0.3); border-color: var(--blue); }
   .tb-btn.upload-open-btn.uploading { background: rgba(59,130,246,0.3); border-color: var(--blue2); color: #fff; animation: pulse 0.8s infinite; cursor: not-allowed; }
@@ -139,6 +148,12 @@
   .tb-sep { width: 1px; height: 28px; background: var(--border); margin: 0 4px; flex-shrink: 0; }
   .tb-group { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   @media (max-width: 1480px) { .logo { display: none; } }   /* leaves room for the buttons on one line */
+  @media (max-width: 1280px) {   /* one line down to 1080 px, a 1080p screen in portrait */
+    .toolbar { padding: 8px 10px; }
+    .toolbar .status-text { display: none; }   /* the dot and the CONNECT button show it too */
+    .toolbar .tb-btn:not(.tb-icon) { padding: 6px 8px; }
+    .toolbar .tb-sep { margin: 0; }
+  }
 
   /* TAB SYSTEM */
   .tab-bar { display: flex; align-items: stretch; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; padding: 0 8px; gap: 4px; }
