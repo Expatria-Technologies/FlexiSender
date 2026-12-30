@@ -164,6 +164,28 @@ function modLayout() {
     card.style.top  = result.placed[id].y + 'px';
     card.classList.toggle('mod-folded', result.folded.has(id));
   });
+  modShowButtons();
+}
+
+// The buttons beside the padlock are lit while their tile is open
+const MOD_SHOW_IDS = ['macros', 'tooltable'];
+function modOpen(id) { return modShown(id) && !modCard(id).classList.contains('mod-folded'); }
+
+function modShowButtons() {
+  MOD_SHOW_IDS.forEach(id => document.getElementById('modShow-' + id).setAttribute('aria-pressed', modOpen(id)));
+}
+
+// Close an open tile, or bring it up. When there is no room, another tile folds
+// instead. One that can't open even then is closed by the next press.
+function modShowPress(id) {
+  if (modOpen(id)) { toggleModule(id, false); return; }
+  const wasShown = modShown(id);
+  if (!wasShown) toggleModule(id, true);
+  if (modOpen(id)) return;
+  modToFront(id);
+  modLayout();
+  if (wasShown && !modOpen(id)) toggleModule(id, false);
+  else modSaveState();
 }
 
 // Work out a place for each tile in order, with those in mustFold as title bars.
@@ -241,6 +263,7 @@ function toggleModule(id, forceState) {
   if (cfgCard) cfgCard.classList.toggle('enabled', enable);
   if (id === 'tooltable') renderModTT();   // a hidden tile isn't kept up to date
   modLayout();
+  modShowButtons(); // modLayout does nothing while the RUN tab is hidden
   modSaveState();
 }
 
@@ -315,6 +338,7 @@ function modInitPositions() {
     modResizeObserver.observe(card);
   });
   modResizeObserver.observe(modArea());
+  modShowButtons();
 
   // Restore console lines last: it saves the layout, which must be loaded by then
   if (saved._consoleLines) setConsoleLines(saved._consoleLines);
