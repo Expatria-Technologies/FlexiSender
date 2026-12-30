@@ -92,7 +92,7 @@ The RUN page is built from floating module tiles laid over the 3D viewport. Turn
 | Macros | A button for each macro on the SD card (see [Macros Tab](#macros-tab)) |
 | Console | TX/RX log, manual G-code entry with history (↑/↓), and adjustable line count |
 | Tool Table | Tool offsets, pockets and the active tool |
-| Program Limits | Min, max and span of X, Y and Z in the loaded program, plus **FRAME**, which traces the XY extents at the feed rate you set. It never moves Z, so raise the tool first |
+| Program Limits | Min, max and span of X, Y and Z in the loaded program, plus **FRAME**, which traces the XY extents at the feed rate you set. It never moves Z, so raise the tool first. In a program that uses several WCSs, the limits cover all its parts where they sit on the machine, measured from the zero of the first WCS it uses, and FRAME goes around them all. FRAME also goes to the right place if the program selects a WCS that isn't active |
 
 The **⌨** button at the right of the tab bar opens a touch keyboard on any tab. It types into the focused text or number field. With no field focused, it sends console commands and shows the controller's reply, also when the Console module is off. Tap an earlier command above the keys, or in the console log, to put it back in the line and send it again.
 
@@ -111,6 +111,7 @@ Everything is shown in mm. If the controller reports in inches (`$13` = 1), Flex
 - **Cyan** = cutting moves (G1), **red** = rapids (G0), **green** = executed path
 - Canned drilling cycles (G81–G89) are drawn as real moves: rapid to the R plane, feed to Z depth, then retract to R (G99) or the initial Z (G98). Peck cycles are drawn as a single plunge, and boring cycles (G85/G89) retract at feed. After holes with G99, a G98 in the same cycle stays at the R plane, because grblHAL retracts to the height before that hole
 - The grid and outline are the machine's travel in machine coordinates. The toolpath is drawn where the active work offset puts it (G54 to G59.3, G92 and tool length), so you can see if the job fits. It moves when you zero an axis or change the WCS. A program that switches between WCSs has each section at its own offset. This is only right once the machine is homed
+- A marker with its name shows the zero of each WCS the program uses, and of the active WCS, which is green. WCSs with the same zero share one marker
 - The height is drawn from the program's work zero, so the job sits on the grid. The Z travel is not shown
 - Animated tool marker tracks the live machine position from status reports, which FlexiSender asks for 5 times a second, like ioSender. With a separate toolsetter input, one of the 5 is a full report
 - Orbit (left-drag), pan (right-drag), zoom (scroll)
