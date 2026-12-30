@@ -55,6 +55,7 @@ A browser-based sender for grblHAL CNC controllers with a 3D toolpath view. Plai
 | `settings.js` | grblHAL settings tab (`$ESH`, `$$`) |
 | `settings-file.js` | BACKUP and RESTORE of the settings, in ioSender's file format (`stf`) |
 | `tool-table.js`, `camera.js` | Tool table (`tt`). Camera tab (`cam`) |
+| `tool-pick.js` | Changing to a tool from the tool table, its diameter, and the tool number box (`tp`) |
 | `modules.js` | RUN page tiles: place, snap, resize, lock (`mod`) |
 | `options.js`, `tabs.js` | OPTIONS tab (`opt`). Tab switching |
 | `wake-lock.js` | Keeping the screen on (`wake`) |

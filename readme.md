@@ -65,7 +65,7 @@ Connecting never resets the controller. A program that is already running goes o
 2. **Jog above the ring**, within 10 mm in X and Y
 3. **START** restores the program's work offset, units, plane, feed, spindle, coolant and tool length offset. The spindle starts where it is, X and Y are corrected at that height, then rotary axes turn, and Z feeds down
 
-- **New bit:** if the panel says another tool is loaded, change it from the console, for example with `T3 M6`. For a new bit with the same number, zero Z again, or use `$TCREMEASURE` on an ATC
+- **New bit:** if the panel says another tool is loaded, change it from the [tool table](#from-the-tool-table). For a new bit with the same number, zero Z again, or use `$TCREMEASURE` on an ATC
 - START stays off in laser or lathe mode, when another work offset is active, when Z is below the resume point, or when the state at that line can't be told from the file (after `G10`, `G92`, macros, expressions, or an incremental move from an unknown position)
 
 ## RUN page
@@ -80,7 +80,7 @@ The RUN page has tiles over the 3D view. Choose them and their text size on the 
 | Spindle / Coolant | CW, CCW, OFF, RPM, flood and mist. Lit from what the controller reports |
 | Macros | A button for each [macro](#macros) on the SD card |
 | Console | Log and command line with history (↑/↓). Adjustable number of lines |
-| Tool Table | Tool offsets, pockets and the active tool |
+| Tool Table | Tool offsets, pockets and the active tool. Tap a tool to [change to it](#from-the-tool-table) or set its diameter |
 | Program Limits | Min, max and span of the program. **FRAME** traces its XY extents at the feed you set. It never moves Z, so raise the tool first |
 
 - **Arranging tiles:** drag the title bar to move a tile, or an edge or corner to resize it. Tiles snap to each other and to the edges, and never overlap: without enough room, the ones moved longest ago fold to their title bar. Click it to open them again. The padlock locks all tiles. **MACROS** and **TOOL TABLE** next to it show and hide those two
@@ -123,6 +123,18 @@ FlexiSender uses grblHAL's own tool change. It stops sending at `M6`, opens a pa
 - Use a `tc.macro` that stops the spindle (`M5 M9`, in the plugin since December 2026). The panel warns if it stays on. The program needs its own `M3` after `M6`
 - Stopping an SD card file or macro during its tool change can crash the controller or make it ignore commands until you switch it off and on (seen in build 20261215). FlexiSender tells you when this happened. Streamed programs don't have this problem
 - Tested with the plugin's test macros, without a carousel, drawbar or toolsetter
+
+### From the tool table
+
+Tap a tool on the **TOOL TABLE** tab or tile to open its buttons. One tap never moves the machine. Without a tool table, type a tool number to get the same buttons.
+
+| Button | What it does |
+|---|---|
+| **CHANGE TO T5** | Sends `T5 M6`. The machine has to be idle, with the spindle stopped, and homed if the tool change needs it |
+| **ALREADY IN SPINDLE** | Tells grblHAL which tool is loaded (`M61`) and uses its stored length (`G43 H`). Nothing moves |
+| **UNLOAD** | Puts the tool away (`T0 M6`). Only with an ATC, because grblHAL's own tool change would ask to touch off the missing tool |
+| **SPINDLE IS EMPTY** | Tells grblHAL that no tool is loaded. Nothing moves |
+| **SAVE DIAMETER** | Stores the diameter in the tool table, in mm. The offsets stay as they are |
 
 ## Probing
 
@@ -168,7 +180,7 @@ The **SETTINGS: GRBL** tab reads the settings, their groups and descriptions fro
 - `offsets.nc` has the work offsets, G28 and G30 positions, and tool offsets if there is a tool table. To restore it, home, then run it as a program. It pauses before it **moves the machine** to G28 and G30
 - RESTORE reads `settings.txt`. It skips settings the firmware doesn't have, and asks whether to continue if one is refused. grblHAL runs each startup line (`$N0=`, `$N1=`) once when it is restored
 
-The **TOOL TABLE** tab shows the controller's tools with offsets, pockets and the active tool.
+The **TOOL TABLE** tab shows the controller's tools with offsets, pockets and the active tool. Tap a tool to [change to it](#from-the-tool-table) or set its diameter.
 
 ## Camera
 

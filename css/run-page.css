@@ -365,14 +365,14 @@
   #mod-tooltable[data-mod-size="normal"] .mod-tt-off-col    { display: none; }
   #mod-tooltable[data-mod-size="normal"] .mod-tt-status-col { display: none; }
   #mod-tooltable[data-mod-size="normal"] .tt-th,
-  #mod-tooltable[data-mod-size="normal"] .tt-td             { font-size: 10px; padding: 6px 8px; }
+  #mod-tooltable[data-mod-size="normal"] .tt-td             { font-size: 10px; padding: 10px 8px; }
   /* Large (360px): show name, hide X/Y offsets */
   #mod-tooltable[data-mod-size="large"] .mod-tt-off-col     { display: none; }
   #mod-tooltable[data-mod-size="large"] .tt-th,
-  #mod-tooltable[data-mod-size="large"] .tt-td              { font-size: 11px; padding: 7px 9px; }
+  #mod-tooltable[data-mod-size="large"] .tt-td              { font-size: 11px; padding: 10px 9px; }
   /* XL (460px): show all columns */
   #mod-tooltable[data-mod-size="xl"] .tt-th,
-  #mod-tooltable[data-mod-size="xl"] .tt-td                 { font-size: 11px; padding: 8px 10px; }
+  #mod-tooltable[data-mod-size="xl"] .tt-td                 { font-size: 11px; padding: 10px 10px; }
   /* XXL (580px): show all, larger text */
   #mod-tooltable[data-mod-size="xxl"] .tt-th,
   #mod-tooltable[data-mod-size="xxl"] .tt-td                { font-size: 13px; padding: 10px 12px; }

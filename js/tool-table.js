@@ -12,6 +12,7 @@ let currentToolNumber = 0;   // updated from Ct: status field
 let ttPhase         = 'idle'; // 'idle' | 'loading'
 let _ttLines        = [];     // raw lines accumulating during load
 let ttPlain         = false;  // the plain $TTLIST is being tried
+let ttNoList        = false;  // read, and there are no tools to list
 
 // Current tool in the position module, 0 is no tool. A dash until the controller has reported it
 function showTool(known) {
@@ -63,6 +64,7 @@ function renderToolTableRows() {
     const inCarousel = e.pocket > 0;
     const isCurrent  = e.tool === currentToolNumber && currentToolNumber !== 0;
     let rowClass = 'tt-row';
+    if (e.tool === tpTool) rowClass += ' picked';
     if (isCurrent)        rowClass += ' current-tool';
     else if (inCarousel)  rowClass += ' in-carousel';
 
@@ -79,7 +81,7 @@ function renderToolTableRows() {
       statusPill = `<span class="tt-status-pill hand">○ STORED</span>`;
     }
 
-    return `<tr class="${rowClass}">
+    return `<tr class="${rowClass}" onclick="tpPick(${e.tool})">
       <td class="tt-td pocket-badge">${pocketCell}</td>
       <td class="tt-td tool-id">T${e.tool}</td>
       <td class="tt-td tool-name">${e.name || '<span style="color:var(--text3)">—</span>'}</td>
@@ -88,8 +90,9 @@ function renderToolTableRows() {
       <td class="tt-td">${fmtOffset(e.z)}</td>
       <td class="tt-td">${fmtOffset(e.d)}</td>
       <td class="tt-td">${statusPill}</td>
-    </tr>`;
+    </tr>` + tpRow(e.tool, 'tpStripTab');
   }).join('');
+  tpRender();
 }
 
 // ── Full render — shows/hides table vs empty state ────────────────────────────
@@ -103,6 +106,7 @@ function renderToolTable() {
     empty.style.display = 'flex';
     count.textContent = '';
     renderModTT();
+    tpRender();
     return;
   }
 
@@ -143,6 +147,7 @@ function renderModTT() {
     const inCarousel = e.pocket > 0;
     const isCurrent  = e.tool === currentToolNumber && currentToolNumber !== 0;
     let rowClass = 'tt-row';
+    if (e.tool === tpTool) rowClass += ' picked';
     if (isCurrent)       rowClass += ' current-tool';
     else if (inCarousel) rowClass += ' in-carousel';
 
@@ -155,7 +160,7 @@ function renderModTT() {
     else if (inCarousel) statusPill = `<span class="tt-status-pill carousel">⬡ ${e.pocket}</span>`;
     else                 statusPill = `<span class="tt-status-pill hand">○</span>`;
 
-    return `<tr class="${rowClass}">
+    return `<tr class="${rowClass}" onclick="tpPick(${e.tool})">
       <td class="tt-td mod-tt-pocket-col">${pocketCell}</td>
       <td class="tt-td tool-id">T${e.tool}</td>
       <td class="tt-td tool-name mod-tt-name-col">${e.name || '<span style="color:var(--text3)">—</span>'}</td>
@@ -164,8 +169,9 @@ function renderModTT() {
       <td class="tt-td">${fmtOffset(e.z)}</td>
       <td class="tt-td mod-tt-dia-col">${fmtOffset(e.d)}</td>
       <td class="tt-td mod-tt-status-col">${statusPill}</td>
-    </tr>`;
+    </tr>` + tpRow(e.tool, 'tpStripTile');
   }).join('');
+  tpRender();
 
   table.style.display = '';
   empty.style.display = 'none';
@@ -204,6 +210,7 @@ function loadToolTable() {
     return;
   }
   if (running || controllerBusy()) { log('info', (controllerBusy() || 'A job is running') + '. Read this again when it is over'); return; }
+  tpClear();
   ttSetStatus('Loading tool table…');
   ttEmptyReset();
   ttEntries  = [];
@@ -224,6 +231,7 @@ function toolTableIntercept(raw) {
     ttPhase   = 'idle';
     ttEntries = _ttLines.map(parseToolTableLine).filter(e => e.tool > 0);
     _ttLines  = [];
+    ttNoList = !ttEntries.length;
     ttSetEmpty('The tool table is empty');
     renderToolTable();
     ttSetStatus('');
@@ -246,6 +254,7 @@ function toolTableIntercept(raw) {
     // Both forms are unknown to the controller: it was built without a tool table
     const missing = raw === 'error:3';
     if (missing) {
+      ttNoList = true;
       ttSetEmpty('This controller has no tool table');
       renderToolTable();
     }

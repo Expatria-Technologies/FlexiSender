@@ -270,6 +270,7 @@ function busyWithoutJob() {
 // HOLD and STOP can always be sent, and RUN too, except during a manual tool change. A button is dimmed
 // when there is nothing for it to do, but it still works. On hold, HOLD and RUN are lit
 function updateRunButtons() {
+  tpRender();
   const state = macState(), manual = tcManual(), held = connected && macHeld();
   const busy = running || busyWithoutJob();
   const start = !busy && !stopping && gcodeLines.length > 0 && JOB_START_STATES.includes(state) && !controllerBusy();
