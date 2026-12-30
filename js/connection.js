@@ -222,6 +222,8 @@ function connAsk() {
 // Called with each status request. Counting from the request also works in a hidden page, where timers run late
 function connCheckSilent() {
   if (link || mpgActive) { connAsked = 0; return; }   // no reports during a file transfer, or perhaps only to the pendant
+  // By default grblHAL doesn't answer while it homes ($10, Enable when homing)
+  if (macState() === 'HOME' || (sentQueue.length && /^\$H/i.test(sentQueue[0].line))) { connAsked = 0; return; }
   if (!connAsked) connAsked = Date.now();
   else if (Date.now() - connAsked > CONN_SILENT_MS) connShowSilent(true);
 }
