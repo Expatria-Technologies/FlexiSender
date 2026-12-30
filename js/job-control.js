@@ -44,6 +44,9 @@ function startJob(checked, from) {
     pumpQueue();   // the last answers may have come during the hold
     return true;
   }
+  // Found now, because a line that can't be sent would be missing in the middle of the job
+  const bad = gcodeLines.findIndex(l => /^\s*\$/.test(l) && textProblem(jobText(l)));
+  if (bad >= 0) { log('err', `${textProblem(jobText(gcodeLines[bad]))}. The program was not started because of line ${gcodeLineNos[bad]}: ${gcodeLines[bad].trim()}`); return false; }
   const start = from === undefined ? { lead: [], fix: null } : slBegin(from);
   if (!start) return false;
   jobLead = start.lead; jobFix = start.fix;
@@ -80,7 +83,7 @@ function stripComment(line) { return line.replace(/\(.*?\)/g, '').replace(/;.*/,
 function jobText(line) {
   let notes = '';
   const code = line.replace(/\((.*?)\)|;.*/g, (all, text) => { if (/^\s*(MSG|PRINT|DEBUG),/i.test(text || '')) notes += all; return ''; });
-  return code.trim().toUpperCase() + notes;
+  return textPlain(code.trim().toUpperCase() + notes);
 }
 
 // ── Message from the program ──────────────────────────────────────────────────
@@ -206,6 +209,7 @@ function dropWork() {
   running = false; paused = false; jobEnding = false;
   jobErrorStep = '';   // or M5 M9 would follow, and the stop turns both off
   rxInFlight = 0; sentQueue.length = 0; lineHead = 0;
+  stfCancel('STOP or RESET was pressed');
   macEnd('was stopped');
   probeAbort('Stopped');
   tcOnStop();

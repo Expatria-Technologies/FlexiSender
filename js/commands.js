@@ -9,6 +9,8 @@
 function sendCmd(cmd, done) {
   if (!connected) { log('err', 'Not connected'); return false; }
   if (jobRefuses(cmd)) return false;
+  if (textProblem(cmd)) { log('err', textProblem(cmd) + '. Not sent: ' + cmd); return false; }
+  cmd = textPlain(cmd);
   if (tcManual() && tcIsMove(cmd)) { log('err', 'Only jogging can move the machine during a tool change. Not sent: ' + cmd); return false; }
   // After an error, grblHAL refuses G-code until it gets an empty line. A manual tool change sends its own
   // (with a callback, so that the settings and tool table readers don't take its ok for theirs)

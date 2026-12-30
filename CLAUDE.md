@@ -51,6 +51,7 @@ A browser-based sender for grblHAL CNC controllers with a 3D toolpath view. Plai
 | `shortcuts.js` | Keyboard shortcuts, the same keys as ioSender (`shortcut`) |
 | `machine-settings.js` | Syncing `flexisender.json` with the SD card (`mst`) |
 | `settings.js` | grblHAL settings tab (`$ESH`, `$$`) |
+| `settings-file.js` | BACKUP and RESTORE of the settings, in ioSender's file format (`stf`) |
 | `tool-table.js`, `camera.js` | Tool table (`tt`). Camera tab (`cam`) |
 | `modules.js` | RUN page tiles: place, snap, resize, lock (`mod`) |
 | `options.js`, `tabs.js` | OPTIONS tab (`opt`). Tab switching |
@@ -62,6 +63,7 @@ In `css/`, `base.css` has the colors, toolbar and tab bar, `run-page.css` the RU
 ## Sending to the controller
 
 - Use `sendCmd` for user actions. It refuses during probing, file transfers, macros and tool changes (`controllerBusy()`), except for what a manual tool change needs. Use `cmdSend` for tracked lines that need their own answer, and `rtSend` only for real-time bytes. Don't write to the socket directly, because that breaks the buffer count.
+- grblHAL acts on control characters and the bytes 0x80 to 0xBF anywhere in a line, so `é` or `€` can hold or reset the machine. `cmdSend` makes text plain (`textPlain`) and refuses a `$` command that isn't (`textProblem`). `rtSend` and YMODEM stay unfiltered.
 - After an error, grblHAL refuses G-code until it gets an empty line or a `$` command.
 - While a file runs from the SD card, grblHAL drops everything except real-time commands, without an `ok`.
 - No job lines may be sent after `M6` until the tool change is over.

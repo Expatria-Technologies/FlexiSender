@@ -33,6 +33,7 @@ FlexiSender uses **IOSender-compatible character-counting (aggressive) buffering
 - **HOLD** only holds. **RUN** resumes, also at an `M0` in the program and after the safety door was closed again. A cycle start button on the machine does the same
 - **STOP** sends grblHAL's stop character (`0x19`) and nothing else. grblHAL slows the machine down, drops the rest of the program and turns the spindle and coolant off. The position, homing and work coordinate system are kept. It can't end homing, where you need **RESET**, and it clears most alarms, as **UNLOCK** does. All STOP buttons do the same: jobs, SD card programs, macros, jogging, probing and tool changes. **RESET** (`0x18`) is immediate and loses the position while the machine moves
 - **RUN**, **HOLD** and **STOP** can always be sent while connected. A dimmed button has nothing to do at that moment, but the controller still gets it. On hold, HOLD is solid yellow and RUN solid green. HOLD also holds an idle machine, until RUN. Only during a manual tool change is RUN off: the buttons of the tool change panel send the cycle start then
+- Accented letters and symbols such as `€` contain bytes that grblHAL takes as real-time commands, for example a hold. In G-code and messages they are sent as plain letters (`é` as `e`) or left out, and `!`, `?` and `~` are left out of messages. A setting, file name or other `$` command that contains them is refused with a message instead
 - While a job runs, streamed or from the SD card, everything that would send a command into it is refused: the console, jogging, zero, WCS, XY0, home, frame, spindle and controller settings. Overrides, flood and mist, HOLD, STOP and RESET work, and so does what a manual tool change needs. Another file can't be opened until the job ends
 
 ### Screen Size
@@ -132,6 +133,13 @@ Settings are rendered with **correct widgets per datatype**:
 - String / Password / IPv4 → appropriate input type
 
 Descriptions support `\n` newlines as GrblHAL encodes them - multi-line descriptions render properly. Dirty settings are highlighted in yellow. Write individually or batch-write all changes at once.
+
+**BACKUP** and **RESTORE** work as in ioSender, with the same files, so a backup made in one can be restored in the other:
+- **BACKUP** saves two files to the browser's download folder. The browser may ask once whether the page may download several files. `settings.txt` has all settings, the startup lines and the controller's name (`$I=`). `offsets.nc` has the work offsets, the G28 and G30 positions, and the tool offsets if the firmware has a tool table
+- **RESTORE** asks for a `.txt` file and sends its settings one at a time, homing (`$22`) first. If the controller refuses one, FlexiSender shows why and asks whether to continue. Settings that the firmware doesn't have are skipped and counted
+- To restore the offsets, open `offsets.nc` as a program and run it. It pauses before it **moves the machine** to the G28 and G30 positions, so home first
+- `settings.txt` contains network passwords as plain text, if the firmware has any
+- grblHAL runs a startup line (`$N0=`, `$N1=`) once when it is stored, also during a restore
 
 ### Tool Table and Camera Tabs
 - **TOOL TABLE**: the controller's tool library with offsets, pockets and the active tool

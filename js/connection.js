@@ -274,6 +274,7 @@ function onClose() {
   clearInterval(statusInterval);
   running = false; paused = false; stopping = false; gcodeLocked = false;
   rxInFlight = 0; sentQueue.length = 0;
+  stfCancel('The connection was lost');
   showCoolant(false, false); showSpindle(null);
   progMsgClose();
   mpgSet(false); cycleStartPin = null;
@@ -296,6 +297,29 @@ let _rxBuf = '';
 let link = null;               // open file transfer session, see linkSession()
 let macRun = null;             // { slot, title, ended, idle, reason } while a macro runs, see macStart()
 let macSdActive = false;       // the controller is reading a file from the card, so it drops every command
+
+// ── Characters that grblHAL takes as commands ─────────────────────────────────
+// Bytes 0x80 to 0xBF and control characters are real-time commands wherever they are, also in a comment
+// or a setting. In UTF-8, every character beyond plain ASCII has such bytes: ß has a soft e-stop, € a feed hold.
+// Lines of text go through here. The real-time commands of rtSend() and the YMODEM packets don't
+const TEXT_PLAIN = { 'ß': 'ss', 'æ': 'ae', 'Æ': 'AE', 'ø': 'o', 'Ø': 'O', 'œ': 'oe', 'Œ': 'OE', 'ł': 'l', 'Ł': 'L', 'đ': 'd', 'Đ': 'D', 'ı': 'i',
+  '×': 'x', '€': 'EUR', '°': 'deg', 'µ': 'u', 'μ': 'u', '‘': "'", '’': "'", '“': '"', '”': '"', '–': '-', '—': '-', '−': '-', '…': '...', '\u00A0': ' ' };
+
+// Not for $ commands, where another character would be another password or file name. See textProblem()
+// In a comment, ! ? and ~ go too. Outside one they are what the user typed: a hold, a report or a cycle start
+function textPlain(line) {
+  if (/^\s*[$[]/.test(line)) return line;
+  return line.normalize('NFD').replace(/[^\x20-\x7E]/g, c => TEXT_PLAIN[c] || '')
+    .replace(/\(.*?\)|;.*/g, note => note.replace(/[!?~]/g, ''));
+}
+
+// Why a line can't be sent, or ''. With legacy real-time commands on ($39, RT+), grblHAL also acts on ! ? and ~ in a $ command
+function textProblem(line) {
+  if (!/^\s*[$[]/.test(line)) return '';
+  if (/[^\x20-\x7E]/.test(line)) return 'Only plain letters, digits and symbols can be sent, no accents or special characters';
+  if (/[!?~]/.test(line) && !(prbNewOpt && prbNewOpt.includes('RT-'))) return 'The controller takes ! ? and ~ as commands here. Turn off $39 (legacy RT commands) first';
+  return '';
+}
 
 // ── Send helpers ──────────────────────────────────────────────────────────────
 
@@ -323,6 +347,13 @@ function linkSend(data) {
 // console, { note } for the comment on a tool change line, { at } for its index in gcodeLines
 function cmdSend(line, done, tag) {
   if (link) { log('err', controllerBusy() + '. Not sent: ' + line); return; }
+  const problem = textProblem(line);
+  if (problem) {
+    log('err', problem + '. Not sent: ' + line);
+    if (done) setTimeout(() => done('error: ' + problem));   // the sender waits for an answer
+    return;
+  }
+  line = textPlain(line);
   const frame = line + '\n';
   const bytes = byteLen(frame);
   if (connMode === 'serial') {
@@ -348,7 +379,7 @@ function parseResponse(raw) {
   // Status report — real-time push, not tied to any sent command
   if (raw.startsWith('<') && raw.endsWith('>')) { parseStatus(raw.slice(1, -1)); return; }
 
-  if (placeOnLine(raw)) return;
+  if (stfOnLine(raw) || placeOnLine(raw)) return;
 
   // ok / error answers the oldest entry in sentQueue and frees its bytes
   const answer = raw === 'ok' || raw.startsWith('error:');
