@@ -17,9 +17,10 @@
   .dro-axis-label { font-family: var(--cond); font-weight: 900; font-size: 26px; color: var(--text3); width: 28px; flex-shrink: 0; }
   .dro-axis-card.active .dro-axis-label { color: var(--accent); }
   .dro-axis-card.homed .dro-axis-label { color: var(--green); }
-  /* Signal LEDs: red is on, as in ioSender. A ring means that the controller doesn't report the signal */
+  /* Signal LEDs: lit in the colors of the LEDs on the FlexiHAL2350 board. A ring means that the controller doesn't report the signal */
   .sig-led { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--text3); background: var(--text3); flex-shrink: 0; }
-  .sig-led.on { background: var(--red); border-color: var(--red); box-shadow: 0 0 6px var(--red); }
+  .sig-led.on { background: #fff; border-color: #fff; box-shadow: 0 0 6px #fff; }
+  .dro-axis-card .sig-led.on { background: #facc15; border-color: #facc15; box-shadow: 0 0 6px #facc15; }
   .sig-led.none { background: none; }
   #mod-position[data-mod-size="xl"] .sig-led { width: 16px; height: 16px; }
   #mod-position[data-mod-size="xxl"] .sig-led { width: 20px; height: 20px; }

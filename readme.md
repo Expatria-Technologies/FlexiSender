@@ -92,7 +92,7 @@ The **⌨** button at the right of the tab bar opens a touch keyboard on any tab
 
 The position display always shows work coordinates in the active WCS. Tap a position to type another value for it, in mm, and press Enter. The zero buttons, on the position display and on the camera tab, also apply to the active WCS. FlexiSender tracks the controller's `WCO:` offset, so it shows the correct values whether `$10` reports machine or work position. It also follows a rotated WCS (`G10 L2 P1 R5`) if the firmware reports the rotation as `WCR:`. grblHAL's own releases don't do that yet, and the position is wrong there while a WCS is rotated.
 
-The signal LEDs show what the controller reports: red is on, grey is off. An empty ring means that the controller doesn't report that signal. The toolsetter LED needs a toolsetter input of its own, and grblHAL build 20261008 or later to show it while the toolsetter isn't the selected probe. If the probe and toolsetter share one input, both show on the probe LED.
+The signal LEDs show what the controller reports: yellow (limit switches) or white (probe and toolsetter) is on, grey is off. An empty ring means that the controller doesn't report that signal. The toolsetter LED needs a toolsetter input of its own, and grblHAL build 20261008 or later to show it while the toolsetter isn't the selected probe. If the probe and toolsetter share one input, both show on the probe LED.
 
 Everything is shown in mm. If the controller reports in inches (`$13` = 1), FlexiSender converts it.
 
