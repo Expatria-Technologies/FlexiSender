@@ -7,6 +7,7 @@
 function parseGcodeToToolpath(lines, wcsShift) {
   const segments = [];
   const lineEnds = new Map();
+  const lineMoves = new Map();   // for each line that moves, by index: 0 for a straight move, [radius, angle] for an arc
   // [min, max] of each axis the program moves, in mm, seen from the first WCS it moves in
   const limits = { X: null, Y: null, Z: null };
   const badArcs = [];    // lines with an arc grblHAL would reject
@@ -99,12 +100,15 @@ function parseGcodeToToolpath(lines, wcsShift) {
       from = to;
     }
     cutCount++;
+    lineMove([radius, sweep]);
     return true;
   };
 
-  let raw;
+  let raw, at = 0;
+  const lineMove = m => { if (lineMoves.has(at)) lineMoves.get(at).push(m); else lineMoves.set(at, [m]); };
   const draw = {
-    used: wcs => wcsUsed.add(wcs), reach, move,
+    used: wcs => wcsUsed.add(wcs), reach,
+    move: (a, b, isRapid) => { if (a.X !== b.X || a.Y !== b.Y || a.Z !== b.Z) lineMove(0); move(a, b, isRapid); },
     arc: (start, end, words, clockwise) => {
       if (drawArc(start, end, words, clockwise)) return true;
       badArcs.push(raw);
@@ -115,13 +119,13 @@ function parseGcodeToToolpath(lines, wcsShift) {
   // The controller reports the N word of the running line (Ln:)
   const hasN = lines.some(l => /^\s*\/?\s*N\s*\d/i.test(l));
   for (let i = 0; i < lines.length; i++) {
-    raw = lines[i];
+    raw = lines[i]; at = i;
     const t = gcStep(st, raw, draw);
     if (t && t.ms.includes(6)) toolChanges.push(i);
     const lineNo = !hasN ? i + 1 : t && 'N' in t.words ? t.words.N : null;
     if (lineNo !== null) lineEnds.set(lineNo, segments.length);
   }
-  return { segments, cutCount, rapidCount, lineEnds, hasN, limits, badArcs, toolChanges, wcsUsed: [...wcsUsed] };
+  return { segments, cutCount, rapidCount, lineEnds, lineMoves, hasN, limits, badArcs, toolChanges, wcsUsed: [...wcsUsed] };
 }
 
 let executedFrom = 0;          // segments before the line the job started from

@@ -469,13 +469,16 @@
 
   /* CONSOLE */
   .console-wrap { height: 160px; border-top: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
-  .console-out { flex: 1; overflow-y: auto; padding: 6px 12px; font-family: var(--mono); font-size: 11px; line-height: 1.6; background: var(--surface); min-height: 0; }
+  .console-out { flex: 1; overflow-y: auto; padding: 6px 12px; font-family: var(--mono); font-size: 11px; line-height: 1.6; background: var(--surface); min-height: 0; overflow-anchor: none; }
   .console-out::-webkit-scrollbar { width: 4px; }
   .console-out::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
   .con-line { display: flex; gap: 8px; }
+  .con-line span { min-width: 0; overflow-wrap: anywhere; }
   .con-ts { color: var(--text3); flex-shrink: 0; font-size: 10px; }
-  .con-tx { color: var(--text2); cursor: pointer; } .con-rx { color: var(--text); } .con-ok { color: var(--green); } .con-err { color: var(--red); } .con-info { color: var(--accent); } .con-alarm { color: var(--yellow); }
+  .con-tx { color: var(--text2); cursor: pointer; } .con-done { color: var(--green); } .con-rx { color: var(--text); } .con-rt { color: var(--text2); } .con-ok { color: var(--green); } .con-err { color: var(--red); } .con-info { color: var(--accent); } .con-alarm { color: var(--yellow); }
   .console-input-row { display: flex; min-height: 44px; border-top: 1px solid var(--border); background: var(--surface); flex-shrink: 0; }
+  .con-verbose { display: flex; align-items: center; gap: 5px; font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs-sm); letter-spacing: 1px; color: var(--text2); cursor: pointer; }
+  .con-verbose input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent2); cursor: pointer; }
   .con-prompt { font-family: var(--mono); font-size: 13px; color: var(--accent); padding: 6px 10px; display: flex; align-items: center; }
   .con-input { flex: 1; background: transparent; border: none; color: var(--text); font-family: var(--mono); font-size: 12px; padding: 6px 0; outline: none; }
   .con-send { background: var(--accent2); border: none; color: #fff; font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs); letter-spacing: 1px; padding: 0 16px; cursor: pointer; text-transform: uppercase; transition: all 0.15s; }

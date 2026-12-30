@@ -112,13 +112,16 @@ function onMessage(evt) {
 
 // Input from either connection. A file transfer takes all of it while it runs
 function rxFeed(text) {
-  if (link) { linkInput(text); return; }
+  if (link) { conLinkReceived(text); linkInput(text); return; }
   _rxBuf += text;
   let nl;
   while ((nl = _rxBuf.indexOf('\n')) !== -1) {
     const line = _rxBuf.slice(0, nl).replace(/\r$/, '').trim();
     _rxBuf = _rxBuf.slice(nl + 1);
-    if (line) parseResponse(line);
+    if (!line) continue;
+    conReceived(line);
+    conRaw = line;
+    try { parseResponse(line); } finally { conRaw = null; }
   }
 }
 
@@ -268,6 +271,7 @@ function mpgSet(on) {
 function onClose() {
   if (running) log('alarm', 'The connection was lost during the job. The controller finishes the lines it already has, and leaves the spindle and coolant on.');
   connected = false;
+  conJobClear(); conPlanner = 0;
   connStep = ''; connAsked = 0; connShowSilent(false);
   setStatus('disconnected');
   setMachineState('Offline');
@@ -338,10 +342,13 @@ function rtSend(char) {
 // linkSend: text or bytes, straight to the open connection
 function linkSend(data) {
   if (connMode === 'serial') {
-    if (serialWriter) serialWriter.write(typeof data === 'string' ? _enc.encode(data) : data).catch(() => {});
+    if (!serialWriter) return;
+    serialWriter.write(typeof data === 'string' ? _enc.encode(data) : data).catch(() => {});
   } else {
-    if (ws && ws.readyState === WebSocket.OPEN) ws.send(data);
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(data);
   }
+  conSent(data);
 }
 
 // cmdSend: tracked G-code / $ command, terminated with \n
@@ -366,6 +373,7 @@ function cmdSend(line, done, tag) {
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
     ws.send(frame);
   }
+  conSent(frame);
   rxInFlight += bytes;
   if (/G10/i.test(line)) wcsStale = true;
   const sent = { line, bytes, done, ...tag };
@@ -415,6 +423,7 @@ function parseResponse(raw) {
         if (!(tcGate && sent === tcGate.sent)) jobErrorShow(raw, sent);   // a failed M6 has its own panel
       }
     } else if (sent) settingOnStored(sent.line);
+    if (sent && sent.job) conJobOnAnswer(raw);
     if (sent && sent.at !== undefined) jobLast = sent.at;
     if (sent && sent.done) sent.done(raw);
     tcOnAnswer(sent, raw);
@@ -438,6 +447,7 @@ function parseResponse(raw) {
     log('alarm', raw);
     setMachineState('ALARM');
     running = false; paused = false; jobErrorStep = '';
+    conJobClear();
     tcOnAlarm(raw);
     updateRunButtons();
     probeAbort(raw);
@@ -468,7 +478,7 @@ function parseResponse(raw) {
 
   // Welcome message: the controller has reset, which puts it back in G54 without
   // reporting it. 0x87 asks for a full status report, including WCS: and WCO:.
-  if (raw.startsWith('Grbl')) { wcsStale = true; jobEnding = false; jobErrorStep = ''; rtSend('\x87'); tcOnReset('The controller was reset.'); }
+  if (raw.startsWith('Grbl')) { wcsStale = true; conJobClear(); jobEnding = false; jobErrorStep = ''; rtSend('\x87'); tcOnReset('The controller was reset.'); }
 
   if (raw.startsWith('[') || raw.startsWith('Grbl') || raw.startsWith('GrblHAL') || raw.startsWith('>')) {
     log('info', raw); return;
@@ -481,6 +491,7 @@ function parseStatus(s) {
   connAsked = 0; connShowSilent(false);
   setMachineState(parts[0]);
   if (/^(Idle|Alarm)/.test(parts[0])) stopEnded();
+  conJobOnStatus(parts);
   jogOnStatus(parts[0]);
   jobOnState(parts[0]);
   const mpg = parts.find(p => p.startsWith('MPG:'));

@@ -239,7 +239,7 @@ function modToFront(id) { modOrder = [id, ...modOrder.filter(o => o !== id)]; }
 const modResizeObserver = new ResizeObserver(modLayout);
 
 function modSaveState() {
-  const state = { _consoleLines: consoleMaxLines, _order: modOrder };
+  const state = { _consoleLines: consoleMaxLines, _verbose: conVerbose, _order: modOrder };
   MODULE_DEFS.forEach(m => {
     const card = document.getElementById('mod-' + m.id);
     if (!card) return;
@@ -288,11 +288,7 @@ function setConsoleLines(n, evt) {
   if (evt) { evt.stopPropagation(); }
   consoleMaxLines = n;
   // Trim existing console output if over the new limit
-  const out = document.getElementById('consoleOut');
-  if (out) {
-    while (out.children.length > consoleMaxLines) out.removeChild(out.firstChild);
-    conLines = out.children.length;
-  }
+  conTrim();
   // Update button states
   document.querySelectorAll('.mod-lines-btn').forEach(btn => {
     btn.classList.toggle('active', parseInt(btn.textContent) === n);
@@ -340,7 +336,8 @@ function modInitPositions() {
   modResizeObserver.observe(modArea());
   modShowButtons();
 
-  // Restore console lines last: it saves the layout, which must be loaded by then
+  // Restore the console last: it saves the layout, which must be loaded by then
+  if (saved._verbose) conSetVerbose(true);
   if (saved._consoleLines) setConsoleLines(saved._consoleLines);
 }
 

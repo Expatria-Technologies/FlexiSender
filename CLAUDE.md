@@ -44,7 +44,7 @@ A browser-based sender for grblHAL CNC controllers with a 3D toolpath view. Plai
 | `tool-change.js` | M6, all `$341` modes and the FlexiHAL ATC (`tc`) |
 | `signals.js` | LEDs for the limit switches, toolsetter and probe on the position tile (`sig`) |
 | `jog.js`, `overrides.js` | Jogging. Overrides, spindle and coolant |
-| `console.js`, `keyboard.js` | Console log and command line. Touch keyboard (`kbd`) |
+| `console.js`, `keyboard.js` | Console log, VERBOSE, ticks for executed job lines (`con`), and command line. Touch keyboard (`kbd`) |
 | `probing.js` | Probing tab and routines (`prb`), also `controllerBusy()` |
 | `probing-scripts.js` | Installing and editing the scripts. Their default text is in `probing-scripts/` |
 | `file-transfer.js` | YMODEM upload, listing and reading files (`link`, `ymodem`) |

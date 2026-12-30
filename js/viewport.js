@@ -144,6 +144,7 @@ scene.add(pathGroup);
 let toolpathSegments = []; // [{from, to, isRapid}], from the program's work zero
 let toolpathLineEnds = new Map(); // G-code line number → segments drawn up to the end of that line
 let toolpathHasN = false;      // the program has N words, which key the map above
+let toolpathLineMoves = new Map(); // moves of each line, see parseGcodeToToolpath()
 let toolpathToolChanges = []; // lines with M6, counted from 0
 let totalMoves = 0, totalRapids = 0;
 
@@ -333,7 +334,7 @@ function vpRenderNote() {
 // below zero, except when homing sets the origin at the switch ($22 bit 3) and the axis
 // homes in the negative direction ($23). Without homing, zero can be anywhere.
 async function vpReadTravel() {
-  const ids = [13, 22, 23, 130, 131, ...JOG_LIMIT_SETTINGS, ...JOG_RATE_SETTINGS];
+  const ids = [12, 13, 22, 23, 130, 131, ...JOG_LIMIT_SETTINGS, ...JOG_RATE_SETTINGS];
   // All at once, so that nothing else gets in between
   const answers = await Promise.all(ids.map(id => {
     delete settingsValues[id];
