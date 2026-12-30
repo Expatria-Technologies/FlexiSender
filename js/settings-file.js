@@ -223,15 +223,15 @@ async function stfRestore(name, text) {
   try {
     for (const [i, line] of todo.entries()) {
       stfStatus(`Restoring ${i + 1} of ${todo.length}…`);
-      const { answer } = await stfSend(line);
+      const bad = textProblem(line), { answer } = bad ? { answer: '' } : await stfSend(line);
       if (answer === 'ok') {
         if (line === '%') open = true; else saved++;
         continue;
       }
       refused++;
-      const problem = answer ? `returned ${answer}${await stfErrorText(answer)}` : 'got no answer';
+      const problem = bad ? `was not sent. ${bad}` : answer ? `returned ${answer}${await stfErrorText(answer)}` : 'got no answer';
       log('err', `${line} ${problem}`);
-      if (!await stfAsk(`Setting ${line} ${problem}, continue?`, 'CONTINUE', 'STOP RESTORING')) { stopped = ' before the end'; break; }
+      if (!await stfAsk(`Setting ${line} ${problem}${bad ? '. Continue' : ', continue'}?`, 'CONTINUE', 'STOP RESTORING')) { stopped = ' before the end'; break; }
     }
     // Between the two % the controller holds back the checks that need all settings
     if (open) {

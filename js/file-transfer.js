@@ -72,6 +72,7 @@ function linkWait(regex, ms) {
 
 // Sends a $ command and returns the text it printed
 async function linkCommand(line) {
+  if (textProblem(line)) throw new Error(textProblem(line));
   link.buf = '';
   linkSend(line + '\n');
   const m = await linkWait(/(?:^|\n)(ok|error:\d+)\r?\n/, 5000);

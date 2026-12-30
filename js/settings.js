@@ -394,6 +394,8 @@ function writeSetting(id) {
     const mark = settingsShown[id] = {};
     setTimeout(() => { if (settingsShown[id] === mark) show('', 'WRITE $' + id); }, ms);
   };
+  const problem = textProblem('$' + id + '=' + val);
+  if (problem) { log('err', problem + '. Not sent: $' + id); showFor(3000, ' err', /[^\x20-\x7E]/.test(val) ? 'PLAIN TEXT ONLY' : 'NOT WITH ! ? ~'); return Promise.resolve(false); }
   return new Promise(resolve => {
     const sent = sendCmd('$' + id + '=' + val, raw => {
       if (raw === 'ok') {
@@ -427,6 +429,7 @@ function settingOnStored(line) {
   const id = parseInt(m[1]);
   settingsValues[id] = m[2];
   if (id === 13) reportSetUnit(m[2]);
+  if (id === 39 && prbNewOpt) prbNewOpt = prbNewOpt.map(o => /^RT[+-]$/.test(o) ? (m[2] === '0' ? 'RT-' : 'RT+') : o);   // see textProblem()
   if ([22, 23, 130, 131].includes(id)) vpSetTravel();
   if (JOG_RATE_SETTINGS.includes(id)) jogSetRates();
 }
