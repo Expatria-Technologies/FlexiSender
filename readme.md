@@ -59,7 +59,7 @@ Connecting never resets the controller. A program that is already running goes o
 
 ### Start from line
 
-**START FROM LINE** above the 3D view restarts a program part way, for example after a broken bit.
+**START FROM LINE** below the 3D view restarts a program part way, for example after a broken bit.
 
 1. **Pick the line** by number, in the list or with the arrows. A white ring in the 3D view shows where the program is before it. After a stopped job, the panel opens at the last line grblHAL reported. If the file has no N numbers, that is the last line the controller had read, which is past the end of the cut, so go back to the right one
 2. **Jog above the ring**, within 10 mm in X and Y
@@ -91,6 +91,7 @@ The RUN page has tiles over the 3D view. Choose them and their text size on the 
 - **Spindle on hold:** OFF stops it, and CW, CCW or RUN start it again as it was. Flood and mist also work during a job, but grblHAL ignores them while jogging, homing or in an alarm, and can put them back after a hold
 - **Several WCSs:** Program Limits and FRAME cover all parts of the program where they sit on the machine, measured from the zero of the first WCS it uses
 - **Touch keyboard:** **⌨** on the tab bar types into the selected field on any tab, or into the console when none is selected. Tap an earlier command to use it again
+- **Bottom row:** the file name, padlock, tile buttons and views are below the 3D view. The touch keyboard opens under it
 - **Portrait screens:** the toolbar fits on one line down to 1080 px wide
 
 ## 3D view
