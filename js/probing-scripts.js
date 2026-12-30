@@ -35,6 +35,24 @@ function prbInstallMissing() {
   });
 }
 
+// Brings every script to the default text. A routine that corrects its zero for a rotated WCS relies on
+// the others, and probe_begin allows it to run there. So that one goes last, in case this is interrupted
+function prbUpdateAll() {
+  if (!confirm('Replace every probing script on the controller with the version in FlexiSender? Changes you made to them are lost.')) return;
+  return prbFileJob('Checking the scripts…', async () => {
+    prbCheckUpload();
+    const files = await prbReadNames(), old = [], last = 'probe_begin.macro';
+    for (const f of [...Object.keys(PRB_DEFAULTS).filter(f => f !== last), last])
+      if (!files.includes(f) || await prbReadText(f) !== PRB_DEFAULTS[f]) old.push(f);
+    for (const [i, f] of old.entries()) {
+      prbFileStatus(`Uploading ${f} (${i + 1} of ${old.length})…`, 'run');
+      await prbUpload(f, PRB_DEFAULTS[f]);
+    }
+    Object.keys(PRB_DEFAULTS).forEach(f => { prbText[f] = PRB_DEFAULTS[f]; delete prbDrafts[f]; });
+    return old.length ? `${old.length} scripts updated and checked` : 'All scripts were already up to date';
+  });
+}
+
 function prbSaveFile() {
   const name = prbFile, text = prbCurrentText(name);
   return prbFileJob('Uploading ' + name + '…', async () => {
@@ -83,7 +101,7 @@ function prbRenderFiles() {
   });
   const ed = prbEl('prbEditor'), text = prbCurrentText(prbFile);
   if (ed.value !== text) ed.value = text;
-  ['prbRefreshBtn', 'prbInstallBtn', 'prbSaveBtn'].forEach(id => { prbEl(id).disabled = prbFileBusy; });
+  ['prbRefreshBtn', 'prbInstallBtn', 'prbUpdateBtn', 'prbSaveBtn'].forEach(id => { prbEl(id).disabled = prbFileBusy; });
   if (prbUnread(prbFile)) prbEl('prbSaveBtn').disabled = true;
   ed.readOnly = prbFileBusy || prbUnread(prbFile);
   prbEl('prbDefaultBtn').disabled = !(prbFile in PRB_DEFAULTS);

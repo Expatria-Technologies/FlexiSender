@@ -150,7 +150,7 @@ const PRB_PAGES = [
     { name: 'Ridge Y', help: PRB_HELP.boss, macro: 'probe_boss', hints: ['yw'], args: h => [0, h.yw, 0], svg: PRB_DRAW.ridge(1) },
     { name: 'Valley Y, from wall', help: PRB_HELP.wallY, macro: 'probe_pocket', hints: ['yw'], args: h => [0, h.yw, 0, 0], svg: PRB_DRAW.valley(1, false) },
     { name: 'Valley Y, from centre', help: PRB_HELP.centre, macro: 'probe_pocket', hints: ['yw'], args: h => [0, h.yw, 0, 1], svg: PRB_DRAW.valley(1, true) } ] },
-  { id: 'angle', name: 'Edge angle', note: 'Find how far the stock is turned, from two points on an outer edge. The corners also find the true corner. Keep the max XY distance around the stock clear.', items: [
+  { id: 'angle', name: 'Edge angle', note: 'Find how far the stock is turned from the axes of the WCS, from two points on an outer edge. The corners also find the true corner. Keep the max XY distance around the stock clear.', items: [
     prbCornerAngle('Back left + angle', -1, 1), prbAngle('Back edge', 1, -1), prbCornerAngle('Back right + angle', 1, 1),
     prbAngle('Left edge', 0, 1), null, prbAngle('Right edge', 0, -1),
     prbCornerAngle('Front left + angle', -1, -1), prbAngle('Front edge', 1, 1), prbCornerAngle('Front right + angle', 1, -1) ] },
@@ -410,8 +410,9 @@ async function prbStartRoutine() {
     if (mstWaiting()) throw new Error(MST_WAIT_TEXT);
     if (prbTriggered) throw new Error('The probe is already triggered');
     lines = PRB_PARAMS.filter(p => p.key).map(p => `#${p.num}=${prbNumber(p.key, p.check, p.label)}`);
-    // #3031=1 makes the angle scripts rotate the WCS
-    lines.push('#3030=' + prbMode, '#3031=' + (turn ? 1 : 0));
+    // #3031=1 makes the angle scripts rotate the WCS. #3033=1 lets the scripts run in a rotated
+    // WCS, see the check below
+    lines.push('#3030=' + prbMode, '#3031=' + (turn ? 1 : 0), '#3033=1');
     const hints = {};
     (item.hints || []).forEach(k => { hints[k] = prbNumber(k, 'pos', PRB_HINTS[k].label); });
     lines.push(`o<${item.macro}> call` + item.args(hints).map(a => ` [${a}]`).join(''));
@@ -427,12 +428,10 @@ async function prbStartRoutine() {
   try {
     // grblHAL refuses G-code after an error until it gets an empty line
     await prbSend(run, '');
-    if (turn) {
-      // The script clears an earlier rotation, which is only safe if the firmware reports it
-      await prbSend(run, '$#', { quiet: true, offsets: true });
-      const at = wcsTable[wcsActive];
-      if (at && at.turn) await prbCheckTurn(run, at.turn);
-    }
+    // In a rotated WCS, the position is only reliable if the firmware reports the rotation
+    await prbSend(run, '$#', { quiet: true, offsets: true });
+    const at = wcsTable[wcsActive];
+    if (at && at.turn) await prbCheckTurn(run, at.turn);
     for (const line of lines) await prbSend(run, line);
     if (run.results.CAL_OFFSET !== undefined) {
       prbPutValue('cal', run.results.CAL_OFFSET);

@@ -1,12 +1,16 @@
-PRB_DEFAULTS['probe_centre.macro'] = String.raw`(Shared by probe_boss and probe_pocket: probe X, then Y, and set X0 Y0)
+PRB_DEFAULTS['probe_centre.macro'] = String.raw`(Shared by probe_boss and probe_pocket: probe X, then Y)
 (#1 = 0 outside, 1 inside)
 (#2 = expected X width, 0 to skip X)
 (#3 = expected Y width, 0 to skip Y)
 (#4 = 1 for a round feature, which probes X again through the true centre)
 (#5 = clearance plane Z)
 (#6 = probing depth Z)
+(Leaves the centre in #3043 and #3044, 0 for a skipped axis, and the widths)
+(in #1001 and #1003)
 o<probe_centre> sub
 
+  #<x> = 0
+  #<y> = 0
   #<xwidth> = 0
   #<ywidth> = 0
 
@@ -41,15 +45,8 @@ o<probe_centre> sub
 
   #1001 = #<xwidth>
   #1003 = #<ywidth>
-
-  o300 if [#3030 EQ 0]
-    o310 if [#2 GT 0]
-      G10 L2 P[#5220] X[#<x> + #[5201 + 20 * #5220]]
-    o310 endif
-    o320 if [#3 GT 0]
-      G10 L2 P[#5220] Y[#<y> + #[5202 + 20 * #5220]]
-    o320 endif
-  o300 endif
+  #3043 = #<x>
+  #3044 = #<y>
 
 o<probe_centre> endsub
 `;
