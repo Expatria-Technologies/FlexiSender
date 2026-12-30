@@ -395,6 +395,8 @@ function prbSend(run, line, opts) {
 
 function prbErrorText(e, macro) {
   if (e.message === 'error:20' && prbItem.turns && prbTurn && prbMode === 0) return 'error:20. Rotating the WCS needs firmware built with ROTATION_ENABLE.';
+  // Current scripts only refuse a rotated WCS when they are started without this page
+  if (/WCS is rotated/.test(prbLastError)) return 'The scripts on the controller are too old for a rotated WCS. Use UPDATE ALL SCRIPTS on the SCRIPTS page, or clear the rotation.';
   if (prbLastError) return prbLastError;
   if (e.message === 'ALARM:4') return 'ALARM:4. The probe was already triggered at the start of a move. The XY or Z clearance may be too small.';
   if (/^error:(39|60|64|84)$/.test(e.message)) return `${e.message}. ${macro}.macro could not be opened. Install the scripts on the SCRIPTS page and check that the card is mounted.`;
