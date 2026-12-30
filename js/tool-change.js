@@ -115,7 +115,7 @@ function tcOnSent(sent) {
 
 function tcOnAnswer(sent, raw) {
   if (!sent) return;
-  if (raw === 'ok' && /^\$F=/i.test(sent.line)) tcStartSd();   // M6 can come before the first SD: report
+  if (raw === 'ok' && /^\$F=/i.test(sent.line)) { tcStartSd(); sdStart(sent.line.slice(3)); }   // M6 can come before the first SD: report
   const setting = raw === 'ok' && sent.line.match(/^\$(341|346)=(\d+)/);
   if (setting) tcSetup[setting[1] === '341' ? 'mode' : 'options'] = parseInt(setting[2]);
   if (tcGate && sent === tcGate.sent) {
@@ -167,7 +167,7 @@ function tcOnStatus(parts) {
     if (Date.now() - tcSdStopped > 1500) tcFailStuck();
   } else if ('SD' in fields) {
     if (!tcSdJob) tcStartSd();
-    if (tcSdLinesOff && !macRun) tcShowSdProgress(parseFloat(fields.SD));
+    if (tcSdLinesOff && !macRun && !sdMatches()) tcShowSdProgress(parseFloat(fields.SD));
   }
   // The macro's own reports leave out SD: too, so give the stop a second to be handled
   else if (!full && Math.abs(Date.now() - tcSdStopped) > 1000) tcSdStopped = 0;
@@ -243,7 +243,7 @@ function tcFinish() {
 function tcOnMessage(text) {
   text = text.trim();
   if (text === 'Stop') { stopEnded(); tcOnReset('The controller stopped.'); return; }
-  if (text === 'Pgm End') { tcSdJob = false; tcOnJobEnd(); }
+  if (text === 'Pgm End') { tcSdJob = false; sdOnEnd(); tcOnJobEnd(); }
   if (tcSdJob && tcSetup.atc) {
     if (text.startsWith('ATC: tool change complete')) { tcSdChange = false; tcMessages = []; return; }
     if (text.startsWith('ATC:')) { tcSdLinesOff = true; tcSdChange = true; tcMacroRan = true; }
@@ -328,7 +328,6 @@ function tcOnJobEnd() {
 // Macros report their own line numbers, which mean nothing to the toolpath
 function tcSkipLine(ln) {
   if ((tcGate && tcSetup.atc) || (tc && tc.kind === 'macro')) { tcMacroLine = ln; return true; }
-  if (tcSdJob && tcSdLinesOff) return true;
   if (ln === tcMacroLine) return true;
   tcMacroLine = null;
   return false;
