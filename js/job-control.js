@@ -76,10 +76,11 @@ function jobFindEnd(from) {
 
 function stripComment(line) { return line.replace(/\(.*?\)/g, '').replace(/;.*/, '').trim(); }
 
-// What is sent of a program line: the code in capitals, and the messages that grblHAL shows
+// What is sent of a program line: the code in capitals, and the messages that grblHAL shows. A ! ? or ~
+// in a message would be a real-time command, so a ! would hold the job
 function jobText(line) {
   let notes = '';
-  const code = line.replace(/\((.*?)\)|;.*/g, (all, text) => { if (/^\s*(MSG|PRINT|DEBUG),/i.test(text || '')) notes += all; return ''; });
+  const code = line.replace(/\((.*?)\)|;.*/g, (all, text) => { if (/^\s*(MSG|PRINT|DEBUG),/i.test(text || '')) notes += all.replace(/[!?~]/g, ''); return ''; });
   return code.trim().toUpperCase() + notes;
 }
 
@@ -206,6 +207,7 @@ function dropWork() {
   running = false; paused = false; jobEnding = false;
   jobErrorStep = '';   // or M5 M9 would follow, and the stop turns both off
   rxInFlight = 0; sentQueue.length = 0; lineHead = 0;
+  stfCancel('STOP or RESET was pressed');
   macEnd('was stopped');
   probeAbort('Stopped');
   tcOnStop();

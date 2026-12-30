@@ -274,6 +274,7 @@ function onClose() {
   clearInterval(statusInterval);
   running = false; paused = false; stopping = false; gcodeLocked = false;
   rxInFlight = 0; sentQueue.length = 0;
+  stfCancel('The connection was lost');
   showCoolant(false, false); showSpindle(null);
   progMsgClose();
   mpgSet(false); cycleStartPin = null;
@@ -348,7 +349,7 @@ function parseResponse(raw) {
   // Status report — real-time push, not tied to any sent command
   if (raw.startsWith('<') && raw.endsWith('>')) { parseStatus(raw.slice(1, -1)); return; }
 
-  if (placeOnLine(raw)) return;
+  if (stfOnLine(raw) || placeOnLine(raw)) return;
 
   // ok / error answers the oldest entry in sentQueue and frees its bytes
   const answer = raw === 'ok' || raw.startsWith('error:');

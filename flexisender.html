@@ -85,6 +85,14 @@
     <span id="wakeText"></span>
     <button class="tb-btn" onclick="wakeDismiss()">OK</button>
   </div>
+  <!-- RESTORING THE CONTROLLER'S SETTINGS -->
+  <div class="wake-notice" id="stfNotice" role="alert">
+    <span id="stfText"></span>
+    <div class="mst-btns">
+      <button class="tb-btn" id="stfYes" onclick="stfChoose(true)"></button>
+      <button class="tb-btn" id="stfNo" onclick="stfChoose(false)"></button>
+    </div>
+  </div>
   <!-- MACHINE SETTINGS NOTICES -->
   <div class="wake-notice" id="mstChanged" role="status">
     <div><span>The machine settings on the SD card replaced these values on this device:</span><div class="mst-list" id="mstChangedList"></div></div>
@@ -735,6 +743,9 @@
     <button class="tb-btn primary" onclick="loadSettings()" id="btnLoadSettings">↓ READ FROM CONTROLLER</button>
     <button class="tb-btn success" onclick="writeAllDirty()" id="btnWriteAll" disabled>↑ WRITE ALL CHANGES</button>
     <input class="settings-search" id="settingsSearch" placeholder="Search settings…" oninput="filterSettings(this.value)" />
+    <button class="tb-btn" onclick="stfBackup()" title="Save all settings to settings.txt and the offsets to offsets.nc, as ioSender does">BACKUP</button>
+    <button class="tb-btn" onclick="document.getElementById('stfInput').click()" title="Restore settings from a file made here or by ioSender">RESTORE</button>
+    <input type="file" id="stfInput" accept=".txt" onchange="stfOpen(this)" />
     <span class="settings-status" id="settingsStatus">Not loaded — connect and click READ FROM CONTROLLER</span>
   </div>
   <div class="settings-outer">
@@ -1230,6 +1241,7 @@
 <script src="js/sd-card.js"></script>
 <script src="js/console.js"></script>
 <script src="js/settings.js"></script>
+<script src="js/settings-file.js"></script>
 <script src="js/tabs.js"></script>
 <script src="js/modules.js"></script>
 <script src="js/camera.js"></script>

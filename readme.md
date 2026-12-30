@@ -133,6 +133,13 @@ Settings are rendered with **correct widgets per datatype**:
 
 Descriptions support `\n` newlines as GrblHAL encodes them - multi-line descriptions render properly. Dirty settings are highlighted in yellow. Write individually or batch-write all changes at once.
 
+**BACKUP** and **RESTORE** work as in ioSender, with the same files, so a backup made in one can be restored in the other:
+- **BACKUP** saves two files to the browser's download folder. The browser may ask once whether the page may download several files. `settings.txt` has all settings, the startup lines and the controller's name (`$I=`). `offsets.nc` has the work offsets, the G28 and G30 positions, and the tool offsets if the firmware has a tool table
+- **RESTORE** asks for a `.txt` file and sends its settings one at a time, homing (`$22`) first. If the controller refuses one, FlexiSender shows why and asks whether to continue. Settings that the firmware doesn't have are skipped and counted
+- To restore the offsets, open `offsets.nc` as a program and run it. It pauses before it **moves the machine** to the G28 and G30 positions, so home first
+- `settings.txt` contains network passwords as plain text, if the firmware has any
+- grblHAL runs a startup line (`$N0=`, `$N1=`) once when it is stored, also during a restore
+
 ### Tool Table and Camera Tabs
 - **TOOL TABLE**: the controller's tool library with offsets, pockets and the active tool
 - **CAMERA**: a live camera view with a configurable crosshair, camera-to-spindle offset measurement, moves between the camera and spindle positions, and zeroing the WCS under the camera

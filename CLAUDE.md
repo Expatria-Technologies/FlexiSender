@@ -51,6 +51,7 @@ A browser-based sender for grblHAL CNC controllers with a 3D toolpath view. Plai
 | `shortcuts.js` | Keyboard shortcuts, the same keys as ioSender (`shortcut`) |
 | `machine-settings.js` | Syncing `flexisender.json` with the SD card (`mst`) |
 | `settings.js` | grblHAL settings tab (`$ESH`, `$$`) |
+| `settings-file.js` | BACKUP and RESTORE of the settings, in ioSender's file format (`stf`) |
 | `tool-table.js`, `camera.js` | Tool table (`tt`). Camera tab (`cam`) |
 | `modules.js` | RUN page tiles: place, snap, resize, lock (`mod`) |
 | `options.js`, `tabs.js` | OPTIONS tab (`opt`). Tab switching |
