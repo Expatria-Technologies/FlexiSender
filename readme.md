@@ -142,6 +142,8 @@ Touch probe routines laid out like [Probe Basic](https://github.com/kcjengr/prob
 
 Pick a routine, start with the tip at the green dot, and choose **Set work zero** or **Measure only**. Distances and feeds are in mm.
 
+**WCS** selects the active WCS, the same as on the Machine Position tile. **Set work zero** sets the zero of that WCS.
+
 - The routines are grblHAL macros (`probe_*.macro`) that run on the controller. Install them once on the **SCRIPTS** page, where you can also edit, upload and save them. **LOAD DEFAULT** brings the original back
 - Every upload is checked. If one is interrupted, the script may be left empty, so upload it again. Without YMODEM, use **SAVE A COPY** and put the files on the card yourself
 - Edge angles are measured, but the work coordinates aren't rotated to match

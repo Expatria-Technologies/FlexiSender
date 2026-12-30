@@ -85,17 +85,28 @@ function droEditKey(evt, axis) {
   evt.target.blur();
 }
 
-function setWCS(code) {
-  if (!sendCmd(code)) { document.getElementById('wcsSelect').value = wcsActive; return; }
-  log('info', 'WCS set to ' + code);
+// The WCS lists on the position tile and the PROBING tab always show the same one
+const wcsLists = document.querySelectorAll('.wcs-list');
+function wcsShow(name) { wcsLists.forEach(list => { list.value = name || 'G54'; }); }
+
+// Returns whether it was sent. When it is refused, here or by the controller (which calls failed),
+// the lists go back to the active WCS
+function setWCS(code, failed) {
+  const sent = sendCmd(code, raw => {
+    if (raw === 'ok') return;
+    wcsShow(wcsActive);
+    if (failed) failed(raw);
+  });
+  wcsShow(sent ? code : wcsActive);
+  if (sent) log('info', 'WCS set to ' + code);
+  return sent;
 }
 
 // The arrow keys choose a WCS while the list has the focus, so give it up after a click or tap.
 // Otherwise the next arrow key would change the WCS instead of jogging.
-{
-  const list = document.getElementById('wcsSelect');
+wcsLists.forEach(list => {
   let clicked = false;
   list.addEventListener('pointerdown', () => { clicked = true; });
   list.addEventListener('keydown', () => { clicked = false; });
   list.addEventListener('change', () => { if (clicked) list.blur(); });
-}
+});
