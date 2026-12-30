@@ -388,7 +388,7 @@
   }
   .mod-lock-btn:hover { border-color: var(--border2); color: var(--text); background: var(--surface2); }
   .mod-lock-btn #modLockIcon { font-size: 16px; line-height: 1; }
-  @media (max-width: 720px) { #modLockLabel { display: none; } }
+  @media (max-width: 820px) { #modLockLabel { display: none; } }
 
   /* Locked state — btn turns orange, handles become inert */
   body.mod-locked .mod-lock-btn { border-color: var(--accent2); color: var(--accent); background: rgba(229,92,0,0.12); }
@@ -449,6 +449,11 @@
   .view-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: var(--cond); font-size: var(--btn-fs-sm); letter-spacing: 1px; text-transform: uppercase; padding: 2px 11px; cursor: pointer; transition: all 0.12s; border-radius: 20px; }
   .view-btn:hover { color: var(--accent); border-color: var(--accent2); }
   .view-btn.active { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+  .mod-show-btn[aria-pressed="true"] { border-color: var(--accent2); color: var(--accent); background: rgba(229,92,0,0.12); }
+  @media (max-width: 960px) {   /* no room for the file name beside the buttons */
+    .viewport-header { flex-wrap: wrap; }
+    .file-name { flex-basis: 100%; }
+  }
 
   .progress-wrap { padding: 0 12px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; height: 22px; display: flex; align-items: center; gap: 10px; }
   .progress-bar-bg { flex: 1; height: 6px; background: var(--border); border-radius: 3px; }
