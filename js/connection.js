@@ -429,7 +429,6 @@ function parseResponse(raw) {
     tcOnAnswer(sent, raw);
     jobErrorOnAnswer();
     pumpQueue();
-    updateBufDisplay();
     return;
   }
 
@@ -527,16 +526,10 @@ function parseStatus(s) {
     if (key === 'Ln' && !macRun) {   // a macro's line numbers mean nothing to the toolpath
       const ln = parseInt(vals[0]);
       if (tcSkipLine(ln)) continue;
-      document.getElementById('lineVal').textContent = ln;
       segmentIndex = ln;
       updateExecutedPath(segmentIndex);
     }
-    if (key === 'Bf') {
-      // Display only — do NOT use Bf: to adjust rxInFlight.
-      // The Bf: value arrives asynchronously and reflects a past state;
-      // adjusting rxInFlight from it causes the exact desync bugs we are fixing.
-      document.getElementById('bufVal').textContent = vals[0] + ' blk / ' + vals[1] + ' B';
-    }
+    // Bf: is ignored on purpose. It is already out of date when it arrives, so it must never adjust rxInFlight
     if (key === 'Ov') {
       // Ov:feed,rapid,spindle  — actual values from controller, update sliders
       const feed = parseInt(vals[0]), rapid = parseInt(vals[1]), spin = parseInt(vals[2]);
@@ -623,8 +616,4 @@ function setMachineState(s) {
 function setStatus(s) {
   document.getElementById('statusDot').className = 'status-dot ' + s;
   document.getElementById('statusText').textContent = s.toUpperCase();
-}
-
-function updateBufDisplay() {
-  document.getElementById('bufVal').textContent = 'RX: ' + rxInFlight + '/' + RX_BUFFER_SIZE + 'B';
 }
