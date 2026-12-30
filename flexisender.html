@@ -426,14 +426,17 @@
          ontouchstart="modTouchStart(event,'mod-console')">
       <span class="module-drag-dots">⠿⠿</span>
       <span class="module-drag-title">Console</span>
-      <div style="display:flex;gap:5px;align-items:center">
+      <div style="display:flex;gap:10px;align-items:center">
+        <label class="con-verbose" title="Show everything sent and received, also status reports" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
+          <input type="checkbox" id="conVerbose" onchange="conSetVerbose(this.checked)">VERBOSE
+        </label>
         <button class="tb-btn" style="font-size:var(--btn-fs-sm);line-height:1;padding:2px 8px" onclick="clearConsole()">CLEAR</button>
       </div>
       <button class="module-drag-close" onclick="toggleModule('console',false)">✕</button>
     </div>
     <div class="module-body">
       <div class="right-console-wrap" style="border:none;border-radius:0">
-        <div class="console-out" id="consoleOut" onclick="conLogTap(event)"></div>
+        <div class="console-out" id="consoleOut" onclick="conLogTap(event)" onscroll="conOnScroll()" onwheel="conOnScrollStart(event)" ontouchmove="conOnScrollStart(event)" ontouchend="conAtEnd(5)&&conToEnd()"></div>
         <div class="console-input-row">
           <span class="con-prompt">›</span>
           <input class="con-input" id="conInput" aria-label="Console" placeholder="G-code command..." onkeydown="handleConInput(event)" />

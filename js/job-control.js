@@ -54,6 +54,7 @@ function startJob(checked, from) {
   jobEnd = jobFindEnd(from || 0);
   executedSetStart(from || 0);
   running = true; paused = false;
+  conJobStart();
   jobErrorClose(); jobErrorStep = '';
   tcClear();
   lineHead = from || 0; segmentIndex = 0;   // commands sent before the job keep their place in sentQueue
@@ -133,6 +134,7 @@ function _pumpQueue() {
     // Send — cmdSend appends '\n' exactly once.
     cmdSend(stripped, null, lead ? { job: true } : { job: true, note, at: lineHead });
     log('tx', stripped);
+    conJobSent(lead ? undefined : lineHead);
     progMsgOnSent(stripped);
     if (lead) { jobLead.shift(); continue; }
     lineHead++;
@@ -207,6 +209,7 @@ function stopJob() {
 // After STOP and RESET. The controller drops its lines too, so none of them will be answered
 function dropWork() {
   running = false; paused = false; jobEnding = false;
+  conJobClear();
   jobErrorStep = '';   // or M5 M9 would follow, and the stop turns both off
   rxInFlight = 0; sentQueue.length = 0; lineHead = 0;
   stfCancel('STOP or RESET was pressed');

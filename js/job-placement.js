@@ -45,6 +45,7 @@ function parseProgram() {
   const result = parseGcodeToToolpath(gcodeLines, wcsShift);
   toolpathSegments = result.segments;
   toolpathLineEnds = result.lineEnds;
+  toolpathLineMoves = result.lineMoves;
   toolpathHasN = result.hasN;
   toolpathToolChanges = result.toolChanges;
   placeWcs = result.wcsUsed;

@@ -79,7 +79,7 @@ The RUN page has tiles over the 3D view. Choose them and their text size on the 
 | Overrides | Feed and spindle from 10% to 200%, and rapid. Click a name to go back to 100% |
 | Spindle / Coolant | CW, CCW, OFF, RPM, flood and mist. Lit from what the controller reports |
 | Macros | A button for each [macro](#macros) on the SD card |
-| Console | Log and command line with history (↑/↓). Adjustable number of lines |
+| Console | Log and command line with history (↑/↓). Adjustable number of lines. **VERBOSE** shows everything sent and received, also status reports and file transfers. The lines of a running job have a grey arrow when they are sent and a green tick once executed. Scroll to stop the log from following, and to its end to continue |
 | Tool Table | Tool offsets, pockets and the active tool. Tap a tool to [change to it](#from-the-tool-table) or set its diameter |
 | Program Limits | Min, max and span of the program. **FRAME** traces its XY extents at the feed you set. It never moves Z, so raise the tool first |
 
