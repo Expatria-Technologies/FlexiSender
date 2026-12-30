@@ -148,7 +148,10 @@ Pick a routine, start with the tip at the green dot, and choose **Set work zero*
 
 - The routines are grblHAL macros (`probe_*.macro`) that run on the controller. Install them once on the **SCRIPTS** page, where you can also edit, upload and save them. **LOAD DEFAULT** brings the original back
 - Every upload is checked. If one is interrupted, the script may be left empty, so upload it again. Without YMODEM, use **SAVE A COPY** and put the files on the card yourself
-- Edge angles are measured, but the work coordinates aren't rotated to match
+- **Rotate the WCS to the measured angle** is an option of the edge angle and corner + angle routines. It sets X, Y and Z zero on the probed edge or corner and turns the WCS, so a program follows the stock as it lies. An earlier rotation is cleared at the start
+  - Needs firmware built with `ROTATION_ENABLE` that reports the angle as `WCR:`, which grblHAL's own releases don't yet. On other firmware FlexiSender stops with an error, and the position is only right again after clearing the rotation and a reset
+  - The rotation stays with that WCS, also after a reset or power off. While the active WCS is rotated, the tab shows the angle and **CLEAR ROTATION**, which leaves the zero where it is
+  - The other routines refuse to run in a rotated WCS. So does grblHAL with drilling cycles, and with arcs in G18 and G19
 - **Probe input** shows if the probe is triggered. It shows a disconnected probe only if the controller has an input for that or supports the `0xA4` command. Otherwise grblHAL takes the probe as connected
 - Parameters are passed in `#3013` to `#3032`, with Probe Basic's numbers where it has the same setting
 
