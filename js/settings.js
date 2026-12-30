@@ -432,6 +432,7 @@ function settingOnStored(line) {
   if (id === 39 && prbNewOpt) prbNewOpt = prbNewOpt.map(o => /^RT[+-]$/.test(o) ? (m[2] === '0' ? 'RT-' : 'RT+') : o);   // see textProblem()
   if ([22, 23, 130, 131].includes(id)) vpSetTravel();
   if (JOG_RATE_SETTINGS.includes(id)) jogSetRates();
+  if (KEEP_SETTINGS.includes(id)) keepRender();
 }
 
 function filterSettings(q) {

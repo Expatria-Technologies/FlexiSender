@@ -293,6 +293,7 @@ function onClose() {
   if (fb) fb.disabled = true;
   probeOnClose();
   sigOnClose();
+  keepOnClose();
   mstOnClose();
   vpTravel = null; vpRenderNote();
   slMode = null; slRender();
@@ -561,6 +562,7 @@ function parseStatus(s) {
   mstOnStatus();
   probeOnStatus(parts);
   sigOnStatus(parts);
+  keepOnStatus(parts);
   tcOnStatus(parts);
   tpRender();
   slOnStatus();
