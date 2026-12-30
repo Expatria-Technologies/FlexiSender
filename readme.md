@@ -50,7 +50,7 @@ Connecting never resets the controller. A program that is already running goes o
 - A program ends at its first `M2` or `M30`, or at the closing `%`
 - `(MSG,Flip the part)` in a program shows that text in a notice, for example before an `M0`
 - When a line fails, the job stops and a notice names the line. The spindle and coolant are turned off after the moves already planned
-- A notice appears when the controller doesn't answer for 5 seconds. The browser asks before it closes the page during a job or file transfer
+- A notice appears when the controller doesn't answer for 5 seconds, except while homing. The browser asks before it closes the page during a job or file transfer
 - grblHAL takes some bytes in accented letters and symbols such as `€` as real-time commands. FlexiSender sends `é` as `e` and leaves out what has no plain form. It also leaves `!`, `?` and `~` out of messages, and refuses `$` commands with such characters
 
 **Controls at the machine:** a cycle start button starts the loaded program when the machine is idle and the RUN page is open, and resumes on hold. While a pendant (MPG) is in control, only RUN, HOLD, STOP and RESET get through, and over USB not even those if the board has a separate serial chip.
