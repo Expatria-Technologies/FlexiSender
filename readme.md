@@ -85,7 +85,7 @@ The RUN page is built from floating module tiles laid over the 3D viewport. Turn
 
 | Module | What it shows |
 |---|---|
-| Machine Position | Work (WCS) position for each axis, with machine position underneath, a G54–G59.3 selector, the current tool number (T0 is no tool), zero buttons for one axis, XY or all axes, machine state and feed/spindle readouts |
+| Machine Position | Work (WCS) position for each axis, with machine position underneath, a G54–G59.3 selector, the current tool number (T0 is no tool), zero buttons for one axis, XY or all axes, machine state and feed/spindle readouts. An axis letter is green while that axis is homed. LEDs show the limit switch of each axis, the probe (next to the WCS) and the toolsetter (next to the tool number) |
 | Jogging | XY pad and Z buttons, separate XY and Z step sizes, jog feed rate up to the machine's maximum (`$110` to `$112`), and an optional hold-to-jog mode: a button then jogs until you release it, whatever the step size. Hold Shift with a button or key to jog at the maximum speed, as fast as `G0`. Always in mm, also after an inch program. The arrow keys jog X and Y, Page Up and Page Down jog Z, until the key is released. Two keys together jog diagonally, and Ctrl with an arrow key jogs one step. With soft limits on, a jog stops at the end of the travel |
 | Overrides | Feed, rapid and spindle override sliders. Feed and spindle go from 10% to 200%, which is grblHAL's range |
 | Spindle / Coolant | CW / CCW / OFF, RPM entry, flood and mist. Flood and mist are sent as overrides, so they also work while the machine runs or is on hold. On hold, OFF stops the spindle, and CW, CCW or RUN start it again as it was. All of the buttons light up from what the controller reports, also when a program or the console changed it. After a hold, grblHAL can put them back to what they were before it. grblHAL ignores them while jogging, homing or in an alarm |
@@ -97,6 +97,8 @@ The RUN page is built from floating module tiles laid over the 3D viewport. Turn
 The **⌨** button at the right of the tab bar opens a touch keyboard on any tab. It types into the focused text or number field. With no field focused, it sends console commands and shows the controller's reply, also when the Console module is off. Tap an earlier command above the keys, or in the console log, to put it back in the line and send it again.
 
 The position display always shows work coordinates in the active WCS. Tap a position to type another value for it, in mm, and press Enter. The zero buttons, on the position display and on the camera tab, also apply to the active WCS. FlexiSender tracks the controller's `WCO:` offset, so it shows the correct values whether `$10` reports machine or work position. It also follows a rotated WCS (`G10 L2 P1 R5`) if the firmware reports the rotation as `WCR:`. grblHAL's own releases don't do that yet, and the position is wrong there while a WCS is rotated.
+
+The signal LEDs show what the controller reports: yellow (limit switches) or white (probe and toolsetter) is on, grey is off. An empty ring means that the controller doesn't report that signal. The toolsetter LED needs a toolsetter input of its own, and grblHAL build 20261008 or later to show it while the toolsetter isn't the selected probe. If the probe and toolsetter share one input, both show on the probe LED.
 
 Everything is shown in mm. If the controller reports in inches (`$13` = 1), FlexiSender converts it.
 
@@ -110,7 +112,7 @@ Everything is shown in mm. If the controller reports in inches (`$13` = 1), Flex
 - Canned drilling cycles (G81–G89) are drawn as real moves: rapid to the R plane, feed to Z depth, then retract to R (G99) or the initial Z (G98). Peck cycles are drawn as a single plunge, and boring cycles (G85/G89) retract at feed. After holes with G99, a G98 in the same cycle stays at the R plane, because grblHAL retracts to the height before that hole
 - The grid and outline are the machine's travel in machine coordinates. The toolpath is drawn where the active work offset puts it (G54 to G59.3, G92 and tool length), so you can see if the job fits. It moves when you zero an axis or change the WCS. A program that switches between WCSs has each section at its own offset. This is only right once the machine is homed
 - The height is drawn from the program's work zero, so the job sits on the grid. The Z travel is not shown
-- Animated tool marker tracks the live machine position from status reports, which FlexiSender asks for 5 times a second, like ioSender
+- Animated tool marker tracks the live machine position from status reports, which FlexiSender asks for 5 times a second, like ioSender. With a separate toolsetter input, one of the 5 is a full report
 - Orbit (left-drag), pan (right-drag), zoom (scroll)
 - ISO / TOP / FRONT / SIDE preset views, plus **FIT** to auto-frame the loaded file
 - Toolpath parsed directly in the browser - no server-side processing

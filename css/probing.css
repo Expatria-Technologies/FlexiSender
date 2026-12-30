@@ -38,7 +38,7 @@
   .prb-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--border); }
   .prb-row span:first-child { color: var(--text2); font-family: var(--sans); font-size: 12px; }
   .prb-led { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--text3); margin-right: 8px; vertical-align: -1px; }
-  .prb-led.on { background: var(--red); }
+  .prb-led.on { background: #fff; }
   .prb-scripts { display: flex; flex-direction: column; height: 100%; min-height: 420px; gap: 10px; }
   .prb-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
   .prb-files { display: flex; flex: 1; gap: 10px; min-height: 0; }
