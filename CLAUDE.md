@@ -38,6 +38,7 @@ A browser-based sender for grblHAL CNC controllers with a 3D toolpath view. Plai
 | `gcode.js` | G-code tokenizer, and the machine state after each line of a program (`gc`) |
 | `toolpath.js` | Toolpath lines and program limits, drawn from `gcode.js`. Executed path |
 | `viewport.js` | Three.js scene, camera views, machine travel and grid (`vp`) |
+| `keepout.js` | The ATCi keepout zone in the 3D view (`keep`) |
 | `job-placement.js` | Work offsets, and where the job sits in the machine's travel (`place`, `wcs`) |
 | `wcs-markers.js` | Named markers at the work offsets in the 3D view (`wm`) |
 | `program-limits.js` | Program extents and FRAME |

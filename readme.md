@@ -99,6 +99,7 @@ The RUN page has tiles over the 3D view. Choose them and their text size on the 
 
 - The grid is the machine's travel, and the job is drawn where its work offsets put it, so you can see if it fits. This is only right once the machine is homed
 - Height is measured from the program's work zero. The Z travel isn't shown
+- With the ATCi plugin, its keepout zone (`$683` to `$687`) is drawn on the grid: red while it is enforced, gray while it is switched off, for example during a tool change. It applies at every height
 - Markers show the zero of each WCS the program uses, and of the active one in green
 - Drilling cycles (G81 to G89) are drawn with their retracts (G98, G99). Pecks are drawn as one plunge
 

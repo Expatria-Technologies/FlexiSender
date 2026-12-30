@@ -71,6 +71,7 @@ function rebuildViewportGrid() {
   const divisions = Math.min(40, Math.max(10, Math.round(gridSize / 20)));
   gridHelper = new THREE.GridHelper(gridSize, divisions, 0x2a2720, 0x1a1814);
   gridHelper.position.set(cx, 0, cz);
+  gridHelper.renderOrder = -3;   // under the keepout zone, see keepRender()
   scene.add(gridHelper);
 
   // Workspace boundary outline
@@ -83,6 +84,7 @@ function rebuildViewportGrid() {
   ];
   const bdGeo = new THREE.BufferGeometry().setFromPoints(pts);
   _vpBoundary = new THREE.Line(bdGeo, new THREE.LineBasicMaterial({ color: 0x443e2e }));
+  _vpBoundary.renderOrder = -3;
   scene.add(_vpBoundary);
 
   // Axis indicators at origin (0,0,0 = machine home)
@@ -334,7 +336,7 @@ function vpRenderNote() {
 // below zero, except when homing sets the origin at the switch ($22 bit 3) and the axis
 // homes in the negative direction ($23). Without homing, zero can be anywhere.
 async function vpReadTravel() {
-  const ids = [12, 13, 22, 23, 130, 131, ...JOG_LIMIT_SETTINGS, ...JOG_RATE_SETTINGS];
+  const ids = [12, 13, 22, 23, 130, 131, ...JOG_LIMIT_SETTINGS, ...JOG_RATE_SETTINGS, ...(keepFlags !== null ? KEEP_SETTINGS : [])];
   // All at once, so that nothing else gets in between
   const answers = await Promise.all(ids.map(id => {
     delete settingsValues[id];
@@ -343,6 +345,7 @@ async function vpReadTravel() {
   if (answers.some(a => a !== 'ok')) cmdSend('');     // grblHAL refuses G-code after an error until an empty line
   vpSetTravel();
   jogSetRates();
+  keepRender();
 }
 
 function vpSetTravel() {
