@@ -30,7 +30,7 @@ function pollSoon() {
 }
 
 let cmdHistory = [], histIdx = -1;
-let manualCmd = null;          // last console command and its reply, see sendManual()
+let manualCmd = null;          // last console command, and whether the log shows an answer, see sendManual()
 // machineX/Y/Z hold the WORK position (active WCS), which is what the DRO,
 // and G0 moves expect. mposX/Y/Z hold machine coords, for the 3D view.
 let machineX = 0, machineY = 0, machineZ = 0;
