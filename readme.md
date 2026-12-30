@@ -142,7 +142,7 @@ Descriptions support `\n` newlines as GrblHAL encodes them - multi-line descript
 - grblHAL runs a startup line (`$N0=`, `$N1=`) once when it is stored, also during a restore
 
 ### Tool Table and Camera Tabs
-- **TOOL TABLE**: the controller's tool library with offsets, pockets and the active tool
+- **TOOL TABLE**: the controller's tool library with offsets, pockets and the active tool. It says so if the controller has no tool table
 - **CAMERA**: a live camera view with a configurable crosshair, camera-to-spindle offset measurement, moves between the camera and spindle positions, and zeroing the WCS under the camera
 
 ### Tool Changes

@@ -181,6 +181,13 @@ function ttSetStatus(msg) {
   if (mel) { if (msg) { mel.textContent = msg; mel.style.display = ''; } else { mel.style.display = 'none'; } }
 }
 
+// ── Text shown in the tab and the tile while there are no tools to list ───────
+function ttSetEmpty(tabMsg, tileMsg = tabMsg) {
+  document.querySelector('#ttEmpty div:last-child').textContent = tabMsg;
+  document.querySelector('#modTTEmpty div:last-child').textContent = tileMsg;
+}
+function ttEmptyReset() { ttSetEmpty('Connect and click Refresh to load tool table', 'Connect and click ↻ to load'); }
+
 // ── Called when the tab is opened or Refresh is clicked ──────────────────────
 function loadToolTable() {
   // Disable both refresh buttons
@@ -190,15 +197,15 @@ function loadToolTable() {
   if (!connected) {
     ttSetStatus('');
     document.getElementById('ttTable').style.display = 'none';
-    const empty = document.getElementById('ttEmpty');
-    empty.style.display = 'flex';
-    empty.querySelector('div:last-child').textContent = 'Connect to a controller and click Refresh.';
+    document.getElementById('ttEmpty').style.display = 'flex';
+    ttEmptyReset();
     document.getElementById('ttToolCount').textContent = '';
     renderModTT();
     return;
   }
   if (running || controllerBusy()) { log('info', (controllerBusy() || 'A job is running') + '. Read this again when it is over'); return; }
   ttSetStatus('Loading tool table…');
+  ttEmptyReset();
   ttEntries  = [];
   _ttLines   = [];
   ttPhase    = 'loading';
@@ -217,6 +224,7 @@ function toolTableIntercept(raw) {
     ttPhase   = 'idle';
     ttEntries = _ttLines.map(parseToolTableLine).filter(e => e.tool > 0);
     _ttLines  = [];
+    ttSetEmpty('The tool table is empty');
     renderToolTable();
     ttSetStatus('');
     const tabBtn = document.getElementById('btnTTRefresh');
@@ -235,12 +243,19 @@ function toolTableIntercept(raw) {
   if (raw.startsWith('error:')) {
     ttPhase  = 'idle';
     _ttLines = [];
-    ttSetStatus('⚠ ' + raw);
+    // Both forms are unknown to the controller: it was built without a tool table
+    const missing = raw === 'error:3';
+    if (missing) {
+      ttSetEmpty('This controller has no tool table');
+      renderToolTable();
+    }
+    ttSetStatus(missing ? '' : '⚠ ' + raw);
     const tabBtn = document.getElementById('btnTTRefresh');
     const modBtn = document.getElementById('modTTRefresh');
     if (tabBtn) tabBtn.disabled = false;
     if (modBtn) modBtn.disabled = false;
-    log('err', '$TTLIST: ' + raw);
+    if (missing) log('info', 'This controller has no tool table');
+    else log('err', '$TTLIST: ' + raw);
     cmdSend('', null, { quiet: true });   // grblHAL refuses G-code after an error until an empty line
     return true;
   }
