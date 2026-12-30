@@ -377,6 +377,11 @@ function parseResponse(raw) {
   if (raw.startsWith('$13=')) reportSetUnit(raw.slice(4));
   if (macRun && macOnLine(raw)) return;
 
+  // grblHAL shows a startup line ($N0) that it has run as >G65P200:ok. When the line starts a macro there is
+  // no ok, and the next status report or message ends up behind the colon
+  const startup = raw.match(/^(>.*?):(<.*>|\[[A-Z]+:.*\])$/);
+  if (startup) { log('info', startup[1]); parseResponse(startup[2]); return; }
+
   // Status report — real-time push, not tied to any sent command
   if (raw.startsWith('<') && raw.endsWith('>')) { parseStatus(raw.slice(1, -1)); return; }
 
