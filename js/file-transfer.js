@@ -181,8 +181,9 @@ async function prbFileJob(text, job, statusId, quiet = false) {
     if (result) prbFileStatus(result, 'ok', statusId);
   }
   catch(e) {
-    prbFileStatus(e.message, 'err', statusId);
-    log(quiet ? 'info' : 'err', ({ macStatus: 'Macros: ', mstStatus: 'Machine settings: ', sdStatus: 'SD card: ' }[statusId]) + e.message);
+    const text = codeExplain(e.message);
+    prbFileStatus(text, 'err', statusId);
+    log(quiet ? 'info' : 'err', ({ macStatus: 'Macros: ', mstStatus: 'Machine settings: ', sdStatus: 'SD card: ' }[statusId]) + text);
   }
   prbFileBusy = false;
   prbRenderButtons();
@@ -195,7 +196,7 @@ async function fileList() {
   catch(e) {
     if (!e.message.startsWith('error:')) throw e;
     try { await linkCommand('$FM'); return await linkCommand('$F+'); }   // the card may not be mounted yet
-    catch(e2) { throw new Error(`The files on the controller could not be listed (${e2.message}). Check the SD card.`); }
+    catch(e2) { throw new Error(`The files on the controller could not be listed: ${e2.message}. Check the SD card.`); }
   }
 }
 

@@ -393,7 +393,7 @@ function prbErrorText(e, macro) {
   if (prbLastError) return prbLastError;
   if (e.message === 'ALARM:4') return 'ALARM:4. The probe was already triggered at the start of a move. The XY or Z clearance may be too small.';
   if (/^error:(39|60|64|84)$/.test(e.message)) return `${e.message}. ${macro}.macro could not be opened. Install the probing scripts on the MACROS tab and check that the card is mounted.`;
-  return e.message;
+  return codeExplain(e.message);
 }
 
 async function prbStartRoutine() {

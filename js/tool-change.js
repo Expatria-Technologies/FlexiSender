@@ -131,7 +131,7 @@ function tcOnAnswer(sent, raw) {
 // Buttons, typed commands and the position display all end up here
 function tcOnManualAnswer(line, raw) {
   if (raw !== 'ok') {
-    tc.note = line === '$TPW' ? 'The probe did not make contact. Move the tool closer or check the probe, then try again.' : raw + ' from ' + line;
+    tc.note = line === '$TPW' ? 'The probe did not make contact. Move the tool closer or check the probe, then try again.' : codeExplain(raw) + ' from ' + line;
     cmdSend('', null, { quiet: true });   // clear the error, or grblHAL refuses the rest of the job
     if (line !== '$TPW') tc.lostNumber = true;   // grblHAL forgets the new tool number on a G-code or jog error
   } else if (line === '$TPW') {
@@ -261,7 +261,7 @@ function tcOnMessage(text) {
 
 function tcFailureText(raw) {
   const reason = tcMessages.find(m => /^Err(or)?:/.test(m)) || [...tcMessages].reverse().find(m => /^Warning:/.test(m));
-  return (reason ? reason.replace(/^\w+: */, '') + ' (' + raw + ')' : raw) + '.';
+  return (reason ? reason.replace(/^\w+: */, '') + ' (' + raw + ')' : codeExplain(raw)) + '.';
 }
 
 // Ends the job and leaves a message that the operator has to close
@@ -286,7 +286,7 @@ function tcFailStuck() {
 function tcOnAlarm(raw) {
   if (tcSdJob) tcSdStopped = Date.now();
   tcSdJob = false;
-  if (tcActive()) tcFail('The tool change failed', raw === 'ALARM:5' ? 'The probe did not make contact (ALARM:5).' : raw + '.');
+  if (tcActive()) tcFail('The tool change failed', raw === 'ALARM:5' ? 'The probe did not make contact (ALARM:5).' : codeExplain(raw) + '.');
 }
 
 // The controller dropped everything it had, so nothing in flight gets an answer

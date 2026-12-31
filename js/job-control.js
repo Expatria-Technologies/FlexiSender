@@ -248,7 +248,7 @@ function jobErrorOnAnswer() {
 
 function jobErrorShow(raw, sent) {
   const line = sent && sent.at !== undefined ? ` at line ${gcodeLineNos[sent.at]}` : '';
-  jobError = `The job stopped${line} with ${raw}${sent ? ': ' + sent.line : ''}.`;
+  jobError = `The job stopped${line} with ${codeExplain(raw)}${sent ? ': ' + sent.line : ''}.`;
   jobErrorRender();
 }
 
