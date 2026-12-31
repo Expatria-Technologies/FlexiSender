@@ -1,4 +1,4 @@
-// ── Scripts: file transfer over the open connection ───────────────────────────
+// ── File transfer over the open connection ────────────────────────────────────
 // Files go to the controller with YMODEM, on the same WebSocket or USB link as
 // everything else. While a link session is open it gets all input, and nothing
 // else is sent.
@@ -158,7 +158,9 @@ function prbCheckReady() {
   if (prbEl('stateText').textContent !== 'IDLE') throw new Error('The machine must be idle');
 }
 
-function prbFileStatus(text, cls, id = 'prbFileStatus') {
+let prbFileBusy = false;
+
+function prbFileStatus(text, cls, id) {
   const el = prbEl(id);
   el.textContent = text;
   el.className = 'prb-status ' + (cls || '');
@@ -166,11 +168,10 @@ function prbFileStatus(text, cls, id = 'prbFileStatus') {
 
 // Runs one file job at a time, and shows how it ended in the status line with this id.
 // quiet: for a job the user did not ask for. It only shows a result that has a text
-async function prbFileJob(text, job, statusId = 'prbFileStatus', quiet = false) {
+async function prbFileJob(text, job, statusId, quiet = false) {
   if (controllerBusy()) { prbFileStatus(controllerBusy(), 'err', statusId); return; }
   prbFileBusy = true;
   if (!quiet) prbFileStatus(text, 'run', statusId);
-  prbRenderFiles();
   prbRenderButtons();
   macRender();
   try {
@@ -181,10 +182,9 @@ async function prbFileJob(text, job, statusId = 'prbFileStatus', quiet = false) 
   }
   catch(e) {
     prbFileStatus(e.message, 'err', statusId);
-    log(quiet ? 'info' : 'err', ({ macStatus: 'Macros: ', mstStatus: 'Machine settings: ', sdStatus: 'SD card: ' }[statusId] || 'Scripts: ') + e.message);
+    log(quiet ? 'info' : 'err', ({ macStatus: 'Macros: ', mstStatus: 'Machine settings: ', sdStatus: 'SD card: ' }[statusId]) + e.message);
   }
   prbFileBusy = false;
-  prbRenderFiles();
   prbRenderButtons();
   macRender();
 }
@@ -199,15 +199,10 @@ async function fileList() {
   }
 }
 
-// The files with this extension in the root folder. grblHAL looks for macros there
-async function prbReadFolder(ext = 'macro') {
+// The files with this extension in the root folder. flash: also those in /littlefs
+async function prbReadFolder(ext, flash) {
   const text = await fileList();
-  return [...text.matchAll(new RegExp(`^\\[FILE:/?([^/|]+\\.${ext})\\|SIZE:(\\d+)`, 'gmi'))].map(m => ({ name: m[1], size: +m[2] }));
-}
-
-async function prbReadNames() {
-  // An interrupted upload leaves an empty file. Count ours as missing, so that they get installed again
-  return (await prbReadFolder()).filter(f => macSlot(f.name) < 0 && !(f.size === 0 && f.name in PRB_DEFAULTS)).map(f => f.name);
+  return [...text.matchAll(new RegExp(`^\\[FILE:/?(${flash ? '(?:littlefs/)?' : ''}[^/|]+\\.${ext})\\|SIZE:(\\d+)`, 'gmi'))].map(m => ({ name: m[1], size: +m[2] }));
 }
 
 const prbReadText = name => linkCommand('$F<=/' + name);
@@ -221,13 +216,23 @@ function fileCheckName(name) {
   if (/[?~!]/.test(name) || name.length > 40) throw new Error(name + ' is not a name that grblHAL accepts');
 }
 
-// Uploads one file and checks it. Returns the text as it is on the controller
+// Uploads one file and checks it. Returns the text as it is on the controller. Dashes, arrows and accents,
+// as in the comments of the ATC macros, become plain characters
 async function fileUpload(name, text) {
   fileCheckName(name);
+  text = text.normalize('NFD').replace(/[^\t\n\r\x20-\x7e]/g, c => TEXT_PLAIN[c] ?? (/\p{M}|\uFEFF/u.test(c) ? '' : c));
   const bad = text.split('\n').findIndex(l => /[^\t\r\x20-\x7e]/.test(l));
-  if (bad >= 0) throw new Error(`${name} was not uploaded. Line ${bad + 1} has a character that is not plain ASCII.`);
+  if (bad >= 0) throw new Error(`${name} was not uploaded. Line ${bad + 1} has a character that can't be replaced with a plain one.`);
   if (text && !text.endsWith('\n')) text += '\n';
   await ymodemSend('/' + name, _enc.encode(text));
   if (await prbReadText(name) !== text.replace(/\r/g, '')) throw new Error(name + ' was uploaded, but reads back differently. Upload it again.');
   return text;
+}
+
+function fileDownload(name, text) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

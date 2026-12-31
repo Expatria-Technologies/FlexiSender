@@ -289,4 +289,4 @@ function updateRunButtons() {
 }
 
 // A streamed job stops in the middle of the program without this page
-window.addEventListener('beforeunload', e => { if (running || prbFileBusy) e.preventDefault(); });
+window.addEventListener('beforeunload', e => { if (running || prbFileBusy || Object.keys(macDrafts).length) e.preventDefault(); });

@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/controls.css">
 <link rel="stylesheet" href="css/options.css">
 <link rel="stylesheet" href="css/probing.css">
+<link rel="stylesheet" href="css/macros.css">
 <link rel="stylesheet" href="css/settings.css">
 <link rel="stylesheet" href="css/tool-table.css">
 <link rel="stylesheet" href="css/modules.css">
@@ -898,7 +899,10 @@
 
 <!-- TAB: PROBING -->
 <div class="tab-panel" id="tabpanel-probing" style="flex-direction:column;overflow:hidden;">
-  <div class="prb-warn" id="prbWarn"></div>
+  <div class="prb-warn" id="prbWarn">
+    <span id="prbWarnText"></span>
+    <button class="tb-btn" id="prbWarnBtn" onclick="macShowScripts()">OPEN THE MACROS TAB</button>
+  </div>
   <div class="prb-outer">
     <div class="prb-side" id="prbParams"></div>
     <div class="prb-main">
@@ -907,28 +911,6 @@
         <div id="prbTiles">
           <div class="prb-note" id="prbNote"></div>
           <div class="prb-grid" id="prbGrid"></div>
-        </div>
-
-        <div class="prb-scripts" id="prbScripts" style="display:none">
-          <div class="prb-bar">
-            <button class="tb-btn" id="prbRefreshBtn" onclick="prbListFiles()">⟳ REFRESH</button>
-            <button class="tb-btn primary" id="prbInstallBtn" onclick="prbInstallMissing()">INSTALL MISSING SCRIPTS</button>
-            <button class="tb-btn" id="prbUpdateBtn" onclick="prbUpdateAll()">UPDATE ALL SCRIPTS</button>
-          </div>
-          <div class="prb-status" id="prbFileStatus" style="margin-top:0"></div>
-          <div class="prb-files">
-            <div class="prb-list" id="prbFileList"></div>
-            <div class="prb-edit">
-              <textarea id="prbEditor" spellcheck="false" oninput="prbEdited()" aria-label="Script text"></textarea>
-              <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <button class="tb-btn success" id="prbSaveBtn" onclick="prbSaveFile()">UPLOAD TO CONTROLLER</button>
-                <button class="tb-btn" id="prbDefaultBtn" onclick="prbLoadDefault()">LOAD DEFAULT</button>
-                <button class="tb-btn" onclick="document.getElementById('prbOpenInput').click()">OPEN LOCAL FILE</button>
-                <button class="tb-btn" id="prbDownloadBtn" onclick="prbDownload()">SAVE A COPY</button>
-                <input type="file" id="prbOpenInput" accept=".macro" style="display:none" onchange="prbOpenLocal(this)">
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -966,26 +948,34 @@
 
 <!-- TAB: MACROS -->
 <div class="tab-panel" id="tabpanel-macros" style="flex-direction:column;overflow:hidden;background:var(--bg);">
-  <div class="prb-page">
-    <div class="prb-scripts">
-      <div class="prb-bar">
-        <button class="tb-btn" id="macRefreshBtn" onclick="macLoad()">⟳ REFRESH</button>
-        <div class="prb-status" id="macStatus" style="margin:0;align-self:center"></div>
-      </div>
-      <div class="prb-note" style="margin:0;max-width:none">Each macro is a file on the SD card with its own button in the Macros module on the RUN page. The first line sets the name on the button: <code>(TITLE: Spindle warm-up)</code>. A macro needs no end line. M30 also works, but it stops the spindle and coolant and switches to G54.</div>
-      <div class="prb-files">
-        <div class="prb-list" id="macList"></div>
-        <div class="prb-edit">
-          <textarea id="macEditor" spellcheck="false" oninput="macEdited()" aria-label="Macro text" placeholder="(TITLE: Name on the button)"></textarea>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="tb-btn success" id="macSaveBtn" onclick="macSave()">UPLOAD TO CONTROLLER</button>
-            <button class="tb-btn" id="macUndoBtn" onclick="macUndo()">UNDO CHANGES</button>
-            <select class="opt-input" id="macStarter" style="width:auto" onchange="macLoadStarter(this)" aria-label="Load a starter macro"></select>
-            <button class="tb-btn" id="macOpenBtn" onclick="document.getElementById('macOpenInput').click()">OPEN LOCAL FILE</button>
-            <button class="tb-btn" onclick="fileDownload(macName(macSel), macText(macSel))">SAVE A COPY</button>
-            <button class="tb-btn danger" id="macDeleteBtn" onclick="macDelete()">DELETE FROM CARD</button>
-            <input type="file" id="macOpenInput" style="display:none" onchange="macOpenLocal(this)">
-          </div>
+  <div class="mac-page">
+    <div class="prb-bar">
+      <button class="tb-btn" id="macRefreshBtn" onclick="macLoad()">⟳ REFRESH</button>
+      <input class="opt-input" id="macNewName" aria-label="Name of the new macro" placeholder="New name, like P500" spellcheck="false" autocapitalize="off" onkeydown="if(event.key==='Enter'){event.preventDefault();macAddTyped()}">
+      <button class="tb-btn" id="macNewBtn" onclick="macAddTyped()">NEW MACRO</button>
+      <button class="tb-btn" id="macAddBtn" onclick="document.getElementById('macAddInput').click()">ADD LOCAL FILE</button>
+      <input type="file" id="macAddInput" style="display:none" onchange="macAddFile(this)">
+      <div class="prb-status" id="macStatus"></div>
+    </div>
+    <div class="prb-files">
+      <div class="mac-list" id="macList"></div>
+      <div class="prb-edit">
+        <div class="mac-title" id="macTitle"></div>
+        <div class="mac-note" id="macNote"></div>
+        <div class="prb-bar" id="macScriptBar">
+          <button class="tb-btn primary" id="macInstallBtn" onclick="prbInstallMissing()">INSTALL MISSING SCRIPTS</button>
+          <button class="tb-btn" id="macUpdateBtn" onclick="prbUpdateAll()">UPDATE ALL SCRIPTS</button>
+        </div>
+        <textarea id="macEditor" spellcheck="false" oninput="macEdited()" aria-label="Macro text"></textarea>
+        <div class="prb-bar">
+          <button class="tb-btn success" id="macSaveBtn" onclick="macSave()">UPLOAD TO CONTROLLER</button>
+          <button class="tb-btn" id="macUndoBtn" onclick="macUndo()">UNDO CHANGES</button>
+          <button class="tb-btn" id="macDefaultBtn" onclick="macLoadDefault()">LOAD DEFAULT</button>
+          <select class="opt-input" id="macStarter" style="width:auto" onchange="macLoadStarter(this)" aria-label="Load a starter macro"></select>
+          <button class="tb-btn" id="macOpenBtn" onclick="document.getElementById('macOpenInput').click()">REPLACE WITH LOCAL FILE</button>
+          <button class="tb-btn" id="macCopyBtn" onclick="fileDownload(macLeaf(macPath(macSel)), macText(macSel))">SAVE A COPY</button>
+          <button class="tb-btn danger" id="macDeleteBtn" onclick="macDelete()">DELETE FROM CARD</button>
+          <input type="file" id="macOpenInput" style="display:none" onchange="macOpenLocal(this)">
         </div>
       </div>
     </div>
@@ -1304,6 +1294,7 @@
 <script src="probing-scripts/probe_z.js"></script>
 <script src="probing-scripts/probe_zero.js"></script>
 <script src="js/macros.js"></script>
+<script src="js/macro-files.js"></script>
 <script src="js/machine-settings.js"></script>
 <script src="js/start-line.js"></script>
 <script src="js/shortcuts.js"></script>

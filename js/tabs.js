@@ -12,4 +12,5 @@ function switchTab(tab) {
   if (tab === 'settings' && !settingsLoaded && connected) loadSettings();
   if (tab === 'camera' && !_camTabInited) { _camTabInited = true; initCameraTab(); }
   if (tab === 'tooltable') loadToolTable();
+  if (tab === 'macros') macReadWhenFree();
 }
