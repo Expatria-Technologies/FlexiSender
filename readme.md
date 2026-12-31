@@ -146,7 +146,7 @@ Pick a routine, start with the tip at the green dot, and choose **Set work zero*
 
 **WCS** selects the active WCS, the same as on the Machine Position tile. **Set work zero** sets the zero of that WCS.
 
-- The routines are grblHAL macros (`probe_*.macro`) that run on the controller. Install them once on the **SCRIPTS** page, where you can also edit, upload and save them. **LOAD DEFAULT** brings the original back, and **UPDATE ALL SCRIPTS** replaces every script that differs from this version of FlexiSender
+- The routines are grblHAL macros (`probe_*.macro`) that run on the controller. Install them once on the [MACROS tab](#macros), where you can also edit them. The PROBING tab says when some are missing. **LOAD DEFAULT** brings the original back, and **UPDATE ALL SCRIPTS** replaces every script that differs from this version of FlexiSender
 - Every upload is checked. If one is interrupted, the script may be left empty, so upload it again. Without YMODEM, use **SAVE A COPY** and put the files on the card yourself
 - **Rotate the WCS to the measured angle** is an option of the edge angle and corner + angle routines. It sets X, Y and Z zero on the probed edge or corner and turns the WCS, so a program follows the stock as it lies. An earlier rotation is cleared at the start
   - Needs firmware built with `ROTATION_ENABLE` that reports the angle as `WCR:`, which grblHAL's own releases don't yet. On other firmware FlexiSender stops with an error, and the position is only right again after clearing the rotation and a reset
@@ -158,13 +158,27 @@ Pick a routine, start with the tip at the green dot, and choose **Set work zero*
 
 ## Macros
 
-Up to eight simple macros, such as a spindle warm-up, stored on the SD card as `button1.macro` to `button8.macro`. Edit, upload and delete them on the **MACROS** tab, and run them from the **Macros** tile.
+The **MACROS** tab lists every macro (`.macro` file) in the root of the SD card, or of the controller's flash memory if that takes its place. Edit, upload, save and delete them there. They are grouped by what uses them, each with its own color:
+
+| Group | Files | Used by |
+|---|---|---|
+| FlexiSender | `button1.macro` to `button8.macro` | The buttons of the **Macros** tile, see below |
+| Jog3K | `P3000.macro` to `P3010.macro` | The [Jog3K](https://github.com/Expatria-Technologies/Jog3K_Firmware) pendant. The list shows which button runs each one |
+| FlexiHAL ATC | `tc`, `ts`, `P200`, `P201` and `P390` to `P396` | The [tool changer](https://github.com/Expatria-Technologies/flexihal_atc). Only listed when they are on the card |
+| Probing | `probe_*.macro` | The [probing](#probing) routines |
+| Other macros | Everything else | Your own programs, with `G65 P500` for `P500.macro`, for example |
+
+- **NEW MACRO** adds a macro with the name in the box, and **ADD LOCAL FILE** one from this device under its own name. Nothing is on the card until you press **UPLOAD TO CONTROLLER**
+- Uploads replace dashes, arrows and accents with plain characters, because grblHAL can take the bytes of others as commands
+- Files in the `/littlefs` flash folder are listed too, unless grblHAL hides that folder. If the card has a macro with the same name, grblHAL uses that one
+- The list is read after connecting, when the machine is idle. Use **REFRESH** if the card was changed another way
+
+The eight FlexiSender macros are for simple things such as a spindle warm-up:
 
 - The first line names the button: `(TITLE: Spindle warm-up)`
 - HOLD, RUN and STOP work while a macro runs. Other commands are refused until it ends
 - If a line fails, the macro stops and the tile shows the line number. The spindle and coolant stay as they were
 - No end line is needed. `M30` also stops the spindle and coolant and switches to G54. `M2` is refused, because it can make the controller wait to run the file again
-- Macros are read after connecting. Use **REFRESH** if the card was changed another way
 
 ## SD card
 

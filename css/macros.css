@@ -1,0 +1,27 @@
+  /* MACROS TAB. Each group has its own color */
+  .mac-page { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 16px; overflow-y: auto; }
+  .mac-page .button { --group: var(--accent); }
+  .mac-page .jog3k  { --group: var(--teal); }
+  .mac-page .atc    { --group: var(--yellow); }
+  .mac-page .probe  { --group: var(--green); }
+  .mac-page .other  { --group: var(--text2); }
+  .mac-page .tb-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .prb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .prb-bar .prb-status { margin: 0; }
+  .mac-page #macNewName { width: 190px; font-size: 14px; }
+  .prb-files { display: flex; flex: 1; gap: 12px; min-height: 380px; }
+  .mac-list { width: 300px; flex-shrink: 0; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+  .mac-group { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 9px; width: 100%; min-height: 40px; padding: 6px 10px; cursor: pointer; text-align: left; background: var(--surface3); border: none; border-left: 5px solid var(--group); border-bottom: 1px solid var(--border2); color: var(--group); font-family: var(--cond); font-weight: 700; font-size: var(--btn-fs); letter-spacing: 0.5px; }
+  .mac-group::before { content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+  .mac-group[aria-expanded="true"]::before { transform: translateY(-2px) rotate(45deg); }
+  .mac-group span { margin-left: auto; color: var(--text2); font-size: 14px; }
+  .mac-file { padding: 8px 10px; cursor: pointer; border-left: 5px solid var(--group); border-bottom: 1px solid var(--border); font-size: 14px; overflow-wrap: anywhere; }
+  .mac-file:hover { background: var(--surface2); }
+  .mac-file.active { background: rgba(229,92,0,0.22); }
+  .mac-file small { display: block; font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .mac-file small b { color: var(--yellow); }
+  .mac-title { font-family: var(--cond); font-weight: 700; font-size: 18px; color: var(--group); }
+  .mac-note { font-size: 13px; line-height: 1.5; color: var(--text2); }
+  .prb-edit { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .prb-edit textarea { flex: 1; resize: none; white-space: pre; font-family: var(--mono); font-size: 13px; line-height: 1.5; background: var(--surface); color: var(--text); border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 10px; outline: none; }
+  .prb-edit textarea:focus { border-color: var(--accent); }

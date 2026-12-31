@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════
 // MACROS
 // ═══════════════════════════════════════════════
-// Up to 8 files on the controller's card, each with a button on the RUN page.
+// Up to 8 files on the controller's card, each with a button on the RUN page. macro-files.js reads and edits them.
 // grblHAL runs one like a job from the card ($F=). Until it ends, the controller
 // drops everything it receives except real-time commands.
 const MAC_COUNT = 8;
@@ -11,18 +11,13 @@ const MAC_STARTERS = [
   { name: 'Park Z', text: '(TITLE: Park Z)\n(5 mm above the work zero)\nG21 G90 G0 Z5\n' },
 ];
 
-let macCard = null;          // per slot { name, text }, or null without a file. Null until read
-let macRead = false;         // the card was read, or could not be, since connecting
-let macDrafts = {};          // slot → edited text not uploaded yet
-let macSel = 0;
-
 // Slot of a file name, or -1. The card may keep names in capitals
 function macSlot(file) {
   const m = file.match(/^button([1-8])\.macro$/i);
   return m ? m[1] - 1 : -1;
 }
-function macCardText(i) { return macCard && macCard[i] ? macCard[i].text : ''; }
-function macText(i) { return macDrafts[i] ?? macCardText(i); }
+// The text of a button's macro on the card, or ''
+function macCardText(i) { const file = macFile(macFind(macName(i))); return file && file.text || ''; }
 
 function macTitle(text) {
   const first = text.trimStart().split('\n')[0];
@@ -51,7 +46,7 @@ function macStart(i) {
   let problem = controllerBusy() || macProblem(macCardText(i));
   if (!problem) try { prbCheckReady(); } catch(e) { problem = e.message; }
   if (problem) { macError(problem); return; }
-  const { name, text } = macCard[i], line = '$F=/' + name;
+  const name = macFile(macFind(macName(i))).path, text = macCardText(i), line = '$F=/' + name;
   const run = macRun = { slot: i, title: macTitle(text) || name, ended: false, idle: 0, reason: '' };
   macError('');
   log('tx', line);
@@ -117,138 +112,33 @@ function macOnStatus(parts) {
   }
   updateRunButtons();
   macUpdateButtons();
-  if (!macRead && prbNewOpt && macReady() && !sentQueue.length && !settingsLoading() && ttPhase === 'idle') macLoad(true);
+  macReadWhenFree();
 }
 
 function macOnClose() {
   macEnd('may still be running. The connection was lost');
-  macCard = null; macRead = false; macSdActive = false; sdOnClose();
-  prbFileStatus('', '', 'macStatus');
+  macSdActive = false; sdOnClose();
+  macFilesOnClose();
   macRender();
 }
 
-// ── Files on the card ─────────────────────────────────────────────────────────
-function macJob(text, job, quiet) { return prbFileJob(text, job, 'macStatus', quiet); }
-
-// auto: the first read after connecting
-function macLoad(auto) {
-  return macJob('Reading the macros…', async () => {
-    macRead = true;
-    try {
-      const card = Array(MAC_COUNT).fill(null);
-      for (const f of await prbReadFolder()) {
-        const i = macSlot(f.name);
-        if (i >= 0) card[i] = { name: f.name, text: f.size ? await prbReadText(f.name) : '' };
-      }
-      macCard = card;
-    } catch(e) {
-      if (e.message === 'Stopped') macRead = false;   // try again later
-      throw e;
-    }
-    Object.keys(macDrafts).forEach(i => macSetDraft(i, macDrafts[i]));
-    const n = macCard.filter(f => f && f.text.trim()).length;
-    return auto ? '' : n ? `${n} of ${MAC_COUNT} macros are on the card` : 'There are no macros on the card yet';
-  }, auto);
-}
-
-function macSave() {
-  const i = macSel, text = macText(i), name = macCard && macCard[i] ? macCard[i].name : macName(i);
-  const problem = macProblem(text);
-  if (problem) { prbFileStatus(problem, 'err', 'macStatus'); return; }
-  return macJob('Uploading ' + name + '…', async () => {
-    prbCheckUpload();
-    if (!macCard) throw new Error('The card has not been read yet. Click REFRESH first');
-    try { macCard[i] = { name, text: await fileUpload(name, text) }; }
-    catch(e) {
-      // The old macro may be gone, so its button must not stay
-      try { macCard[i] = { name, text: await prbReadText(name) }; }
-      catch(_) { macCard[i] = null; macRead = false; }
-      throw e;
-    }
-    if (macDrafts[i] === text) delete macDrafts[i];
-    return name + ' uploaded and checked' + (macTitle(text) ? '' : '. It has no title, so its button shows the file name');
-  });
-}
-
-function macDelete() {
-  const i = macSel, file = macCard && macCard[i];
-  if (!file || !confirm(`Delete ${macTitle(file.text) || 'this macro'} (${file.name}) from the card?`)) return;
-  return macJob('Deleting ' + file.name + '…', async () => {
-    await linkCommand('$FD=/' + file.name);
-    macCard[i] = null;
-    return file.name + ' deleted';
-  });
-}
-
-// ── Editor ────────────────────────────────────────────────────────────────────
-function macSetDraft(i, text) {
-  if (text === macCardText(i)) delete macDrafts[i];
-  else macDrafts[i] = text;
-}
-function macEdited() { macSetDraft(macSel, document.getElementById('macEditor').value); macRender(); }
-function macUndo() { delete macDrafts[macSel]; macRender(); }
-function macSelect(i) { macSel = i; macRender(); }
-
-function macReplaceText(text) {
-  if (macDrafts[macSel] && !confirm('Replace your changes that are not uploaded yet?')) return;
-  macSetDraft(macSel, text);
-  macRender();
-}
-function macLoadStarter(select) {
-  const starter = MAC_STARTERS[select.value];
-  select.value = '';
-  if (starter) macReplaceText(starter.text);
-}
-async function macOpenLocal(input) {
-  const file = input.files[0];
-  if (!file) return;
-  const text = (await file.text()).replace(/\r\n/g, '\n');
-  input.value = '';
-  macReplaceText(text);
-}
-
-// ── Rendering ─────────────────────────────────────────────────────────────────
-function macRender() {
-  const list = document.getElementById('macList');
-  list.innerHTML = '';
-  for (let i = 0; i < MAC_COUNT; i++) {
-    const file = macCard && macCard[i], text = macText(i), state = [macName(i)];
-    if (file) state.push(file.text.trim() ? 'on the card' : 'empty file on the card');
-    if (i in macDrafts) state.push('edited, not uploaded');
-    const div = document.createElement('div');
-    div.className = 'prb-file' + (i === macSel ? ' active' : '');
-    div.textContent = `${i + 1}. ` + (macTitle(text) || (text.trim() ? 'No title' : 'Free'));
-    const small = document.createElement('small');
-    small.textContent = state.join(' · ');
-    div.appendChild(small);
-    div.onclick = () => macSelect(i);
-    list.appendChild(div);
-  }
-  const ed = document.getElementById('macEditor'), text = macText(macSel);
-  if (ed.value !== text) ed.value = text;
-  ed.readOnly = prbFileBusy;
-  const set = (id, disabled) => { document.getElementById(id).disabled = disabled; };
-  ['macRefreshBtn', 'macSaveBtn', 'macStarter', 'macOpenBtn'].forEach(id => set(id, prbFileBusy));
-  set('macUndoBtn', prbFileBusy || !(macSel in macDrafts));
-  set('macDeleteBtn', prbFileBusy || !(macCard && macCard[macSel]));
-  macRenderButtons();
-}
-
+// ── Buttons ───────────────────────────────────────────────────────────────────
 // The Macros module on the RUN page: one button for each macro on the card
 function macRenderButtons() {
   const grid = document.getElementById('macroGrid');
   grid.innerHTML = '';
-  (macCard || []).forEach((file, i) => {
-    if (!file || !file.text.trim()) return;
+  for (let i = 0; i < MAC_COUNT; i++) {
+    const text = macCardText(i);
+    if (!text.trim()) continue;
     const btn = document.createElement('button');
     btn.className = 'macro-btn' + (macRun && macRun.slot === i ? ' running' : '');
-    btn.textContent = macTitle(file.text) || file.name;
+    btn.textContent = macTitle(text) || macFile(macFind(macName(i))).path;
     btn.onclick = () => macStart(i);
     grid.appendChild(btn);
-  });
+  }
   document.getElementById('macroNote').textContent = grid.children.length ? ''
     : !connected ? 'Connect to load the macros from the SD card.'
-    : macCard ? 'No macros on the SD card. Add them on the MACROS tab.'
+    : macFiles ? 'No macros on the SD card. Add them on the MACROS tab.'
     : macRead && !prbFileBusy ? 'The SD card could not be read. See the MACROS tab.'
     : 'The macros load when the machine is idle.';
   macUpdateButtons();
@@ -258,6 +148,3 @@ function macUpdateButtons() {
   const ready = macReady();
   document.querySelectorAll('#macroGrid .macro-btn').forEach(b => { b.disabled = !ready; });
 }
-
-document.getElementById('macStarter').innerHTML = '<option value="">Load a starter…</option>' +
-  MAC_STARTERS.map((s, i) => `<option value="${i}">${s.name}</option>`).join('');
