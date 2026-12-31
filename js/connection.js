@@ -52,6 +52,7 @@ let lineHead = 0;
 let running = false, paused = false;
 let reportUnit = 1;            // mm per unit in the reports: 25.4 while $13 = 1 (report in inches)
 let gcodeLocked = false;       // the last answer was an error, see sendCmd()
+let lastAnswer = '';           // 'ok' or 'error:N'
 let segmentIndex = 0;
 
 const _enc = new TextEncoder();
@@ -275,10 +276,11 @@ function onClose() {
   connStep = ''; connAsked = 0; connShowSilent(false);
   setStatus('disconnected');
   setMachineState('Offline');
+  codeOnState('Offline');
   log('info', 'Disconnected');
   document.getElementById('connectBtn').textContent = 'CONNECT';
   clearInterval(statusInterval);
-  running = false; paused = false; stopping = false; gcodeLocked = false;
+  running = false; paused = false; stopping = false; gcodeLocked = false; lastAnswer = '';
   rxInFlight = 0; sentQueue.length = 0;
   stfCancel('The connection was lost');
   showCoolant(false, false); showSpindle(null);
@@ -401,7 +403,8 @@ function parseResponse(raw) {
   // ok / error answers the oldest entry in sentQueue and frees its bytes
   const answer = raw === 'ok' || raw.startsWith('error:');
   const sent = answer ? sentQueue.shift() : undefined;
-  if (answer) gcodeLocked = raw !== 'ok';
+  const repeated = raw === lastAnswer;   // after an error, grblHAL gives the lines it already has the same one
+  if (answer) { gcodeLocked = raw !== 'ok'; lastAnswer = raw; }
   if (sent) rxInFlight = Math.max(0, rxInFlight - sent.bytes);
   const hasOwner = !!(sent && sent.done);   // the sender of the line wants this answer
 
@@ -414,7 +417,7 @@ function parseResponse(raw) {
 
   if (answer) {
     if (raw !== 'ok') {
-      if (!(sent && sent.quiet)) log('err', raw + (sent ? '  ← "' + sent.line + '"' : ''));
+      if (!(sent && sent.quiet)) log('err', (repeated ? raw : codeExplain(raw)) + (sent ? '  ← "' + sent.line + '"' : ''));
       // During a manual tool change no job lines are in flight, so an error
       // comes from a jog, a touch-off or a typed command. The job survives it.
       if (running && !tcManual() && !(sent && sent.quiet)) {
@@ -444,7 +447,7 @@ function parseResponse(raw) {
   }
 
   if (raw.startsWith('ALARM:')) {
-    log('alarm', raw);
+    codeOnAlarm(raw);
     setMachineState('ALARM');
     running = false; paused = false; jobErrorStep = '';
     conJobClear();
@@ -490,6 +493,7 @@ function parseStatus(s) {
   const parts = s.split('|');
   connAsked = 0; connShowSilent(false);
   setMachineState(parts[0]);
+  codeOnState(parts[0]);
   if (/^(Idle|Alarm)/.test(parts[0])) stopEnded();
   conJobOnStatus(parts);
   jogOnStatus(parts[0]);

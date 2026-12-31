@@ -31,6 +31,7 @@ A browser-based sender for grblHAL CNC controllers with a 3D toolpath view. Plai
 | File in `js/` | What it does |
 |---|---|
 | `connection.js` | WebSocket and serial, `cmdSend` / `rtSend`, parsing of responses and status reports, DRO |
+| `codes.js` | What the grblHAL error and alarm codes mean, `codeExplain` puts it behind a code (`code`) |
 | `commands.js` | `sendCmd` for buttons, reset, unlock, homing, zero, WCS selection |
 | `job-control.js` | Streaming a job (character counting), hold, resume, stop |
 | `start-line.js` | START FROM LINE: panel, checks and the lines sent before the program (`sl`) |

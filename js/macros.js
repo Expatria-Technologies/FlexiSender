@@ -59,7 +59,7 @@ function macStart(i) {
   // The ok only means that the file was opened
   cmdSend(line, raw => {
     if (raw === 'ok' || macRun !== run) return;
-    macEnd('could not be started (' + raw + ')');
+    macEnd('could not be started: ' + codeExplain(raw));
     cmdSend('');   // so that the next G-code is accepted
   });
   updateRunButtons();
@@ -89,17 +89,17 @@ function macHold()   { rtSend('!'); }
 function macOnLine(raw) {
   let m;
   if ((m = raw.match(/^error:(\d+) in SD file at line (\d+)/))) {
-    macRun.reason = `stopped at line ${m[2]} with error:${m[1]}` + (macRun.reason && `. ${macRun.reason}`);
+    macRun.reason = `stopped at line ${m[2]} with ${codeExplain('error:' + m[1])}` + (macRun.reason && `. ${macRun.reason}`);
     return true;
   }
   if (raw.startsWith('error:') && !sentQueue.length) {
-    macEnd((macRun.reason || 'stopped with ' + raw) + '. The spindle and coolant stay as they were.');
+    macEnd((macRun.reason || 'stopped with ' + codeExplain(raw)) + '. The spindle and coolant stay as they were.');
     cmdSend('');   // grblHAL refuses G-code after an error until it gets an empty line
     return true;
   }
   if ((m = raw.match(/^\[MSG:Err(?:or)?:\s*(.*)\]$/))) macRun.reason = m[1];
   else if (raw === '[MSG:Pgm End]') { macRun.ended = true; macRun.idle = 0; rtSend('?'); }
-  else if (raw.startsWith('ALARM:')) macEnd('stopped with ' + raw);
+  else if (raw.startsWith('ALARM:')) macEnd('stopped with ' + codeExplain(raw));
   else if (raw.startsWith('Grbl')) macEnd('was stopped by a reset');
   return false;
 }
