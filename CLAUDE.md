@@ -48,9 +48,10 @@ A browser-based sender for grblHAL CNC controllers with a 3D toolpath view. Plai
 | `jog.js`, `overrides.js` | Jogging. Overrides, spindle and coolant |
 | `console.js`, `keyboard.js` | Console log, VERBOSE, ticks for executed job lines (`con`), and command line. Touch keyboard (`kbd`) |
 | `probing.js` | Probing tab and routines (`prb`), also `controllerBusy()` |
-| `probing-scripts.js` | Installing and editing the scripts. Their default text is in `probing-scripts/` |
+| `probing-scripts.js` | Installing and updating the scripts. Their default text is in `probing-scripts/` |
 | `file-transfer.js` | YMODEM upload, listing and reading files (`link`, `ymodem`) |
-| `macros.js` | Macros on the SD card, MACROS tab, state of `$F=` runs (`mac`) |
+| `macros.js` | The Macros tile, and the state of `$F=` runs (`mac`) |
+| `macro-files.js` | MACROS tab: every macro on the card, in groups, and the editor (`mac`) |
 | `sd-card.js` | SD card panel, and the progress of a program that runs from the card (`sd`) |
 | `shortcuts.js` | Keyboard shortcuts, the same keys as ioSender (`shortcut`) |
 | `machine-settings.js` | Syncing `flexisender.json` with the SD card (`mst`) |

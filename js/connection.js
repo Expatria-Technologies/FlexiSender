@@ -77,7 +77,13 @@ function disconnect() {
 }
 
 // ── WebSocket ─────────────────────────────────────────────────────────────────
-function connectWs() {
+// The protocol "arduino" makes grblHAL send binary frames. Its text frames can end inside a character of two or more
+// bytes, such as a dash in a comment of a macro, and the browser closes the connection on that.
+// A server that doesn't know the protocol refuses at once, and is tried again without it
+let wsPlainUrl = '';           // address of a server like that
+let rxDecoder = new TextDecoder();
+
+function connectWs(plain = false) {
   const url = document.getElementById('wsUrl').value.trim();
   if (!url) return;
   if (ws && ws.readyState === WebSocket.CONNECTING) {
@@ -88,14 +94,19 @@ function connectWs() {
   wsTrying = url;
   optSaveConnSettings();
   setStatus('connecting');
-  log('info', 'Connecting to ' + url + '…');
+  if (!plain) log('info', 'Connecting to ' + url + '…');
+  plain = plain || url === wsPlainUrl;
+  const started = Date.now();
   try {
-    ws = new WebSocket(url);
+    ws = plain ? new WebSocket(url) : new WebSocket(url, 'arduino');
     ws.binaryType = 'arraybuffer';
-    ws.onopen    = onOpen;
+    ws.onopen    = () => { if (plain) wsPlainUrl = url; onOpen(); };
     ws.onmessage = onMessage;
     ws.onclose   = onClose;
-    ws.onerror   = () => { log('err', 'WebSocket error — check URL and that the controller is reachable'); };
+    ws.onerror   = () => {
+      if (!plain && !connected && Date.now() - started < 3000) { ws.onclose = ws.onerror = null; connectWs(true); return; }
+      log('err', 'WebSocket error — check URL and that the controller is reachable');
+    };
   } catch(e) { log('err', 'Connection failed: ' + e.message); setStatus('disconnected'); }
 }
 
@@ -108,7 +119,7 @@ function disconnectWs() {
 }
 
 function onMessage(evt) {
-  rxFeed(typeof evt.data === 'string' ? evt.data : new TextDecoder().decode(evt.data));
+  rxFeed(typeof evt.data === 'string' ? evt.data : rxDecoder.decode(evt.data, { stream: true }));
 }
 
 // Input from either connection. A file transfer takes all of it while it runs
@@ -174,7 +185,7 @@ async function serialReadLoop() {
       const { value, done } = await serialReader.read();
       if (done) break;
       // value is Uint8Array — decode and feed into the same rx buffer
-      rxFeed(new TextDecoder().decode(value));
+      rxFeed(rxDecoder.decode(value, { stream: true }));
     }
   } catch(e) {
     if (e.name !== 'AbortError') log('err', 'Serial read error: ' + e.message);
@@ -272,6 +283,7 @@ function mpgSet(on) {
 function onClose() {
   if (running) log('alarm', 'The connection was lost during the job. The controller finishes the lines it already has, and leaves the spindle and coolant on.');
   connected = false;
+  rxDecoder = new TextDecoder();
   conJobClear(); conPlanner = 0;
   connStep = ''; connAsked = 0; connShowSilent(false);
   setStatus('disconnected');
@@ -313,7 +325,8 @@ let macSdActive = false;       // the controller is reading a file from the card
 // or a setting. In UTF-8, every character beyond plain ASCII has such bytes: ß has a soft e-stop, € a feed hold.
 // Lines of text go through here. The real-time commands of rtSend() and the YMODEM packets don't
 const TEXT_PLAIN = { 'ß': 'ss', 'æ': 'ae', 'Æ': 'AE', 'ø': 'o', 'Ø': 'O', 'œ': 'oe', 'Œ': 'OE', 'ł': 'l', 'Ł': 'L', 'đ': 'd', 'Đ': 'D', 'ı': 'i',
-  '×': 'x', '€': 'EUR', '°': 'deg', 'µ': 'u', 'μ': 'u', '‘': "'", '’': "'", '“': '"', '”': '"', '–': '-', '—': '-', '−': '-', '…': '...', '\u00A0': ' ' };
+  '×': 'x', '€': 'EUR', '°': 'deg', 'µ': 'u', 'μ': 'u', '‘': "'", '’': "'", '“': '"', '”': '"', '–': '-', '—': '-', '−': '-', '…': '...', '\u00A0': ' ',
+  '→': '->', '←': '<-', '─': '-', '│': '|', '≥': '>=', '≤': '<=', '±': '+/-' };
 
 // Not for $ commands, where another character would be another password or file name. See textProblem()
 // In a comment, ! ? and ~ go too. Outside one they are what the user typed: a hold, a report or a cycle start

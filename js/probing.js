@@ -159,7 +159,6 @@ const PRB_PAGES = [
     { name: 'Round pocket', help: PRB_HELP.wallX.replace(/ Sets.*/, ' ') + PRB_HELP.cal, macro: 'probe_calibrate', hints: ['caldia'], args: h => [1, h.caldia, h.caldia, 1], svg: PRB_DRAW.pocket(true, false) }, null,
     { name: 'Rectangular boss', help: PRB_HELP.boss.replace(/ Sets.*/, ' ') + PRB_HELP.cal, macro: 'probe_calibrate', hints: ['calx', 'caly'], args: h => [0, h.calx, h.caly, 0], svg: PRB_DRAW.boss(false) },
     { name: 'Rectangular pocket', help: PRB_HELP.wallX.replace(/ Sets.*/, ' ') + PRB_HELP.cal, macro: 'probe_calibrate', hints: ['calx', 'caly'], args: h => [1, h.calx, h.caly, 0], svg: PRB_DRAW.pocket(false, false) } ] },
-  { id: 'scripts', name: 'Scripts' },
 ];
 
 // ── State ─────────────────────────────────────────────────────────────────────
@@ -221,17 +220,10 @@ function prbShowPage(id) {
   const page = PRB_PAGES.find(p => p.id === id);
   prbEl('prbPages').innerHTML = PRB_PAGES.map(p =>
     `<button class="prb-page-btn${p.id === id ? ' active' : ''}" onclick="prbShowPage('${p.id}')">${esc(p.name)}</button>`).join('');
-  prbEl('prbTiles').style.display   = page.items ? '' : 'none';
-  prbEl('prbScripts').style.display = page.items ? 'none' : '';
-  if (page.items) {
-    if (!page.items.includes(prbItem) && !probeBusy()) prbItem = page.items[0];
-    prbEl('prbNote').textContent = page.note;
-    prbEl('prbGrid').innerHTML = page.items.map((it, i) => it
-      ? `<button class="prb-tile${it === prbItem ? ' active' : ''}" onclick="prbSelect(${i})">${prbSvg(it.svg)}${esc(it.name)}</button>` : '<span></span>').join('');
-  } else {
-    prbRenderFiles();
-    if (!prbFiles && connected) prbListFiles();
-  }
+  if (!page.items.includes(prbItem) && !probeBusy()) prbItem = page.items[0];
+  prbEl('prbNote').textContent = page.note;
+  prbEl('prbGrid').innerHTML = page.items.map((it, i) => it
+    ? `<button class="prb-tile${it === prbItem ? ' active' : ''}" onclick="prbSelect(${i})">${prbSvg(it.svg)}${esc(it.name)}</button>` : '<span></span>').join('');
   prbRenderItem();
 }
 
@@ -252,7 +244,7 @@ function prbRenderButtons() {
   const busy = probeBusy(), cal = prbItem.macro === 'probe_calibrate';
   prbEl('prbModeSet').classList.toggle('active', prbMode === 0 && !cal);
   prbEl('prbModeMeasure').classList.toggle('active', prbMode === 1 || cal);
-  prbEl('prbStart').disabled = busy || prbFileBusy || prbPage === 'scripts';
+  prbEl('prbStart').disabled = busy || prbFileBusy;
   prbEl('prbStop').disabled = !busy;
   prbEl('prbWcs').disabled = busy;
   prbEl('prbTurnClear').disabled = busy;
@@ -342,8 +334,11 @@ function prbShowWarning() {
     text = `This controller runs grblHAL build ${prbBuild}. The probing scripts need build ${PRB_MIN_BUILD} or later.`;
   else if (connected && prbNewOpt && !prbNewOpt.includes('EXPR'))
     text = 'This firmware was built without expression support (NGC_EXPRESSIONS_ENABLE). The probing scripts cannot run without it.';
-  prbEl('prbWarn').textContent = text;
-  prbEl('prbWarn').style.display = text ? 'block' : 'none';
+  const missing = text ? 0 : macMissingScripts().length, all = Object.keys(PRB_DEFAULTS).length;
+  if (missing) text = missing === all ? 'The probing scripts are not on the card yet.' : `${missing} of ${all} probing scripts are not on the card.`;
+  prbEl('prbWarnText').textContent = text;
+  prbEl('prbWarnBtn').style.display = missing ? '' : 'none';
+  prbEl('prbWarn').style.display = text ? 'flex' : 'none';
 }
 
 // Ends a running routine from outside: reset, alarm or lost connection
@@ -356,9 +351,7 @@ function probeOnClose() {
   probeAbort('Connection lost');
   linkFail('Connection lost');
   prbNewOpt = null; prbBuild = 0;
-  prbFiles = null; prbText = {};   // the next connection may be to another controller
   macOnClose();
-  prbRenderFiles();
   prbShowWarning();
   prbEl('prbLed').classList.remove('on');
   prbEl('prbLedText').textContent = 'Controller not connected';
@@ -396,10 +389,10 @@ function prbSend(run, line, opts) {
 function prbErrorText(e, macro) {
   if (e.message === 'error:20' && prbItem.turns && prbTurn && prbMode === 0) return 'error:20. Rotating the WCS needs firmware built with ROTATION_ENABLE.';
   // Current scripts only refuse a rotated WCS when they are started without this page
-  if (/WCS is rotated/.test(prbLastError)) return 'The scripts on the controller are too old for a rotated WCS. Use UPDATE ALL SCRIPTS on the SCRIPTS page, or clear the rotation.';
+  if (/WCS is rotated/.test(prbLastError)) return 'The scripts on the controller are too old for a rotated WCS. Use UPDATE ALL SCRIPTS on the MACROS tab, or clear the rotation.';
   if (prbLastError) return prbLastError;
   if (e.message === 'ALARM:4') return 'ALARM:4. The probe was already triggered at the start of a move. The XY or Z clearance may be too small.';
-  if (/^error:(39|60|64|84)$/.test(e.message)) return `${e.message}. ${macro}.macro could not be opened. Install the scripts on the SCRIPTS page and check that the card is mounted.`;
+  if (/^error:(39|60|64|84)$/.test(e.message)) return `${e.message}. ${macro}.macro could not be opened. Install the probing scripts on the MACROS tab and check that the card is mounted.`;
   return codeExplain(e.message);
 }
 
