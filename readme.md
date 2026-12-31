@@ -146,7 +146,7 @@ Pick a routine, start with the tip at the green dot, and choose **Set work zero*
 
 **WCS** selects the active WCS, the same as on the Machine Position tile. **Set work zero** sets the zero of that WCS.
 
-- The routines are grblHAL macros (`probe_*.macro`) that run on the controller. Install them once on the [MACROS tab](#macros), where you can also edit them. The PROBING tab says when some are missing. **LOAD DEFAULT** brings the original back, and **UPDATE ALL SCRIPTS** replaces every script that differs from this version of FlexiSender
+- The routines are grblHAL macros (`probe_*.macro`) that run on the controller. Install them once with **INSTALL PROBING SCRIPTS** on the [MACROS tab](#macros), where you can also edit them. **SCRIPTS** on the PROBING tab goes there, and a message says when some are missing. **LOAD DEFAULT** brings the original of the selected script back, and **UPDATE PROBING SCRIPTS** replaces every script that differs from this version of FlexiSender
 - Every upload is checked. If one is interrupted, the script may be left empty, so upload it again. Without YMODEM, use **SAVE A COPY** and put the files on the card yourself
 - **Rotate the WCS to the measured angle** is an option of the edge angle and corner + angle routines. It sets X, Y and Z zero on the probed edge or corner and turns the WCS, so a program follows the stock as it lies. An earlier rotation is cleared at the start
   - Needs firmware built with `ROTATION_ENABLE` that reports the angle as `WCR:`, which grblHAL's own releases don't yet. On other firmware FlexiSender stops with an error, and the position is only right again after clearing the rotation and a reset

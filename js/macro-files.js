@@ -342,11 +342,14 @@ function macRender() {
   ed.placeholder = unread ? 'Not read from the card yet' : ['button', 'jog3k'].includes(group.id) ? '(TITLE: Name of the macro)' : '';
 
   const show = (id, on) => { el(id).style.display = on ? '' : 'none'; };
-  show('macScriptBar', group.id === 'probe');
   show('macDefaultBtn', isScript);
   show('macStarter', group.id === 'button' || group.id === 'jog3k');
   const set = (id, disabled) => { el(id).disabled = disabled; };
-  ['macRefreshBtn', 'macNewBtn', 'macAddBtn', 'macInstallBtn', 'macUpdateBtn'].forEach(id => set(id, prbFileBusy));
+  ['macRefreshBtn', 'macNewBtn', 'macAddBtn', 'macUpdateBtn'].forEach(id => set(id, prbFileBusy));
+  // INSTALL stands out while scripts are missing, and has nothing to do once all are there
+  const missing = macMissingScripts().length;
+  el('macInstallBtn').classList.toggle('primary', missing > 0);
+  set('macInstallBtn', prbFileBusy || !!macFiles && !missing);
   ['macSaveBtn', 'macStarter', 'macOpenBtn', 'macDefaultBtn'].forEach(id => set(id, prbFileBusy || unread));
   set('macCopyBtn', unread);
   set('macUndoBtn', prbFileBusy || !(macSel in macDrafts || macSel in macNew));
