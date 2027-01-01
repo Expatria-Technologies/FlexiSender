@@ -219,7 +219,8 @@ function prbShowPage(id) {
   prbPage = id;
   const page = PRB_PAGES.find(p => p.id === id);
   prbEl('prbPages').innerHTML = PRB_PAGES.map(p =>
-    `<button class="prb-page-btn${p.id === id ? ' active' : ''}" onclick="prbShowPage('${p.id}')">${esc(p.name)}</button>`).join('');
+    `<button class="prb-page-btn${p.id === id ? ' active' : ''}" onclick="prbShowPage('${p.id}')">${esc(p.name)}</button>`).join('') +
+    '<button class="prb-page-btn" onclick="macShowScripts()" title="Install, update and edit the scripts on the MACROS tab">Scripts</button>';
   if (!page.items.includes(prbItem) && !probeBusy()) prbItem = page.items[0];
   prbEl('prbNote').textContent = page.note;
   prbEl('prbGrid').innerHTML = page.items.map((it, i) => it
@@ -310,6 +311,7 @@ function probeOnStatus(parts) {
   const pins = pn ? pn.slice(3) : '';
   prbTriggered = pins.includes('P');
   prbShowTurn();
+  prbShowWarning();
   prbEl('prbLed').classList.toggle('on', prbTriggered);
   // O is grblHAL's own probe disconnected flag, set by an input pin or command 0xA4
   prbEl('prbLedText').textContent = pins.includes('O')
@@ -335,9 +337,14 @@ function prbShowWarning() {
   else if (connected && prbNewOpt && !prbNewOpt.includes('EXPR'))
     text = 'This firmware was built without expression support (NGC_EXPRESSIONS_ENABLE). The probing scripts cannot run without it.';
   const missing = text ? 0 : macMissingScripts().length, all = Object.keys(PRB_DEFAULTS).length;
-  if (missing) text = missing === all ? 'The probing scripts are not on the card yet.' : `${missing} of ${all} probing scripts are not on the card.`;
+  if (missing) text = missing === all ? 'The probing scripts were not found on the controller. Probing needs them.'
+    : `${missing} of ${all} probing scripts were not found on the controller. Probing needs all of them.`;
+  else if (!text && connected && macFailed) text = 'The SD card could not be read, so the probing scripts were not found. Check the card, then open this tab again.';
+  else if (!text && connected && prbNewOpt && !macFiles && prbEl('stateText').textContent !== 'IDLE') text = 'The probing scripts will be checked once the machine is idle.';
+  prbEl('prbWarnInstall').disabled = prbFileBusy;
+  if (prbEl('prbWarnText').textContent === text) return;
   prbEl('prbWarnText').textContent = text;
-  prbEl('prbWarnBtn').style.display = missing ? '' : 'none';
+  prbEl('prbWarnInstall').style.display = missing ? '' : 'none';
   prbEl('prbWarn').style.display = text ? 'flex' : 'none';
 }
 
@@ -389,7 +396,7 @@ function prbSend(run, line, opts) {
 function prbErrorText(e, macro) {
   if (e.message === 'error:20' && prbItem.turns && prbTurn && prbMode === 0) return 'error:20. Rotating the WCS needs firmware built with ROTATION_ENABLE.';
   // Current scripts only refuse a rotated WCS when they are started without this page
-  if (/WCS is rotated/.test(prbLastError)) return 'The scripts on the controller are too old for a rotated WCS. Use UPDATE ALL SCRIPTS on the MACROS tab, or clear the rotation.';
+  if (/WCS is rotated/.test(prbLastError)) return 'The scripts on the controller are too old for a rotated WCS. Use UPDATE PROBING SCRIPTS on the MACROS tab, or clear the rotation.';
   if (prbLastError) return prbLastError;
   if (e.message === 'ALARM:4') return 'ALARM:4. The probe was already triggered at the start of a move. The XY or Z clearance may be too small.';
   if (/^error:(39|60|64|84)$/.test(e.message)) return `${e.message}. ${macro}.macro could not be opened. Install the probing scripts on the MACROS tab and check that the card is mounted.`;

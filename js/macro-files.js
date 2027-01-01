@@ -39,6 +39,8 @@ const MAC_GROUPS_KEY = 'fs-macro-groups';
 
 let macFiles = null;         // key → { path, size, text }, null until read. No text: not read yet
 let macRead = false;         // the card was read, or could not be, since connecting
+let macFailed = false;       // the last read failed
+let macCheckDue = false;     // the PROBING tab was opened, so look at the card again
 let macDrafts = {};          // key → edited text not uploaded yet
 let macNew = {};             // key → name of a macro that was added here and is not on the card
 let macSel = 'button1.macro';
@@ -102,14 +104,15 @@ function macShowsText(key) { return ['jog3k', 'probe'].includes(macGroup(key).id
 // auto: a read that the user did not ask for
 function macLoad(auto) {
   return macJob('Reading the macros…', async () => {
-    macRead = true;
+    macRead = true; macCheckDue = false;
     macTried.clear();
     try {
       const files = await macList(auto), all = !auto || macTabOpen();
       for (const key in files) if (macSlot(macLeaf(key)) >= 0 || all && macShowsText(key)) await macReadText(files, key);
-      macFiles = files;
+      macFiles = files; macFailed = false;
     } catch(e) {
       if (e.message === 'Stopped') macRead = false;   // try again later
+      else { macFiles = null; macFailed = true; }
       throw e;
     }
     Object.keys(macNew).forEach(key => { if (macFile(key)) delete macNew[key]; });
@@ -131,15 +134,22 @@ function macReadShown() {
   });
 }
 
+// The PROBING tab was opened. The card may have been changed or taken out since it was read
+function macCheckCard() {
+  if (!connected) return;
+  macCheckDue = true;
+  macReadWhenFree();
+}
+
 // Called with each status report
 function macReadWhenFree() {
   if (!prbNewOpt || !macReady() || sentQueue.length || settingsLoading() || ttPhase !== 'idle') return;
-  if (!macRead) macLoad(true);
+  if (!macRead || macCheckDue) macLoad(true);
   else macReadShown();
 }
 
 function macFilesOnClose() {
-  macFiles = null; macRead = false;   // the next connection may be to another controller
+  macFiles = null; macRead = macFailed = macCheckDue = false;   // the next connection may be to another controller
   macTried.clear();
   macStatus('');
 }
@@ -342,11 +352,14 @@ function macRender() {
   ed.placeholder = unread ? 'Not read from the card yet' : ['button', 'jog3k'].includes(group.id) ? '(TITLE: Name of the macro)' : '';
 
   const show = (id, on) => { el(id).style.display = on ? '' : 'none'; };
-  show('macScriptBar', group.id === 'probe');
   show('macDefaultBtn', isScript);
   show('macStarter', group.id === 'button' || group.id === 'jog3k');
   const set = (id, disabled) => { el(id).disabled = disabled; };
-  ['macRefreshBtn', 'macNewBtn', 'macAddBtn', 'macInstallBtn', 'macUpdateBtn'].forEach(id => set(id, prbFileBusy));
+  ['macRefreshBtn', 'macNewBtn', 'macAddBtn', 'macUpdateBtn'].forEach(id => set(id, prbFileBusy));
+  // INSTALL stands out while scripts are missing, and has nothing to do once all are there
+  const missing = macMissingScripts().length;
+  el('macInstallBtn').classList.toggle('primary', missing > 0);
+  set('macInstallBtn', prbFileBusy || !!macFiles && !missing);
   ['macSaveBtn', 'macStarter', 'macOpenBtn', 'macDefaultBtn'].forEach(id => set(id, prbFileBusy || unread));
   set('macCopyBtn', unread);
   set('macUndoBtn', prbFileBusy || !(macSel in macDrafts || macSel in macNew));

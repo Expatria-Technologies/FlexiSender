@@ -901,7 +901,7 @@
 <div class="tab-panel" id="tabpanel-probing" style="flex-direction:column;overflow:hidden;">
   <div class="prb-warn" id="prbWarn">
     <span id="prbWarnText"></span>
-    <button class="tb-btn" id="prbWarnBtn" onclick="macShowScripts()">OPEN THE MACROS TAB</button>
+    <button class="tb-btn primary" id="prbWarnInstall" style="display:none" onclick="prbInstallMissing('prbStatus')">INSTALL PROBING SCRIPTS</button>
   </div>
   <div class="prb-outer">
     <div class="prb-side" id="prbParams"></div>
@@ -955,6 +955,8 @@
       <button class="tb-btn" id="macNewBtn" onclick="macAddTyped()">NEW MACRO</button>
       <button class="tb-btn" id="macAddBtn" onclick="document.getElementById('macAddInput').click()">ADD LOCAL FILE</button>
       <input type="file" id="macAddInput" style="display:none" onchange="macAddFile(this)">
+      <button class="tb-btn" id="macInstallBtn" onclick="prbInstallMissing()">INSTALL PROBING SCRIPTS</button>
+      <button class="tb-btn" id="macUpdateBtn" onclick="prbUpdateAll()">UPDATE PROBING SCRIPTS</button>
       <div class="prb-status" id="macStatus"></div>
     </div>
     <div class="prb-files">
@@ -962,10 +964,6 @@
       <div class="prb-edit">
         <div class="mac-title" id="macTitle"></div>
         <div class="mac-note" id="macNote"></div>
-        <div class="prb-bar" id="macScriptBar">
-          <button class="tb-btn primary" id="macInstallBtn" onclick="prbInstallMissing()">INSTALL MISSING SCRIPTS</button>
-          <button class="tb-btn" id="macUpdateBtn" onclick="prbUpdateAll()">UPDATE ALL SCRIPTS</button>
-        </div>
         <textarea id="macEditor" spellcheck="false" oninput="macEdited()" aria-label="Macro text"></textarea>
         <div class="prb-bar">
           <button class="tb-btn success" id="macSaveBtn" onclick="macSave()">UPLOAD TO CONTROLLER</button>

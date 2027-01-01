@@ -183,7 +183,7 @@ async function prbFileJob(text, job, statusId, quiet = false) {
   catch(e) {
     const text = codeExplain(e.message);
     prbFileStatus(text, 'err', statusId);
-    log(quiet ? 'info' : 'err', ({ macStatus: 'Macros: ', mstStatus: 'Machine settings: ', sdStatus: 'SD card: ' }[statusId]) + text);
+    log(quiet ? 'info' : 'err', ({ macStatus: 'Macros: ', mstStatus: 'Machine settings: ', sdStatus: 'SD card: ', prbStatus: 'Probing: ' }[statusId]) + text);
   }
   prbFileBusy = false;
   prbRenderButtons();

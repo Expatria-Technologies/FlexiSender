@@ -25,3 +25,8 @@
   .prb-edit { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .prb-edit textarea { flex: 1; resize: none; white-space: pre; font-family: var(--mono); font-size: 13px; line-height: 1.5; background: var(--surface); color: var(--text); border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 10px; outline: none; }
   .prb-edit textarea:focus { border-color: var(--accent); }
+  @media (max-width: 640px) {
+    .mac-page .prb-files { flex-direction: column; flex-shrink: 0; }
+    .mac-list { width: auto; height: 240px; }
+    .mac-page .prb-edit textarea { flex: none; height: 300px; }
+  }

@@ -13,4 +13,5 @@ function switchTab(tab) {
   if (tab === 'camera' && !_camTabInited) { _camTabInited = true; initCameraTab(); }
   if (tab === 'tooltable') loadToolTable();
   if (tab === 'macros') macReadWhenFree();
+  if (tab === 'probing') macCheckCard();
 }
