@@ -107,6 +107,7 @@ function gcRefuse(st, text) { if (!st.refuse) st.refuse = { line: st.line, text 
 // Carries out one line on the state and returns its tokens. draw is optional, and is told
 // about every move: used(wcs), reach(axis, v), move(from, to, rapid) and
 // arc(from, end, words, clockwise), which returns false if grblHAL would reject the arc.
+// hole(x, y, r, bottom) is optional and comes before the moves of each drilled hole.
 function gcStep(st, raw, draw) {
   st.line++;
   const t = gcParse(raw);
@@ -213,6 +214,7 @@ function gcMove(st, { words, gs }, oldMotion, draw) {
         if (stepY) draw.reach('Y', hy);
         draw.reach('Z', rZ); draw.reach('Z', bottomZ);
       }
+      if (draw && draw.hole) draw.hole(hx, hy, rZ, bottomZ);
       if (st.z < rZ) gcGo(st, st.x, st.y, rZ, true, draw);   // climb to R plane before moving sideways
       gcGo(st, hx, hy, st.z, true, draw);              // rapid to hole position
       gcGo(st, hx, hy, rZ, true, draw);                // rapid down to R plane
@@ -246,6 +248,43 @@ function gcMove(st, { words, gs }, oldMotion, draw) {
     if ('Z' in words) draw.reach('Z', nz);
   }
   gcGo(st, nx, ny, nz, st.motion === 0, draw);
+}
+
+// Arc from start to end, both { X, Y, Z }, the way grblHAL works it out (gcode.c, mc_arc).
+// Returns the axes of its plane (a, b) and the one across it (lin), its centre, radius, start angle
+// and sweep (counterclockwise, in radians), or null if grblHAL would reject the arc.
+function gcArc(st, start, end, words, clockwise) {
+  const [a, b, lin, offA, offB] = st.plane === 18 ? ['Z', 'X', 'Y', 'K', 'I']
+                                : st.plane === 19 ? ['Y', 'Z', 'X', 'J', 'K']
+                                :                ['X', 'Y', 'Z', 'I', 'J'];
+  const da = end[a] - start[a], db = end[b] - start[b];
+  let i, j;
+  if ('R' in words) {
+    const d2 = da * da + db * db;
+    let h = 4 * words.R * words.R - d2;
+    if (!(a in words || b in words) || d2 === 0 || h < -0.0001) return null;
+    h = Math.sqrt(Math.max(h, 0) / d2);
+    if (clockwise !== (words.R < 0)) h = -h; // negative R asks for the arc over 180°
+    i = (da - db * h) / 2;
+    j = (db + da * h) / 2;
+  } else {
+    if (!(offA in words || offB in words)) return null;
+    i = words[offA] || 0;
+    j = words[offB] || 0;
+    const r0 = Math.hypot(i, j), diff = Math.abs(Math.hypot(da - i, db - j) - r0);
+    if (diff > 0.5 || (diff > 0.005 && diff > 0.001 * r0)) return null;
+  }
+  let turns = 1;
+  if ('P' in words) {
+    turns = words.P;
+    if (!Number.isInteger(turns) || turns < 1) return null;
+  }
+
+  const ta = da - i, tb = db - j;
+  let sweep = Math.atan2(-i * tb + j * ta, -i * ta - j * tb); // counterclockwise, -π to π
+  if (clockwise) sweep -= 2 * Math.PI * (sweep < -5e-7 ? turns - 1 : turns);
+  else           sweep += 2 * Math.PI * (sweep >  5e-7 ? turns - 1 : turns);
+  return { a, b, lin, ca: start[a] + i, cb: start[b] + j, radius: Math.hypot(i, j), a0: Math.atan2(-j, -i), sweep };
 }
 
 function gcGo(st, nx, ny, nz, rapid, draw) {

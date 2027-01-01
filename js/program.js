@@ -72,6 +72,7 @@ function processGcode(text, name, size) {
   text.split('\n').forEach((l,i)=>{ l=l.trim(); if(l) { gcodeLines.push(l); gcodeLineNos.push(i+1); } });
   lineHead=0; segmentIndex=0; jobLast=null; jobWcs=null; executedFrom=0;
   slReset();
+  hmOnProgram(text, name, size);
   sdOnProgram(text, name, size);
   document.getElementById('fileName').textContent=name;
   updateProgress(0,gcodeLines.length);

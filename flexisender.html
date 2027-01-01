@@ -908,9 +908,37 @@
     <div class="prb-main">
       <div class="prb-pages" id="prbPages"></div>
       <div class="prb-page">
+        <div class="prb-note" id="prbNote"></div>
         <div id="prbTiles">
-          <div class="prb-note" id="prbNote"></div>
           <div class="prb-grid" id="prbGrid"></div>
+        </div>
+        <div id="hmPage" style="display:none">
+          <div class="hm-fields">
+            <div>
+              <div class="prb-title">Area to probe</div>
+              <div id="hmArea"></div>
+              <button class="tb-btn" id="hmLimitsBtn" onclick="hmFromLimits()">SET FROM PROGRAM LIMITS</button>
+            </div>
+            <div>
+              <div class="prb-title">Grid</div>
+              <div id="hmGrid"></div>
+              <label class="prb-turn"><input type="checkbox" id="hmLock" onchange="hmSetOption('lock', this.checked)">Same size in X and Y</label>
+            </div>
+            <div>
+              <div class="prb-title">Options</div>
+              <label class="prb-turn"><input type="checkbox" id="hmPause" onchange="hmSetOption('pause', this.checked)">Pause before each point</label>
+              <label class="prb-turn"><input type="checkbox" id="hmZero" onchange="hmSetOption('zero', this.checked)">Set Z = 0 at X0 Y0</label>
+            </div>
+          </div>
+          <div class="prb-note" id="hmInfo"></div>
+          <div class="hm-buttons">
+            <button class="tb-btn primary" id="hmApplyBtn" onclick="hmApplyToProgram()">APPLY TO PROGRAM</button>
+            <button class="tb-btn" id="hmRemoveBtn" onclick="hmRemoveFromProgram()">REMOVE FROM PROGRAM</button>
+            <button class="tb-btn" id="hmLoadBtn" onclick="document.getElementById('hmFile').click()">LOAD MAP</button>
+            <button class="tb-btn" id="hmSaveBtn" onclick="hmSave()">SAVE MAP</button>
+            <input type="file" id="hmFile" style="display:none" onchange="hmLoad(this)">
+          </div>
+          <div class="hm-view" id="hmView"><canvas id="hmCanvas" role="img" aria-label="Height map seen from above"></canvas></div>
         </div>
       </div>
     </div>
@@ -929,13 +957,16 @@
         <span id="prbTurnedText"></span>
         <button class="tb-btn" id="prbTurnClear" onclick="prbClearTurn()">CLEAR ROTATION</button>
       </div>
-      <div class="opt-field-label" style="margin-top:8px">After probing</div>
-      <div class="prb-seg">
-        <button id="prbModeSet" onclick="prbSetMode(0)">Set work zero</button>
-        <button id="prbModeMeasure" onclick="prbSetMode(1)">Measure only</button>
+      <div id="prbMode">
+        <div class="opt-field-label" style="margin-top:8px">After probing</div>
+        <div class="prb-seg">
+          <button id="prbModeSet" onclick="prbSetMode(0)">Set work zero</button>
+          <button id="prbModeMeasure" onclick="prbSetMode(1)">Measure only</button>
+        </div>
       </div>
       <label class="prb-turn" id="prbTurnRow" style="display:none"><input type="checkbox" id="prbTurn" onchange="prbSetTurn(this.checked)">Rotate the WCS to the measured angle</label>
       <button class="tb-btn success" id="prbStart" onclick="prbStartRoutine()"><span class="ico ico-run" aria-hidden="true"></span>START PROBING</button>
+      <button class="tb-btn primary" id="hmNextBtn" style="display:none" onclick="hmNext()">PROBE NEXT POINT</button>
       <button class="tb-btn danger" id="prbStop" onclick="stopJob()" disabled><span class="ico ico-stop" aria-hidden="true"></span>STOP</button>
       <div class="prb-status" id="prbStatus"></div>
       <div class="prb-title">Probe input</div>
@@ -1273,6 +1304,8 @@
 <script src="js/keyboard.js"></script>
 <script src="js/options.js"></script>
 <script src="js/probing.js"></script>
+<script src="js/height-map.js"></script>
+<script src="js/height-map-apply.js"></script>
 <script src="js/signals.js"></script>
 <script src="js/file-transfer.js"></script>
 <script src="js/probing-scripts.js"></script>
