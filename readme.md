@@ -196,7 +196,7 @@ The eight FlexiSender macros are for simple things such as a spindle warm-up:
 
 ## Controller settings
 
-The **SETTINGS: GRBL** tab reads the settings, their groups and descriptions from the controller (`$EG`, `$ESH`, `$ES`, `$$`) and shows each with a fitting control, such as a switch, checkboxes, a list or a number with its range. Changes are yellow until you write them, one by one or all at once.
+The **SETTINGS: GRBL** tab reads the settings, their groups and descriptions from the controller (`$EG`, `$ESH`, `$ES`, `$$`) and shows each with a fitting control, such as a switch, checkboxes, a list or a number with its range. Changes are yellow until you write them, one by one or all at once. The settings are read again after each new connection, because another board can have other ones. Search takes a name, a word from the description or a number, such as `$341`.
 
 **BACKUP** and **RESTORE** use the same files as ioSender:
 

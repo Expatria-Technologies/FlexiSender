@@ -47,6 +47,8 @@ function settingsLoading() { return esPhase !== 'idle' && esPhase !== 'done'; }
 function loadSettings() {
   if (!connected) { log('info', 'Connect first'); return; }
   if (running || controllerBusy()) { log('info', (controllerBusy() || 'A job is running') + '. Read this again when it is over'); return; }
+  const unsaved = Object.keys(settingsDirty);
+  if (unsaved.length) log('info', 'Settings read again. Changes that were not written are gone: ' + unsaved.map(id => '$' + id).join(', '));
   settingsGroups = {}; settingsDefs = {}; settingsValues = {};
   settingsDirty = {}; activeGroupId = null; settingsLoaded = false;
   document.getElementById('settingsStatus').textContent = 'Reading groups\u2026';
@@ -55,6 +57,18 @@ function loadSettings() {
   document.getElementById('settingsContent').innerHTML = '';
   esPhase = 'groups'; esPendingOks = 1;
   cmdSend('$EG');
+}
+
+// What was read belongs to the board of the last connection. Another board, or the same one with a card in it, can
+// have other settings: grblHAL leaves out $341 to $346 while a tc.macro handles M6
+function settingsOnOpen() {
+  esPhase = 'idle'; settingsLoaded = false;
+}
+
+// Once the setup is read after connecting. On the other tabs, the settings are read when their tab opens
+function settingsOnReady() {
+  if (settingsLoaded || settingsLoading() || !document.getElementById('tabpanel-settings').classList.contains('active')) return;
+  loadSettings();
 }
 
 // ── Intercept during load ─────────────────────────────────────────────────────
@@ -209,7 +223,7 @@ function renderSettingsUI() {
   document.getElementById('btnWriteAll').disabled = false;
 
   const first = grpEl.querySelector('.sg-item');
-  if (first) { first.classList.add('active'); activeGroupId = parseInt(first.dataset.gid); showGroup(activeGroupId); }
+  if (first) { first.classList.add('active'); activeGroupId = parseInt(first.dataset.gid); filterSettings(document.getElementById('settingsSearch').value); }
 }
 
 function showGroup(gid) {
@@ -230,7 +244,7 @@ function renderGroupContent(gid, filter) {
     const q = filter.toLowerCase();
     defs = defs.filter(d =>
       d.name.toLowerCase().includes(q) ||
-      String(d.id).includes(q) ||
+      ('$' + d.id).includes(q) ||
       (d.description||'').toLowerCase().includes(q)
     );
   }

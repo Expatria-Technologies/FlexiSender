@@ -211,6 +211,7 @@ function onOpen() {
   rxInFlight = 0;
   sentQueue.length = 0;
   wcsTable = {}; wcsStale = true; wmReset();
+  settingsOnOpen();
   _rxBuf = '';
   setStatus('connected');
   log('info', connMode === 'serial' ? 'Serial connected' : 'WebSocket connected');
@@ -264,6 +265,7 @@ function connOnStatus(parts) {
     vpReadTravel();
     await tcReadSetup();
     connStep = '';
+    settingsOnReady();
   });
 }
 
@@ -485,12 +487,6 @@ function parseResponse(raw) {
     }
     log('info', raw); return;
   }
-
-  // [SETTING:...] lines from $ES arriving outside of esPhase guard
-  if (raw.startsWith('[SETTING:')) { tryParseSettingLine(raw); return; }
-
-  // Legacy $N=value lines from $$ outside of esPhase (e.g. user types $$)
-  if (raw.match(/^\$\d+=/) ) { tryParseSettingLine(raw); log('rx', raw); return; }
 
   // Welcome message: the controller has reset, which puts it back in G54 without
   // reporting it. 0x87 asks for a full status report, including WCS: and WCO:.
