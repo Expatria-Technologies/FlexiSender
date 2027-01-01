@@ -95,7 +95,7 @@ function stfBackup() {
     stfStatus('Backing up…');
     const info = stfParseInfo(await stfRead('$I+'));
     const defs = await stfRead('$ES'), values = await stfRead('$+'), startup = await stfRead('$N');
-    const params = await stfRead('$#');
+    const params = [...new Set(await stfRead('$#'))];   // the list can come more than once, see offsetsOnLine()
     fileDownload('settings.txt', stfSettingsText(info, defs, values, startup));
     // A second download in the same moment is dropped by some browsers
     await new Promise(r => setTimeout(r, 500));
