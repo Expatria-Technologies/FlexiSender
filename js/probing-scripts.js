@@ -1,17 +1,18 @@
 // ── Probing scripts that come with FlexiSender ────────────────────────────────
 const PRB_DEFAULTS = {};     // file name → text, filled in by the files in probing-scripts/
 
-function prbInstallMissing() {
-  return macJob('Installing…', async () => {
+// statusId: the status line that shows how it goes
+function prbInstallMissing(statusId = 'macStatus') {
+  return prbFileJob('Installing…', async () => {
     prbCheckUpload();
     macFiles = await macList(true);
     const missing = macMissingScripts();
     for (const [i, f] of missing.entries()) {
-      macStatus(`Uploading ${f} (${i + 1} of ${missing.length})…`, 'run');
+      prbFileStatus(`Uploading ${f} (${i + 1} of ${missing.length})…`, 'run', statusId);
       await macUpload(macFind(f) || f, PRB_DEFAULTS[f]);
     }
     return missing.length ? `${missing.length} scripts installed and checked` : 'Nothing to install. Scripts already on the controller were left as they are.';
-  });
+  }, statusId);
 }
 
 // Brings every script to the default text. A routine that corrects its zero for a rotated WCS relies on

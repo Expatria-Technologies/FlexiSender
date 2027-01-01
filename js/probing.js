@@ -311,6 +311,7 @@ function probeOnStatus(parts) {
   const pins = pn ? pn.slice(3) : '';
   prbTriggered = pins.includes('P');
   prbShowTurn();
+  prbShowWarning();
   prbEl('prbLed').classList.toggle('on', prbTriggered);
   // O is grblHAL's own probe disconnected flag, set by an input pin or command 0xA4
   prbEl('prbLedText').textContent = pins.includes('O')
@@ -336,9 +337,14 @@ function prbShowWarning() {
   else if (connected && prbNewOpt && !prbNewOpt.includes('EXPR'))
     text = 'This firmware was built without expression support (NGC_EXPRESSIONS_ENABLE). The probing scripts cannot run without it.';
   const missing = text ? 0 : macMissingScripts().length, all = Object.keys(PRB_DEFAULTS).length;
-  if (missing) text = missing === all ? 'The probing scripts are not on the card yet.' : `${missing} of ${all} probing scripts are not on the card.`;
+  if (missing) text = missing === all ? 'The probing scripts were not found on the controller. Probing needs them.'
+    : `${missing} of ${all} probing scripts were not found on the controller. Probing needs all of them.`;
+  else if (!text && connected && macFailed) text = 'The SD card could not be read, so the probing scripts were not found. Check the card, then open this tab again.';
+  else if (!text && connected && prbNewOpt && !macFiles && prbEl('stateText').textContent !== 'IDLE') text = 'The probing scripts will be checked once the machine is idle.';
+  prbEl('prbWarnInstall').disabled = prbFileBusy;
+  if (prbEl('prbWarnText').textContent === text) return;
   prbEl('prbWarnText').textContent = text;
-  prbEl('prbWarnBtn').style.display = missing ? '' : 'none';
+  prbEl('prbWarnInstall').style.display = missing ? '' : 'none';
   prbEl('prbWarn').style.display = text ? 'flex' : 'none';
 }
 
