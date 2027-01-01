@@ -413,7 +413,7 @@ function parseResponse(raw) {
   // Status report — real-time push, not tied to any sent command
   if (raw.startsWith('<') && raw.endsWith('>')) { parseStatus(raw.slice(1, -1)); return; }
 
-  if (stfOnLine(raw) || placeOnLine(raw)) return;
+  if (offsetsOnLine(raw) || stfOnLine(raw) || placeOnLine(raw)) return;
 
   // ok / error answers the oldest entry in sentQueue and frees its bytes
   const answer = raw === 'ok' || raw.startsWith('error:');
@@ -496,6 +496,32 @@ function parseResponse(raw) {
     log('info', raw); return;
   }
   log('rx', raw);
+}
+
+// When a stored offset can't be read, for example after a firmware update, grblHAL sets it to zero and ends the
+// list of $# early with error:7. That is not the answer, an ok still follows. The next $# gets past that
+// offset, so it is sent again, for each offset at most once. Returns true if nothing else should see the line
+const OFFSETS_STORED = [...WCS_NAMES, 'G28', 'G30', 'G92'];
+
+function offsetsOnLine(raw) {
+  const sent = sentQueue[0];
+  if (!sent || sent.line.trim() !== '$#') return false;
+  const listed = raw.match(/^\[(G[\d.]+):/);
+  if (listed) sent.listed = listed[1];
+  if (raw === 'error:7') {
+    sent.failed = OFFSETS_STORED[OFFSETS_STORED.indexOf(sent.listed) + 1];
+    log('err', `The controller could not read the stored offset of ${sent.failed}, and has set it to zero`);
+    return true;
+  }
+  if (raw !== 'ok' || !sent.failed) return false;
+  sentQueue.shift();
+  rxInFlight = Math.max(0, rxInFlight - sent.bytes);
+  gcodeLocked = false; lastAnswer = raw;
+  const { line, bytes, done, listed: last, failed, ...tag } = sent;
+  tag.again = (tag.again || 0) + 1;
+  if (tag.again <= OFFSETS_STORED.length) cmdSend(line, done, tag);
+  else if (done) done('error:7');
+  return true;
 }
 
 function parseStatus(s) {

@@ -305,7 +305,7 @@ function hmDraw() {
   const same = (a, b) => ['xMin', 'xMax', 'yMin', 'yMax'].every(k => Math.abs(a[k] - b[k]) < 0.002) && a.nx === b.nx && a.ny === b.ny;
   if (hmMap && !hmRun && (!map || same(map, hmMap))) map = hmMap;
   const g = canvas.getContext('2d'), sharp = window.devicePixelRatio || 1;
-  const left = 58, right = 24, above = 18, below = 30, w = map ? map.xMax - map.xMin : 1, h = map ? map.yMax - map.yMin : 1;
+  const left = 58, right = 34, above = 18, below = 30, w = map ? map.xMax - map.xMin : 1, h = map ? map.yMax - map.yMin : 1;
   const scale = Math.min((width - left - right) / w, 460 / h), height = Math.max(20, h * scale) + above + below;
   canvas.width = width * sharp; canvas.height = height * sharp;
   canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
@@ -336,13 +336,13 @@ function hmDraw() {
   }
 
   const stepX = w * scale / (map.nx - 1), stepY = h * scale / (map.ny - 1), size = Math.max(1, Math.min(4, Math.min(stepX, stepY) / 4));
-  const labels = stepX > 54 && stepY > 26;
+  const labels = stepX > 54 && stepY > 26, inside = stepX > 90;   // room to keep those at the sides inside the map
   g.font = `13px ${css('--mono')}`; 
   for (let i = 0; i < map.nx; i++) for (let j = 0; j < map.ny; j++) {
     const p = hmPoint(map, i, j), z = map.z[i * map.ny + j], x = px(p.x), y = py(p.y);
     g.fillStyle = z === undefined ? css('--text3') : probed.length < map.nx * map.ny ? `rgb(${hmColor(z, largest)})` : css('--text');
     g.beginPath(); g.arc(x, y, size, 0, 2 * Math.PI); g.fill();
-    if (labels && z !== undefined) { g.fillStyle = css('--text'); g.textAlign = i === 0 ? 'left' : i === map.nx - 1 ? 'right' : 'center'; g.fillText(hmSigned(z), x + (i === 0 ? 7 : i === map.nx - 1 ? -7 : 0), y + (j === map.ny - 1 ? 17 : -8)); }
+    if (labels && z !== undefined) { g.fillStyle = css('--text'); const side = !inside ? 0 : i === 0 ? 1 : i === map.nx - 1 ? -1 : 0; g.textAlign = ['right', 'center', 'left'][side + 1]; g.fillText(hmSigned(z), x + 7 * side, y + (j === map.ny - 1 ? 17 : -8)); }
   }
   g.fillStyle = css('--text2');
   g.textAlign = 'left'; g.fillText('X ' + +map.xMin.toFixed(2), left, height - 8);
