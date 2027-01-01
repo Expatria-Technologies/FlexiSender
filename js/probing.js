@@ -35,6 +35,13 @@ const PRB_HINTS = {
   caldia: { label: 'True diameter (mm)',     def: 25 },
   calx:   { label: 'True X width (mm)',      def: 50 },
   caly:   { label: 'True Y width (mm)',      def: 50 },
+  // The height map, see height-map.js
+  hmx:    { label: 'X start (mm)',           def: 0 },
+  hmy:    { label: 'Y start (mm)',           def: 0 },
+  hmw:    { label: 'Width, X (mm)',          def: 50 },
+  hmh:    { label: 'Height, Y (mm)',         def: 50 },
+  hmgx:   { label: 'Grid size X (mm)',       def: 5 },
+  hmgy:   { label: 'Grid size Y (mm)',       def: 5 },
 };
 
 const PRB_RESULTS = {
@@ -154,6 +161,8 @@ const PRB_PAGES = [
     prbCornerAngle('Back left + angle', -1, 1), prbAngle('Back edge', 1, -1), prbCornerAngle('Back right + angle', 1, 1),
     prbAngle('Left edge', 0, 1), null, prbAngle('Right edge', 0, -1),
     prbCornerAngle('Front left + angle', -1, -1), prbAngle('Front edge', 1, 1), prbCornerAngle('Front right + angle', 1, -1) ] },
+  { id: 'map', name: 'Height map', note: 'Probe the surface on a grid, then adjust the Z values of the open program to follow it. For warped stock, circuit boards and engraving. X and Y are work coordinates in the active WCS.', items: [
+    { name: 'Height map', help: 'Start above the surface, clear of everything in the area, and within the max Z distance of its lowest point. The probe moves between the points at the height it starts from. Needs no scripts on the controller.', run: () => hmStart() } ] },
   { id: 'cal', name: 'Calibration', note: 'Measure something of known size, such as a ring gauge or a 1-2-3 block. The result goes into the calibration offset on the left.', items: [
     { name: 'Round boss', help: PRB_HELP.boss.replace(/ Sets.*/, ' ') + PRB_HELP.cal, macro: 'probe_calibrate', hints: ['caldia'], args: h => [0, h.caldia, h.caldia, 1], svg: PRB_DRAW.boss(true) },
     { name: 'Round pocket', help: PRB_HELP.wallX.replace(/ Sets.*/, ' ') + PRB_HELP.cal, macro: 'probe_calibrate', hints: ['caldia'], args: h => [1, h.caldia, h.caldia, 1], svg: PRB_DRAW.pocket(true, false) }, null,
@@ -205,7 +214,8 @@ function prbSetValue(key, input) {
   prbValues[key] = input.value;
   input.classList.remove('bad');
   prbSaveState();
-  if (!(key in PRB_HINTS)) mstTouch();
+  if (key.startsWith('hm')) hmOnInput(key);
+  else if (!(key in PRB_HINTS)) mstTouch();
 }
 
 function prbRender() {
@@ -225,6 +235,8 @@ function prbShowPage(id) {
   prbEl('prbNote').textContent = page.note;
   prbEl('prbGrid').innerHTML = page.items.map((it, i) => it
     ? `<button class="prb-tile${it === prbItem ? ' active' : ''}" onclick="prbSelect(${i})">${prbSvg(it.svg)}${esc(it.name)}</button>` : '<span></span>').join('');
+  prbEl('prbTiles').style.display = id === 'map' ? 'none' : '';
+  prbEl('hmPage').style.display = id === 'map' ? '' : 'none';
   prbRenderItem();
 }
 
@@ -252,6 +264,8 @@ function prbRenderButtons() {
   prbEl('prbTurnRow').style.display = prbItem.turns ? '' : 'none';
   prbEl('prbTurn').checked = prbTurn;
   prbEl('prbTurn').disabled = busy || prbMode === 1;
+  prbEl('prbMode').style.display = prbItem.run ? 'none' : '';
+  hmRenderButtons();
 }
 
 // ── WCS rotation ──────────────────────────────────────────────────────────────
@@ -312,6 +326,7 @@ function probeOnStatus(parts) {
   prbTriggered = pins.includes('P');
   prbShowTurn();
   prbShowWarning();
+  hmOnPins(pins);
   prbEl('prbLed').classList.toggle('on', prbTriggered);
   // O is grblHAL's own probe disconnected flag, set by an input pin or command 0xA4
   prbEl('prbLedText').textContent = pins.includes('O')
@@ -327,6 +342,8 @@ function probeOnMessage(raw) {
   if ((m = raw.match(/^\[MSG:PROBE:(\w+)=(-?[\d.]+)\]$/))) {
     prbRun.results[m[1]] = m[2];
     prbShowResults(prbRun.results);
+  } else if ((m = raw.match(/^\[PRB:([^:]+):(\d)\]$/))) {
+    prbRun.contact = { z: parseFloat(m[1].split(',')[2]) * reportUnit, hit: m[2] === '1' };
   } else if ((m = raw.match(/^\[MSG:Err(?:or)?:\s*(.*)\]$/))) prbLastError = m[1];
 }
 
@@ -399,12 +416,13 @@ function prbErrorText(e, macro) {
   if (/WCS is rotated/.test(prbLastError)) return 'The scripts on the controller are too old for a rotated WCS. Use UPDATE PROBING SCRIPTS on the MACROS tab, or clear the rotation.';
   if (prbLastError) return prbLastError;
   if (e.message === 'ALARM:4') return 'ALARM:4. The probe was already triggered at the start of a move. The XY or Z clearance may be too small.';
-  if (/^error:(39|60|64|84)$/.test(e.message)) return `${e.message}. ${macro}.macro could not be opened. Install the probing scripts on the MACROS tab and check that the card is mounted.`;
+  if (macro && /^error:(39|60|64|84)$/.test(e.message)) return `${e.message}. ${macro}.macro could not be opened. Install the probing scripts on the MACROS tab and check that the card is mounted.`;
   return codeExplain(e.message);
 }
 
 async function prbStartRoutine() {
   if (controllerBusy()) return;
+  if (prbItem.run) { prbItem.run(); return; }
   const item = prbItem, turn = !!item.turns && prbTurn && prbMode === 0;
   let lines;
   try {
@@ -420,13 +438,26 @@ async function prbStartRoutine() {
     lines.push(`o<${item.macro}> call` + item.args(hints).map(a => ` [${a}]`).join(''));
   } catch(e) { prbStatus(e.message, 'err'); return; }
 
+  await prbWork(item, async run => {
+    for (const line of lines) await prbSend(run, line);
+    if (run.results.CAL_OFFSET !== undefined) {
+      prbPutValue('cal', run.results.CAL_OFFSET);
+      mstTouch();
+    }
+    if (turn) await prbCheckTurn(run, parseFloat(run.results.EDGE_ANGLE));
+    return 'Done: ' + item.name + (turn ? `. ${wcsActive || 'The WCS'} now follows the stock.` : '');
+  }, lines[lines.length - 1]);
+}
+
+// Runs the steps of a routine, and shows the text they return or the error that ended them
+async function prbWork(item, steps, note) {
   const run = { results: {} };
   run.stopped = new Promise((_, reject) => { run.reject = reject; });
   prbRun = run; prbLastError = '';
   prbShowResults({});
   prbRenderButtons();
   prbStatus('Probing: ' + item.name + '…', 'run');
-  log('tx', lines[lines.length - 1]);
+  log('tx', note);
   try {
     // grblHAL refuses G-code after an error until it gets an empty line
     await prbSend(run, '');
@@ -434,13 +465,7 @@ async function prbStartRoutine() {
     await prbSend(run, '$#', { quiet: true, offsets: true });
     const at = wcsTable[wcsActive];
     if (at && at.turn) await prbCheckTurn(run, at.turn);
-    for (const line of lines) await prbSend(run, line);
-    if (run.results.CAL_OFFSET !== undefined) {
-      prbPutValue('cal', run.results.CAL_OFFSET);
-      mstTouch();
-    }
-    if (turn) await prbCheckTurn(run, parseFloat(run.results.EDGE_ANGLE));
-    prbStatus('Done: ' + item.name + (turn ? `. ${wcsActive || 'The WCS'} now follows the stock.` : ''), 'ok');
+    prbStatus(await steps(run), 'ok');
   } catch(e) {
     const text = prbErrorText(e, item.macro);
     prbStatus(text, 'err');

@@ -38,41 +38,11 @@ function parseGcodeToToolpath(lines, wcsShift) {
     else { if (v < l[0]) l[0] = v; if (v > l[1]) l[1] = v; }
   };
 
-  // Arc from start to end, the way grblHAL works it out (gcode.c, mc_arc).
   // Returns false, without drawing, if grblHAL would reject the arc.
   const drawArc = (start, end, words, clockwise) => {
-    const [a, b, lin, offA, offB] = st.plane === 18 ? ['Z', 'X', 'Y', 'K', 'I']
-                                  : st.plane === 19 ? ['Y', 'Z', 'X', 'J', 'K']
-                                  :                ['X', 'Y', 'Z', 'I', 'J'];
-    const da = end[a] - start[a], db = end[b] - start[b];
-    let i, j;
-    if ('R' in words) {
-      const d2 = da * da + db * db;
-      let h = 4 * words.R * words.R - d2;
-      if (!(a in words || b in words) || d2 === 0 || h < -0.0001) return false;
-      h = Math.sqrt(Math.max(h, 0) / d2);
-      if (clockwise !== (words.R < 0)) h = -h; // negative R asks for the arc over 180°
-      i = (da - db * h) / 2;
-      j = (db + da * h) / 2;
-    } else {
-      if (!(offA in words || offB in words)) return false;
-      i = words[offA] || 0;
-      j = words[offB] || 0;
-      const r0 = Math.hypot(i, j), diff = Math.abs(Math.hypot(da - i, db - j) - r0);
-      if (diff > 0.5 || (diff > 0.005 && diff > 0.001 * r0)) return false;
-    }
-    let turns = 1;
-    if ('P' in words) {
-      turns = words.P;
-      if (!Number.isInteger(turns) || turns < 1) return false;
-    }
-
-    const radius = Math.hypot(i, j), ca = start[a] + i, cb = start[b] + j;
-    const a0 = Math.atan2(-j, -i);
-    const ta = da - i, tb = db - j;
-    let sweep = Math.atan2(-i * tb + j * ta, -i * ta - j * tb); // counterclockwise, -π to π
-    if (clockwise) sweep -= 2 * Math.PI * (sweep < -5e-7 ? turns - 1 : turns);
-    else           sweep += 2 * Math.PI * (sweep >  5e-7 ? turns - 1 : turns);
+    const arc = gcArc(st, start, end, words, clockwise);
+    if (!arc) return false;
+    const { a, b, lin, ca, cb, radius, a0, sweep } = arc;
 
     // Limits: the start, the end, and every quadrant point the arc passes
     for (const k of [a, b]) { reach(k, start[k]); reach(k, end[k]); }

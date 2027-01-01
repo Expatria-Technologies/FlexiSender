@@ -48,6 +48,8 @@ A browser-based sender for grblHAL CNC controllers with a 3D toolpath view. Plai
 | `jog.js`, `overrides.js` | Jogging. Overrides, spindle and coolant |
 | `console.js`, `keyboard.js` | Console log, VERBOSE, ticks for executed job lines (`con`), and command line. Touch keyboard (`kbd`) |
 | `probing.js` | Probing tab and routines (`prb`), also `controllerBusy()` |
+| `height-map.js` | Height map page of the PROBING tab: probing a grid, files, drawing (`hm`) |
+| `height-map-apply.js` | Adding a height map to the Z values of a program (`hmApply`) |
 | `probing-scripts.js` | Installing and updating the scripts. Their default text is in `probing-scripts/` |
 | `file-transfer.js` | YMODEM upload, listing and reading files (`link`, `ymodem`) |
 | `macros.js` | The Macros tile, and the state of `$F=` runs (`mac`) |

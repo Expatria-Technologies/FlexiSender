@@ -47,3 +47,11 @@
   .prb-row span:first-child { color: var(--text2); font-family: var(--sans); font-size: 12px; }
   .prb-led { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--text3); margin-right: 8px; vertical-align: -1px; }
   .prb-led.on { background: #fff; }
+  .hm-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 6px 28px; max-width: 820px; margin-bottom: 12px; }
+  .hm-fields .prb-title { margin-top: 0; }
+  .hm-fields .prb-turn { margin-top: 0; }
+  .hm-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .hm-buttons .tb-btn, .hm-fields .tb-btn { padding: 10px 14px; }
+  .hm-buttons .tb-btn:disabled, .hm-fields .tb-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .hm-view { max-width: 820px; }
+  .hm-view canvas { display: block; }

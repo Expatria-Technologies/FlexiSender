@@ -140,7 +140,7 @@ Tap a tool on the **TOOL TABLE** tab or tile to open its buttons. One tap never 
 
 ## Probing
 
-Touch probe routines laid out like [Probe Basic](https://github.com/kcjengr/probe_basic): outside and inside corners, single edges, Z surface, bosses and pockets, ridges and valleys, edge angle (alone or with a corner), and probe calibration.
+Touch probe routines laid out like [Probe Basic](https://github.com/kcjengr/probe_basic): outside and inside corners, single edges, Z surface, bosses and pockets, ridges and valleys, edge angle (alone or with a corner), and probe calibration. A [height map](#height-map) makes a program follow an uneven surface.
 
 Pick a routine, start with the tip at the green dot, and choose **Set work zero** or **Measure only**. Distances and feeds are in mm.
 
@@ -155,6 +155,21 @@ Pick a routine, start with the tip at the green dot, and choose **Set work zero*
 - All routines work in a rotated WCS. They probe along its axes and set the zero without changing the rotation, so you can square up to the stock first and then find a bore. This needs all scripts at their current version
 - **Probe input** shows if the probe is triggered. It shows a disconnected probe only if the controller has an input for that or supports the `0xA4` command. Otherwise grblHAL takes the probe as connected
 - Parameters are passed in `#3013` to `#3033`, with Probe Basic's numbers where it has the same setting
+
+### Height map
+
+Probes a surface on a grid and adjusts the Z values of the open program to follow it, like ioSender's height map. Use it for warped stock, circuit boards and engraving. It needs no scripts on the controller.
+
+1. Open the program and select **HEIGHT MAP** on the PROBING tab. Type the area or use **SET FROM PROGRAM LIMITS**, and choose the grid size. The grid is made a little finer where it doesn't fit the area
+2. Jog above the surface, clear of everything in the area, and press **START PROBING**. The probe moves between the points at that height, and stops if it touches something on the way. It uses the feeds and the **Max Z distance** on the left
+3. Press **APPLY TO PROGRAM**, then run the job from the RUN page
+
+- **Pause before each point** waits for **PROBE NEXT POINT** or the cycle start button on the machine, for example to move a touch plate
+- **Set Z = 0 at X0 Y0** also probes there, sets the Z zero of the active WCS and counts the heights from it. Without it, heights count from the first point (X start, Y start), so set Z zero on the surface there before the job
+- Cuts and arcs are split where the surface bends. Drilling cycles stay cycles, with their own height at each hole. Arcs in G18 and G19 become short lines. Past the edge of the map, the height of the edge is used
+- A program is refused, with the line number, when its positions can't be told for certain: with G92 or G10, expressions or macros, a second WCS, rotary axes, inverse time feed, or cuts before it has set a position
+- The 3D view shows the program with the map, and the file name ends in "(height map)". **REMOVE FROM PROGRAM** brings the original back. Opening a file again also opens it without the map, and a program run from the SD card never has it
+- The last map is kept in the browser. **SAVE MAP** and **LOAD MAP** use ioSender's `.map` format
 
 ## Macros
 
