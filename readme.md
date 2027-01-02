@@ -148,6 +148,8 @@ Pick a routine, start with the tip at the green dot, and choose **Set work zero*
 
 - The routines are grblHAL macros (`probe_*.macro`) that run on the controller. Install them once with **INSTALL PROBING SCRIPTS** on the [MACROS tab](#macros), where you can also edit them. **SCRIPTS** on the PROBING tab goes there, and the PROBING tab checks for them after connecting and each time you open it. A notice says when some are not found, with a button to install them, or when the card can't be read. **LOAD DEFAULT** brings the original of the selected script back, and **UPDATE PROBING SCRIPTS** replaces every script that differs from this version of FlexiSender
 - Every upload is checked. If one is interrupted, the script may be left empty, so upload it again. Without YMODEM, use **SAVE A COPY** and put the files on the card yourself
+- Bosses, pockets, ridges and valleys can be started well off their centre. In a pocket, the start can be anywhere in the opening. On a boss, it can be anywhere over the top: if the tip comes down on the top, it goes up again and steps further out. Starting near the centre is quicker and touches more gently. The size you type must be right to within twice the **Max XY distance**, or the routine stops without setting a zero
+- Edges and corners must be started within the **Step off width** of the edge. From further in, the tip comes down on the stock, and the routine stops without setting a zero
 - **Rotate the WCS to the measured angle** is an option of the edge angle and corner + angle routines. It sets X, Y and Z zero on the probed edge or corner and turns the WCS, so a program follows the stock as it lies. An earlier rotation is cleared at the start
   - Needs firmware built with `ROTATION_ENABLE` that reports the angle as `WCR:`, which grblHAL's own releases don't yet. On other firmware FlexiSender stops with an error, and the position is only right again after clearing the rotation and a reset
   - The rotation stays with that WCS, also after a reset or power off. While the active WCS is rotated, the tab shows the angle and **CLEAR ROTATION**, which leaves the zero where it is
@@ -169,6 +171,7 @@ Probes a surface on a grid and adjusts the Z values of the open program to follo
 - Cuts and arcs are split where the surface bends. Drilling cycles stay cycles, with their own height at each hole. Arcs in G18 and G19 become short lines. Past the edge of the map, the height of the edge is used
 - A program is refused, with the line number, when its positions can't be told for certain: with G92 or G10, expressions or macros, a second WCS, rotary axes, inverse time feed, or cuts before it has set a position
 - The 3D view shows the program with the map, and the file name ends in "(height map)". **REMOVE FROM PROGRAM** brings the original back. Opening a file again also opens it without the map, and a program run from the SD card never has it
+- The map is also kept when something goes wrong after the last point, on the way to X0 Y0 or back to the start. Z zero is then not set
 - The last map is kept in the browser. **SAVE MAP** and **LOAD MAP** use ioSender's `.map` format
 
 ## Macros

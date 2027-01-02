@@ -109,10 +109,10 @@ const PRB_HELP = {
   inside:  'Start over the stock at the corner, within the max Z distance of the top. The step off width must carry the tip clear into the pocket. Sets X, Y and Z.',
   edgeTop: 'Start over the stock, within the step off width of the edge and the max Z distance of the top. Sets this axis and Z.',
   edgeSide: 'Start beside the wall, already at probing depth and within the max XY distance. Moves sideways only. Sets this axis.',
-  boss:    'Start over the centre, within the max Z distance of the top. Sets the centre and Z.',
+  boss:    'Start over the top, at best near the centre, and within the max Z distance. Sets the centre and Z.',
   wallX:   'Start over the left wall, level with the middle and within the max Z distance of the top. The step off width must carry the tip clear into the pocket. Sets the centre and Z.',
   wallY:   'Start over the front wall, within the max Z distance of the top. The step off width must carry the tip clear into the valley. Sets the centre and Z.',
-  centre:  'Start in the opening near the centre, already at probing depth. Sets the centre only.',
+  centre:  'Start anywhere in the opening, at best near the centre, already at probing depth. Sets the centre only.',
   angle:   'Start over the stock, within the step off width of the edge. The second point is the edge width away, towards Y+ or X+. Sets this axis and Z.',
   cornerAngle: 'Start over the stock, within the step off width of both edges. Touches one face once and the other twice, the edge width apart, so it finds the true corner of turned stock. Sets X, Y and Z.',
   cal:     'Uses a feature of known size to find the calibration offset. The work zero is not changed.',
@@ -467,7 +467,7 @@ async function prbWork(item, steps, note) {
     if (at && at.turn) await prbCheckTurn(run, at.turn);
     prbStatus(await steps(run), 'ok');
   } catch(e) {
-    const text = prbErrorText(e, item.macro);
+    const text = prbErrorText(e, item.macro) + (e.after || '');
     prbStatus(text, 'err');
     log('err', 'Probing: ' + text);
     if (/^error:/.test(e.message)) cmdSend('');   // so that the next command is accepted
