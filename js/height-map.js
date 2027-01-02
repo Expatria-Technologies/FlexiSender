@@ -156,21 +156,28 @@ async function hmProbe(run, map, feed, options) {
     hmDraw();
   }
 
-  // Heights count from the first point, or from X0 Y0 when Z zero is set there
-  let zero = found[0];
-  if (options.zero) {
-    prbStatus('Probing at X0 Y0…', 'run');
-    await go({ x: 0, y: 0 });
-    zero = await touch();
+  // Heights count from the first point, or from X0 Y0 when Z zero is set there. The map is kept
+  // before the last moves, so that it isn't lost when one of them goes wrong
+  const keep = zero => { map.z = found.map(z => +(z - zero).toFixed(4)); hmKeep(map); };
+  keep(found[0]);
+  try {
+    let zero = found[0];
+    if (options.zero) {
+      prbStatus('Probing at X0 Y0…', 'run');
+      await go({ x: 0, y: 0 });
+      zero = await touch();
+    }
+    await go(home);
+    if (options.zero) {
+      const stored = wcsTable[wcsActive];        // read at the start of the run
+      if (!stored) throw new Error('The offset of the active WCS is not known');
+      await send(`G10 L2 P0 Z${num(stored.z + zero)}`);
+      keep(zero);
+    }
+  } catch(e) {
+    e.after = '. The map was kept' + (options.zero ? '. Z zero was not set, and the heights count from the first point.' : '.');
+    throw e;
   }
-  await go(home);
-  if (options.zero) {
-    const stored = wcsTable[wcsActive];        // read at the start of the run
-    if (!stored) throw new Error('The offset of the active WCS is not known. Z zero was not set');
-    await send(`G10 L2 P0 Z${num(stored.z + zero)}`);
-  }
-  map.z = found.map(z => +(z - zero).toFixed(4));
-  hmKeep(map);
   return `Done: ${total} points, from ${hmSigned(Math.min(...map.z))} to ${hmSigned(Math.max(...map.z))} mm.` + (options.zero ? ` Z zero of ${map.wcs} set at X0 Y0.` : '');
 }
 
